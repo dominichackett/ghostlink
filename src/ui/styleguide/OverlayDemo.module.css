@@ -1,0 +1,20 @@
+﻿/* Elevation demo. box-shadow is allowed only in overlay modules (Req 42.7). */
+.box {
+  width: calc(var(--space-9) * 2);
+  height: calc(var(--space-9) * 1);
+  background: var(--color-surface-raised);
+  border: var(--border-1) solid var(--color-border-subtle);
+  border-radius: var(--radius-3);
+}
+
+.box[data-level="none"] {
+  box-shadow: var(--elevation-none);
+}
+
+.box[data-level="overlay-1"] {
+  box-shadow: var(--elevation-overlay-1);
+}
+
+.box[data-level="overlay-2"] {
+  box-shadow: var(--elevation-overlay-2);
+}

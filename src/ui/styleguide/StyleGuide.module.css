@@ -1,0 +1,468 @@
+/* Style Guide layout. Every value is a token (Req 41.3, 50.10). Chip colours are listed per token. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+  padding: var(--space-6);
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+.title {
+  font-size: var(--text-3xl);
+  line-height: var(--text-3xl-lh);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-caps);
+}
+
+.intro {
+  max-width: calc(var(--space-9) * 12);
+  color: var(--color-text-muted);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-6);
+  color: var(--color-text);
+  background: var(--color-bg);
+  border: var(--border-1) solid var(--color-border);
+  border-radius: var(--radius-1);
+}
+
+.heading {
+  font-size: var(--text-xl);
+  line-height: var(--text-xl-lh);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-caps);
+}
+
+.subheading {
+  padding-bottom: var(--space-2);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm-lh);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-caps);
+  color: var(--color-text-muted);
+  border-bottom: var(--border-1) solid var(--color-border-subtle);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.note {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm-lh);
+}
+
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--space-9) * 4), 1fr));
+  gap: var(--space-4);
+}
+
+.swatch {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.chip {
+  flex: none;
+  width: var(--size-target);
+  height: var(--size-target);
+  border: var(--border-1) solid var(--color-border);
+  border-radius: var(--radius-1);
+}
+
+.swatch-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--text-xs);
+  line-height: var(--text-xs-lh);
+}
+
+.swatch-name {
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.swatch-value {
+  font-family: var(--font-mono);
+  color: var(--color-text-muted);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-9) * 6), 1fr));
+  gap: var(--space-6);
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-5);
+}
+
+.row-label {
+  flex: none;
+  width: calc(var(--space-9) * 2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs-lh);
+  color: var(--color-text-muted);
+}
+
+.type-sample {
+  min-width: 0;
+  font-family: var(--font-sans);
+}
+
+.type-sample[data-size="xs"] {
+  font-size: var(--text-xs);
+}
+
+.type-sample[data-size="sm"] {
+  font-size: var(--text-sm);
+}
+
+.type-sample[data-size="md"] {
+  font-size: var(--text-md);
+}
+
+.type-sample[data-size="lg"] {
+  font-size: var(--text-lg);
+}
+
+.type-sample[data-size="xl"] {
+  font-size: var(--text-xl);
+}
+
+.type-sample[data-size="2xl"] {
+  font-size: var(--text-2xl);
+}
+
+.type-sample[data-size="3xl"] {
+  font-size: var(--text-3xl);
+}
+
+.type-sample[data-size="4xl"] {
+  font-size: var(--text-4xl);
+}
+
+.mono {
+  font-family: var(--font-mono);
+}
+
+.weighted {
+  font-weight: var(--demo-weight);
+}
+
+.space-bar {
+  flex: none;
+  width: var(--demo-width);
+  height: var(--space-4);
+  background: var(--color-accent);
+}
+
+.radius-box {
+  flex: none;
+  width: calc(var(--space-9) * 1);
+  height: calc(var(--space-9) * 1);
+  background: var(--color-surface-raised);
+  border: var(--border-2) solid var(--color-border);
+}
+
+.radius-box[data-radius="0"] {
+  border-radius: var(--radius-0);
+}
+
+.radius-box[data-radius="1"] {
+  border-radius: var(--radius-1);
+}
+
+.radius-box[data-radius="2"] {
+  border-radius: var(--radius-2);
+}
+
+.radius-box[data-radius="3"] {
+  border-radius: var(--radius-3);
+}
+
+.motion-bar {
+  flex: none;
+  width: var(--demo-width);
+  height: var(--space-4);
+  background: var(--color-accent);
+}
+
+.icon-sample {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.states {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-5);
+}
+
+.cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+}
+
+.cell-wide {
+  width: 100%;
+}
+
+.caption {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs-lh);
+  color: var(--color-text-muted);
+  letter-spacing: var(--tracking-caps);
+}
+
+.focus-ring {
+  display: inline-flex;
+  max-width: 100%;
+  outline: var(--size-focus-width) solid var(--color-focus);
+  outline-offset: var(--size-focus-offset);
+}
+
+.fixed-status {
+  width: calc(var(--size-status-button) * 4);
+}
+
+.fixed-keypad {
+  width: calc(var(--size-keypad-key) * 4);
+}
+
+.fixed-ticket {
+  width: calc(var(--space-9) * 8);
+}
+
+.fixed-panel {
+  display: flex;
+  width: calc(var(--space-9) * 8);
+  height: calc(var(--space-9) * 4);
+}
+
+.fixed-alerts {
+  display: flex;
+  width: calc(var(--space-9) * 12);
+  height: calc(var(--space-9) * 5);
+}
+
+.fixed-panel > *,
+.fixed-alerts > * {
+  flex: 1;
+  min-height: 0;
+}
+
+.fixed-table {
+  width: calc(var(--space-9) * 10);
+}
+
+.fixed-table > :first-child {
+  width: 100%;
+  height: calc(var(--space-9) * 3);
+}
+
+.fixed-field {
+  width: calc(var(--space-9) * 5);
+}
+
+.markers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6);
+  padding: var(--space-5);
+  background: var(--map-land);
+  border: var(--border-1) solid var(--color-border-subtle);
+}
+
+.markers[data-map="off"] {
+  background: var(--color-surface);
+}
+
+.wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.chip[data-token="bg"] {
+  background: var(--color-bg);
+}
+
+.chip[data-token="surface"] {
+  background: var(--color-surface);
+}
+
+.chip[data-token="surface-raised"] {
+  background: var(--color-surface-raised);
+}
+
+.chip[data-token="surface-pressed"] {
+  background: var(--color-surface-pressed);
+}
+
+.chip[data-token="text"] {
+  background: var(--color-text);
+}
+
+.chip[data-token="text-muted"] {
+  background: var(--color-text-muted);
+}
+
+.chip[data-token="border"] {
+  background: var(--color-border);
+}
+
+.chip[data-token="border-subtle"] {
+  background: var(--color-border-subtle);
+}
+
+.chip[data-token="accent"] {
+  background: var(--color-accent);
+}
+
+.chip[data-token="on-accent"] {
+  background: var(--color-on-accent);
+}
+
+.chip[data-token="focus"] {
+  background: var(--color-focus);
+}
+
+.chip[data-token="status-loaded"] {
+  background: var(--color-status-loaded);
+}
+
+.chip[data-token="status-en-route"] {
+  background: var(--color-status-en-route);
+}
+
+.chip[data-token="status-dumped"] {
+  background: var(--color-status-dumped);
+}
+
+.chip[data-token="status-returning"] {
+  background: var(--color-status-returning);
+}
+
+.chip[data-token="status-arrived"] {
+  background: var(--color-status-arrived);
+}
+
+.chip[data-token="status-pour-started"] {
+  background: var(--color-status-pour-started);
+}
+
+.chip[data-token="status-pour-complete"] {
+  background: var(--color-status-pour-complete);
+}
+
+.chip[data-token="status-returned"] {
+  background: var(--color-status-returned);
+}
+
+.chip[data-token="severity-info"] {
+  background: var(--color-severity-info);
+}
+
+.chip[data-token="severity-warning"] {
+  background: var(--color-severity-warning);
+}
+
+.chip[data-token="severity-critical"] {
+  background: var(--color-severity-critical);
+}
+
+.chip[data-token="no-contact"] {
+  background: var(--color-no-contact);
+}
+
+.chip[data-token="delivery-pending"] {
+  background: var(--color-delivery-pending);
+}
+
+.chip[data-token="delivery-delivered"] {
+  background: var(--color-delivery-delivered);
+}
+
+.chip[data-token="delivery-undelivered"] {
+  background: var(--color-delivery-undelivered);
+}
+
+.chip[data-token="surface-hover"] {
+  background: var(--color-surface-hover);
+}
+
+.chip[data-token="marker-glyph"] {
+  background: var(--color-marker-glyph);
+}
+
+.chip[data-token="marker-outline"] {
+  background: var(--color-marker-outline);
+}
+
+.chip[data-token="shadow"] {
+  background: var(--color-shadow);
+}
+
+.chip[data-token="map-land"] {
+  background: var(--map-land);
+}
+
+.chip[data-token="map-water"] {
+  background: var(--map-water);
+}
+
+.chip[data-token="map-park"] {
+  background: var(--map-park);
+}
+
+.chip[data-token="map-building"] {
+  background: var(--map-building);
+}
+
+.chip[data-token="map-road-minor"] {
+  background: var(--map-road-minor);
+}
+
+.chip[data-token="map-road-major"] {
+  background: var(--map-road-major);
+}
+
+.chip[data-token="map-road-casing"] {
+  background: var(--map-road-casing);
+}
+
+.chip[data-token="map-boundary"] {
+  background: var(--map-boundary);
+}
+
+.chip[data-token="map-label"] {
+  background: var(--map-label);
+}
+
+.chip[data-token="map-water-label"] {
+  background: var(--map-water-label);
+}

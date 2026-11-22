@@ -1,0 +1,48 @@
+﻿.root {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-text);
+}
+
+.lamp {
+  flex: none;
+  width: var(--space-4);
+  height: var(--space-4);
+  border: var(--border-1) solid var(--color-border);
+  border-radius: var(--radius-lamp);
+}
+
+.root[data-tone="bad"] .lamp {
+  background: var(--color-severity-critical);
+  border-color: var(--color-severity-critical);
+}
+
+.root[data-tone="ok"] .lamp {
+  background: var(--color-status-loaded);
+  border-color: var(--color-status-loaded);
+}
+
+/* An off lamp is hollow, so it differs by shape as well as colour. */
+.root[data-tone="off"] .lamp {
+  background: var(--color-surface);
+  border-color: var(--color-status-returning);
+}
+
+.root[data-tone="info"] .lamp {
+  background: var(--color-severity-info);
+  border-color: var(--color-severity-info);
+}
+
+.root[data-tone="warn"] .lamp {
+  background: var(--color-severity-warning);
+  border-color: var(--color-severity-warning);
+}
+
+
+.label {
+  font-size: var(--text-sm);
+  line-height: var(--text-sm-lh);
+}
+
+

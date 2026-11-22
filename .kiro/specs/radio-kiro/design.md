@@ -8,6 +8,7 @@ RadioKiro (GhostLink) is an off-grid fleet and aggregate dispatch system for a T
 - **Pour and return tracking:** ready-mix drivers report arrival on site, pour start, pour complete and return to plant. The Kiro Crew Agent links each report to a Delivery Ticket, completes the ticket, bills site waiting time as demurrage, records returned concrete at the plant, and flags suspect volumes for dispatcher review.
 - **Downlink (dispatch to driver):** Delivery Tickets, sent over the internet when the driver is online. Otherwise the Transmit Station sends them as fragmented `0xC0` frames over VHF.
 - **Backend:** a custom Node server (`server.ts`) hosts Next.js, the WebSocket/SSE sync server, the Kiro Crew Agent, and the schedulers. All state is in MySQL 8.x, accessed through Drizzle ORM and `mysql2`.
+- **Interface:** both apps share one design system (see UI Design System). The visual direction is industrial operations software, in the family of fleet, rail and aviation consoles and rugged in-cab terminals. One TypeScript token module generates every colour, size and motion value. The Driver App is a high-contrast, large-target in-cab screen with Day and Night themes. The Dispatch Dashboard is a dense, dark, multi-panel console with a persistent Alert Area and an offline vector map (Req 41-50).
 - **Language:** TypeScript throughout (the workspace has no source yet, and Requirements 3.7, 12.5 and 13.5 mandate TypeScript). The protocol module is the single source of truth for encoder, decoder, ingest and tests.
 
 ### Key design decisions
@@ -23,6 +24,8 @@ RadioKiro (GhostLink) is an off-grid fleet and aggregate dispatch system for a T
 | Hydration ends on `POUR_COMPLETE`, not on `DUMPED_AT_HOPPER` | A ready-mix truck has no `DUMPED_AT_HOPPER` button. The concrete is out of the drum when the pour completes (Req 11.4, 36.4). |
 | Agent rules run inside the ingest transaction | The frame row and every resulting state change commit or roll back together (Req 14.8, 14.9, 19.2). Broadcast events are collected during the transaction and published after commit. |
 | Tonnage and inventory stored as integer tenths | Avoids floating point drift in sums, deltas and the correction arithmetic (Req 10.7, 30.5). |
+| One TypeScript token module, Radix primitives, CSS Modules | A token module that generates CSS variables lets a lint rule ban every raw colour, size and radius, and lets a unit test check contrast. Radix gives accessible behaviour with no visual opinion, so every pixel is GhostLink's own. CSS Modules keep styles in plain CSS that Stylelint can inspect. A utility-class framework or a styled stock kit would hide values outside the token module (Req 41.3-41.6). |
+| MapLibre GL with a self-hosted PMTiles tileset | The map must work on a LAN with no internet. One static `.pmtiles` file served with HTTP Range requests by the existing Node server needs no tile server process and no third-party service (Req 47.1, 47.2). |
 | DSP in plain classes, worklets as thin wrappers | `AfskModulator` and `AfskDemodulator` are pure classes that Vitest runs in Node, so Requirement 12 round trips need no browser. |
 
 ---
@@ -393,6 +396,8 @@ Noise tolerance (Req 2.7) is checked by a seeded statistical test that adds whit
 | `TicketRefStore` | Holds the Active Ticket (from the ticket store) and the Last Poured Ticket (`ghostlink_last_poured` record in IndexedDB), and supplies the ticket reference for `0xD0`, `0xD1`, `0xD3` frames. |
 | `PourEntryStore` | IndexedDB store `pourEntries`, keyed by Ticket ID, with the confirmed Volume Poured, Volume Returned, Return Reason Code and Signee Name (Req 35.13). |
 | `PourValidation` | Pure functions `defaultReturned`, `validatePourEntry` (Req 35.3-35.10). |
+| `ThemeController` | Resolves the active theme (`driver-day` or `driver-night`) from the stored mode, the ambient light sensor and the local time, and sets `data-theme` on `<html>` (UI Design System, Req 45.3-45.6). |
+| `FeedbackService` | Shows the pressed and confirmation states and fires the 50 ms haptic pulse when the setting is on (Req 45.10-45.12). |
 
 #### Transport Selector
 
@@ -632,13 +637,13 @@ The ticket view uses text of at least 24 CSS px and needs no typing (Req 33.15).
 | Component | Responsibility |
 |---|---|
 | `SyncClient` | `/ws` WebSocket with fallback to `/api/events` SSE. On disconnect shows a disconnected indicator and reconnects every 5 s (Req 7.4). Receives the snapshot first, then incremental events. |
-| `RadioReceiver` | Runs the decoder worklet. Valid `0xA*`, `0xB0`, `0xC1` and `0xD*` frames are POSTed to `/api/frames/radio` (Req 6.9, 27.9). `0xC0` frames are logged and not submitted (Req 32.22). Discards are reported to the server over the WebSocket (`decoder.discard`) so the session discard count is shared. Mic permission denial shows an error with a retry prompt (Req 2.6). |
-| `FleetPanel` | Color-coded status from the table below, last-seen time, `NO CONTACT` flag (Req 6.3, 28.8, 28.9). |
-| `MapPanel` | Embedded map of last positions with a `NO CONTACT` marker style. Beacons move the marker and do not change the status color (Req 27.1, 27.2). |
+| `RadioReceiver` | Runs the decoder worklet. Valid `0xA*`, `0xB0`, `0xC1` and `0xD*` frames are POSTed to `/api/frames/radio` (Req 6.9, 27.9). `0xC0` frames are not submitted. They are reported to the server over the WebSocket (`decoder.downlinkSeen`), which logs `DOWNLINK_SEEN` (Req 32.22). Discards are reported to the server over the WebSocket (`decoder.discard`) so the session discard count is shared. Mic permission denial shows an error with a retry prompt (Req 2.6). |
+| `FleetPanel` | `DataTable` of trucks. Each row shows a `StatusBadge` (token colour, icon shape and label, see the table below), last-seen time, and the `NO CONTACT` flag (Req 6.3, 28.8, 28.9, 46.4). |
+| `MapPanel` | MapLibre GL map of last positions on the offline Vector Basemap, with `TruckMarker`, `SiteMarker` and the `NO CONTACT` marker style. Beacons move the marker and do not change the status color (Req 27.1, 27.2, 47.1-47.5). |
 | `FrameList` | Frames sorted by timestamp descending with call sign, source, destination, status, coordinates, received time and Channel (Req 6.1). |
 | `CountersBar` | Valid status frames, discarded frames, and per-Channel counts for status frames, beacons and Ticket ACKs, kept separate (Req 6.6, 6.7, 27.4, 32.21). |
 | `ChannelDisplay` | Shows for each frame the Channel (`RADIO` or `INTERNET`) it first arrived on, the Transmit Station state, and the CAD state of the dispatch radio. |
-| `AlertsPanel` | Active low-stock, hydration warning/expiry, Tonnage Review, Volume Review, and `UNDELIVERED` ticket alerts, each with acknowledge (Req 8.4, 8.5, 11.6, 30.18, 31.13, 36.7). A Volume Review alert shows call sign, Ticket ID, ticket volume, Volume Poured, Volume Returned, the Volume Tolerance, the raising condition, and a link that opens the `VolumeCorrectionDialog` for the ticket. It is marked resolved when a correction is applied or the dispatcher acknowledges it. |
+| `AlertsPanel` (the Alert Area, always visible, see Dashboard layout) | Active low-stock, hydration warning/expiry, Tonnage Review, Volume Review, and `UNDELIVERED` ticket alerts, each with acknowledge (Req 8.4, 8.5, 11.6, 30.18, 31.13, 36.7). A Volume Review alert shows call sign, Ticket ID, ticket volume, Volume Poured, Volume Returned, the Volume Tolerance, the raising condition, and a link that opens the `VolumeCorrectionDialog` for the ticket. It is marked resolved when a correction is applied or the dispatcher acknowledges it. |
 | `InventoryPanel` | Per-plant quartzite and limestone levels. |
 | `BillingLog` | Demurrage events with all fields (Req 9.5). Loading events show the loading site. Site Demurrage events show the Ticket ID, the job site name as the site, the Site Free Time, the On-Site Wait, the excess minutes and the charge (Req 9.8, 39.6). |
 | `TonnageLog` | Entries with tonnage, source (`ENTERED`/`ESTIMATED`), scale ticket, corrected indicator, audit list in ascending time order, cumulative per source-destination pair for the operational day with the `ESTIMATED` portion (Req 10.3, 10.5, 10.6, 30.12). |
@@ -652,20 +657,20 @@ The ticket view uses text of at least 24 CSS px and needs no typing (Req 33.15).
 | `VolumeSummaryPanel` | Daily summary per Batching Plant (with `UNASSIGNED`) and per customer name, each row showing the sum of ordered, poured and returned volume, in m³ with one decimal. Refreshes from the `pour` and `returned` broadcasts (Req 39.2-39.5). |
 | `TransmitStationToggle` | Enables this client as the single Transmit Station. The server disables the previous one (Req 32.8). |
 
-**Status colours (Req 6.3):**
+**Status colours (Req 6.3, 44.2, 44.3):** each load status has a hue family, a distinct icon shape and a text label. The hues are Design Tokens (`--color-status-<name>`, values per theme in the UI Design System) and no component names a colour. `StatusBadge` always renders colour, icon and label together.
 
-| Status | Colour |
-|---|---|
-| `LOADED` | green |
-| `EN_ROUTE` | blue |
-| `DUMPED_AT_HOPPER` | yellow |
-| `RETURNING` | grey |
-| `ARRIVED_ON_SITE` | orange |
-| `POUR_STARTED` | purple |
-| `POUR_COMPLETE` | teal |
-| `RETURNED_TO_PLANT` | brown |
+| Status | Hue family | Token | Icon shape | Label (config term) |
+|---|---|---|---|---|
+| `LOADED` | green | `--color-status-loaded` | `status-loaded` (arrow into a bed) | Loaded |
+| `EN_ROUTE` | blue | `--color-status-en-route` | `status-en-route` (right arrow) | En Route |
+| `DUMPED_AT_HOPPER` | yellow | `--color-status-dumped` | `status-dumped` (tipped bed over hopper) | Dumped at Hopper |
+| `RETURNING` | grey | `--color-status-returning` | `status-returning` (U-turn arrow) | Returning |
+| `ARRIVED_ON_SITE` | orange | `--color-status-arrived` | `status-arrived` (site flag) | Arrived on Site |
+| `POUR_STARTED` | purple | `--color-status-pour-started` | `status-pour-started` (chute with flow) | Pour Started |
+| `POUR_COMPLETE` | teal | `--color-status-pour-complete` | `status-pour-complete` (drum with check) | Pour Complete |
+| `RETURNED_TO_PLANT` | brown | `--color-status-returned` | `status-returned` (plant with return arrow) | Returned to Plant |
 
-The colour comes from `trucks.last_status`, which a Position Beacon never changes (Req 27.2).
+The colour comes from `trucks.last_status`, which a Position Beacon never changes (Req 27.2). The purple hue is a flat fill for one status. Req 42.1 bans purple, indigo and violet gradient backgrounds and gradient text, and the lint rules ban every gradient.
 
 **Transmit Station client:** on `tx.cmd {attemptId, frames[]}` from the server it plays the frames in order through the `AfskModulator`. For each frame it runs the courtesy protocol:
 
@@ -729,6 +734,541 @@ sequenceDiagram
 **Suspect pour volumes (Req 36.6):** `parseFrame` checks only the `0xD2` layout. Volume sums, the return reason list, ticket linkage and ticket cancellation are business checks made by the agent inside the transaction. A `POUR_COMPLETE` that fails any of them is stored, applied, and paired with a `VOLUME_REVIEW` alert in the same transaction, and the response is 200. A `0xD2` frame therefore never produces 400 because of its volume values (Req 12.30).
 
 **Operational day:** the day boundary for daily tonnage and volume summaries is local midnight in UTC−04:00 (Trinidad has no daylight saving), set by `server.operationalDayOffsetMinutes` (default −240, a design addition). Timestamps stay in UTC in MySQL. `VolumeReportService` converts the offset with `DATE(CONVERT_TZ(...))` or the equivalent `DATE_ADD(ts, INTERVAL offset MINUTE)`.
+
+---
+
+## UI Design System
+
+This section covers Requirements 41-50 and the colour rule of Requirement 6.3. Both apps are Next.js client UIs that share one token module, one component set and one set of quality gates.
+
+### Visual direction
+
+GhostLink looks like the software in a rail control room, an airline operations centre or a fleet telematics console, and like the terminal bolted into a quarry truck. The traits that follow from that:
+
+- **Flat and framed.** Panels are separated by 1 px rules on a graphite ground, not by cards with shadows. Corners are square or nearly square (0-6 px).
+- **Colour carries meaning.** The neutral palette is grey with one lime accent. Chromatic colour appears only for load status, severity, `NO CONTACT` and delivery state, and it always comes with an icon shape and a text label.
+- **Dense and numeric.** Tables use 28 px rows, monospace call signs and codes, tabular figures and right-aligned numbers. The dashboard shows five panels at once and has no empty margins for decoration.
+- **Big and blunt in the cab.** The Driver App uses 64 px buttons, 24 px primary text, 7:1 contrast and no hover states.
+- **No marketing surface.** No hero, no greeting, no gradient, no glass, no illustration, no emoji. The first screen is the working screen.
+
+### Design tokens
+
+**Single source.** `src/design/tokens.ts` holds every visual value as typed constants. `scripts/build-tokens.ts` generates `src/design/tokens.css` from it (`npm run tokens`, run by `predev`, `prebuild` and `pretest`). The generated file is committed, and CI fails when regenerating it changes the file (Req 41.1). Both apps import `tokens.css` once from the root layout and `tokens.ts` for the few values that scripts need (the map style, the status table, the contrast tests) (Req 41.2).
+
+```typescript
+// src/design/tokens.ts (excerpt)
+export type ThemeName = "driver-day" | "driver-night" | "dash-dark" | "dash-light";
+
+export const neutral = {                 // graphite (dark end) to steel (light end)
+  "1000": "#07090A", "950": "#0B0F12", "925": "#0F1316", "900": "#101417", "875": "#14191D",
+  "850": "#171C20", "800": "#1F262B", "750": "#232B30", "700": "#2C353B", "650": "#33404A",
+  "600": "#47535C", "550": "#5B6770", "500": "#6B7882", "400": "#A3AEB6", "300": "#C5CCD1",
+  "250": "#D9DEE1", "200": "#E6EAED", "150": "#E9ECEE", "100": "#F4F5F6", "050": "#F7F8F9", "000": "#FFFFFF",
+} as const;
+export const lime = { "300": "#C2DD2E", "400": "#A9C226", "700": "#4F6A00", "800": "#3E5600", "900": "#2B3A00" } as const; // the one brand accent hue
+
+export interface ThemeTokens {
+  color: Record<ColorToken, string>;           // semantic colours, see the theme tables
+  map: Record<MapToken, string>;               // basemap colours (dashboard themes only)
+}
+export const themes: Record<ThemeName, ThemeTokens> = { /* values in the tables below */ };
+
+export const scale = {
+  type:      { xs: [12, 16], sm: [13, 18], md: [14, 20], lg: [16, 22], xl: [20, 26], "2xl": [24, 30], "3xl": [32, 38], "4xl": [44, 50] },  // [px, line-height px]
+  space:     [0, 2, 4, 8, 12, 16, 24, 32, 48, 64],     // --space-0 .. --space-9
+  radius:    { 0: 0, 1: 2, 2: 4, 3: 6 },               // plus --radius-lamp: 50%, StatusLamp only
+  border:    { 1: 1, 2: 2, 3: 3 },
+  elevation: { none: "none", "overlay-1": "0 2px 4px", "overlay-2": "0 4px 8px" },   // blur at most 8 px; colour comes from --color-shadow
+  motion:    { instant: 0, fast: 80, base: 120, slow: 200 },   // ms, 200 is the maximum
+  size:      { statusButton: 64, target: 48, keypadKey: 56, gap: 12, rowCompact: 28, rowMax: 32, focusWidth: 3, focusOffset: 2 },
+  icon:      { sm: 16, md: 20, lg: 24, xl: 32, xxl: 40 },
+} as const;
+
+export const CONTRAST_PAIRS: readonly ContrastPair[] = [ /* fg token, bg token, minimum ratio, theme filter */ ];
+export function contrastRatio(fg: string, bg: string): number { /* WCAG 2.x relative luminance */ }
+export function toCssVariables(): string { /* used by build-tokens.ts */ }
+```
+
+**Generated CSS shape.** Scale tokens go on `:root`. Colour tokens go on one block per theme, selected by the `data-theme` attribute on `<html>`:
+
+```css
+:root { --font-sans: var(--ff-plex-sans), sans-serif; --font-mono: var(--ff-plex-mono), monospace;
+        --text-md: 14px; --text-md-lh: 20px; --space-4: 12px; --radius-1: 2px; --motion-base: 120ms; /* ... */ }
+:root[data-theme="driver-night"] { color-scheme: dark; --color-bg: #07090A; --color-surface: #101417; /* ... */ }
+@media (prefers-reduced-motion: reduce) { :root { --motion-fast: 0ms; --motion-base: 0ms; --motion-slow: 0ms; } }
+```
+
+**Neutral palette and accent.** The primitives above are the only neutral greys. The accent is one hue, Signal Lime, in five steps. It marks focus, selection, primary buttons and site markers, and never marks a status.
+
+**Semantic colours per theme** (Req 44.1, 44.4, 44.5, 49.3). Ratios in brackets are against `--color-surface`, except where stated.
+
+| Token | Driver Day | Driver Night | Dashboard Dark | Dashboard Light |
+|---|---|---|---|---|
+| `--color-bg` | `#F4F5F6` | `#07090A` | `#0F1316` | `#E9ECEE` |
+| `--color-surface` | `#FFFFFF` | `#101417` | `#171C20` | `#F7F8F9` |
+| `--color-surface-raised` | `#FFFFFF` | `#171C20` | `#1F262B` | `#FFFFFF` |
+| `--color-surface-pressed` | `#C5CCD1` | `#2C353B` | `#2C353B` | `#C5CCD1` |
+| `--color-surface-hover` | not used | not used | `#1F262B` | `#E9ECEE` |
+| `--color-text` | `#0B0F12` (19.2) | `#D9DEE1` (13.7) | `#E6EAED` (14.2) | `#14191D` (16.6) |
+| `--color-text-muted` | `#33404A` (10.6) | `#A3AEB6` (8.2) | `#A3AEB6` (7.6) | `#47535C` (7.4) |
+| `--color-border` (controls) | `#5B6770` (5.8) | `#6B7882` (4.1) | `#6B7882` (3.8) | `#6B7882` (4.3) |
+| `--color-border-subtle` (dividers, exempt) | `#C5CCD1` | `#232B30` | `#2C353B` | `#C5CCD1` |
+| `--color-accent` | `#3E5600` (8.3) | `#A9C226` (9.2) | `#C2DD2E` (11.2) | `#4F6A00` (5.8) |
+| `--color-on-accent` (on accent) | `#FFFFFF` (8.3) | `#0A0D05` (9.7) | `#10150A` (12.1) | `#FFFFFF` (6.2) |
+| `--color-focus` | `#0B0F12` (19.2) | `#A9C226` (9.2) | `#C2DD2E` (11.2) | `#2B3A00` (11.6) |
+| `--color-marker-glyph` | not used | not used | `#0F1316` | `#FFFFFF` |
+| `--color-marker-outline` | not used | not used | `#E6EAED` | `#14191D` |
+| `--color-shadow` | not used | not used | `rgb(0 0 0 / 0.55)` | `rgb(0 0 0 / 0.25)` |
+
+Contrast targets: `--color-text` and `--color-text-muted` at least 4.5:1 against `bg`, `surface`, `surface-raised` and `surface-pressed` in every theme. In Driver Day and Driver Night, `--color-text` and the button label colour reach at least 7:1 on every surface they sit on (Req 44.5). Non-text tokens (`border`, `accent`, `focus`, every status colour) reach at least 3:1 against `bg`, `surface` and `surface-raised` (Req 44.4). The actual ratios are computed by `CONTRAST_PAIRS` and checked by Property 56, and the figures above are rounded results of that computation.
+
+Night Mode luminance (Req 45.6): the largest Night fills are `#07090A`, `#101417` and `#171C20`, and the brightest colour is `#D9DEE1` text. Day Mode fills are `#FFFFFF` and `#F4F5F6`. No Night token is `#FFFFFF`, and `--color-text` (`#D9DEE1`, relative luminance 0.72) is only used for glyphs and rules, never for a fill larger than a status label.
+
+**Status colours per theme** (Req 6.3, 44.2, 44.3). Each cell is the value and, in brackets, the lowest contrast against `bg`, `surface` and `surface-raised`. The icon and label rules are in the Dispatch Dashboard status table.
+
+| Token | Driver Day | Driver Night | Dashboard Dark | Dashboard Light |
+|---|---|---|---|---|
+| `status-loaded` (green) | `#12683A` (6.3) | `#4CC585` (7.9) | `#3DBA72` (6.2) | `#1B7F47` (4.2) |
+| `status-en-route` (blue) | `#1553A0` (6.9) | `#68AEF0` (7.3) | `#4D9DE8` (5.3) | `#1F63B5` (5.0) |
+| `status-dumped` (yellow) | `#7A5F00` (5.6) | `#E8CB4A` (10.7) | `#E8C93A` (9.4) | `#8A6D00` (4.1) |
+| `status-returning` (grey) | `#4D5963` (6.6) | `#A9B3BA` (8.0) | `#9AA5AD` (6.1) | `#5C6872` (4.8) |
+| `status-arrived` (orange) | `#9E4A06` (5.6) | `#F29A4A` (7.8) | `#F08C32` (6.2) | `#B4560A` (4.1) |
+| `status-pour-started` (purple) | `#5E37A3` (7.5) | `#B79AEE` (7.3) | `#A987E8` (5.3) | `#6F45B8` (5.5) |
+| `status-pour-complete` (teal) | `#07695F` (6.0) | `#3CCABD` (8.5) | `#2CBFB1` (6.7) | `#0B7F76` (4.1) |
+| `status-returned` (brown) | `#6E4527` (7.6) | `#C99467` (6.5) | `#B98156` (4.6) | `#7E5230` (5.6) |
+| `severity-info` | `#1553A0` (6.9) | `#68AEF0` (7.3) | `#4D9DE8` (5.3) | `#1F63B5` (5.0) |
+| `severity-warning` | `#7A5F00` (5.6) | `#E8CB4A` (10.7) | `#E8C93A` (9.4) | `#8A6D00` (4.1) |
+| `severity-critical` | `#B01A0C` (6.4) | `#FF7A6E` (6.8) | `#FF6B5E` (5.5) | `#C21F10` (5.1) |
+| `no-contact` | `#0B0F12` (17.6) | `#D9DEE1` (12.7) | `#E6EAED` (12.7) | `#14191D` (14.9) |
+
+`--color-delivery-pending`, `-delivered` and `-undelivered` are aliases of `severity-info`, `status-loaded` and `severity-critical`. `no-contact` is drawn as a dashed outline with the signal-off icon, so it is a pattern and not a colour. The status colours are never used for text on a status fill. A `StatusBadge` draws its icon and a 4 px edge in the status colour and sets its label in `--color-text`, so label contrast is the `--color-text` contrast.
+
+**Basemap tokens** (dashboard themes only, consumed by the map style generator):
+
+| Token | Dashboard Dark | Dashboard Light |
+|---|---|---|
+| `map-land` | `#14191D` | `#E6EAED` |
+| `map-water` | `#0E2A3A` | `#B7CEDB` |
+| `map-park` | `#17221C` | `#D7E3D2` |
+| `map-building` | `#1F262B` | `#D3D9DD` |
+| `map-road-minor` / `map-road-major` | `#2C353B` / `#4A5760` | `#FFFFFF` / `#FFFFFF` |
+| `map-road-casing` | `#0F1316` | `#9AA6AE` |
+| `map-boundary` | `#6B7882` (3.9 on land) | `#5B6770` (4.8 on land) |
+| `map-label` (halo `bg`) | `#C5CCD1` (10.9 on land) | `#14191D` (14.6 on land) |
+| `map-water-label` | `#7FA6BF` (5.7 on water) | `#244A60` (at least 5.0 on water) |
+
+**Type scale** (Req 43.3). Sizes are CSS px. Line heights are px.
+
+| Token | Size / line | Used for |
+|---|---|---|
+| `--text-xs` | 12 / 16 | Table column captions in caps, map labels, timestamps |
+| `--text-sm` | 13 / 18 | Table cells, panel text |
+| `--text-md` | 14 / 20 | Dashboard body text, form fields |
+| `--text-lg` | 16 / 22 | Panel titles, dialog text, Driver App secondary text |
+| `--text-xl` | 20 / 26 | Driver status button labels (700 weight), Driver App ticket text |
+| `--text-2xl` | 24 / 30 | Driver App primary labels: call sign, current status, route, ticket view |
+| `--text-3xl` | 32 / 38 | Driver App clock, dashboard clock |
+| `--text-4xl` | 44 / 50 | Keypad entry value (tonnage, volume) |
+
+Weights: 400, 500, 600, 700. Letter spacing is 0 except column captions in caps, which use 0.04em.
+
+**Spacing scale.** `--space-0` 0, `-1` 2, `-2` 4, `-3` 8, `-4` 12, `-5` 16, `-6` 24, `-7` 32, `-8` 48, `-9` 64 px. The Driver App touch values are named: `--size-status-button` 64 (`space-9`), `--size-target` 48 (`space-8`), `--size-keypad-key` 56, `--gap-target` 12 (`space-4`). Dashboard rows use `--size-row-compact` 28 and `--size-row-max` 32.
+
+**Radius** (Req 42.6). `--radius-0` 0 (panels, tables), `--radius-1` 2 px (inputs, small buttons, badges), `--radius-2` 4 px (status buttons, keypad keys), `--radius-3` 6 px (dialogs, menus). `--radius-lamp` is `50%` and only `StatusLamp.module.css` may use it.
+
+**Border.** `--border-1` 1 px (panel rules, table lines), `--border-2` 2 px (control outlines, pressed state), `--border-3` 3 px (focus ring, selected-row edge).
+
+**Elevation** (Req 42.7). `--elevation-none`, `--elevation-overlay-1` (`0 2px 4px`, menus and tooltips), `--elevation-overlay-2` (`0 4px 8px`, dialogs). The largest blur is 8 px. Only overlay components may set `box-shadow`. Panels and sticky headers separate with a 1 px rule.
+
+**Motion** (Req 45.13). `--motion-fast` 80 ms (colour changes, pressed state), `--motion-base` 120 ms (menu and dialog open), `--motion-slow` 200 ms (the longest allowed). Easing is `cubic-bezier(0.2, 0, 0, 1)`. Allowed animated properties are `opacity`, `background-color`, `border-color` and small `transform` offsets. No `animation-iteration-count` above 1 is allowed, so loading placeholders are static. Pressed state and theme switch use 0 ms.
+
+**Layout tokens** (dashboard grid, so the console needs no raw pixel values in CSS):
+
+| Token | Wide profile (1600 px and wider) | Compact profile (below 1600 px) |
+|---|---|---|
+| `--layout-col-a` (map, inventory) | `720px` | `500px` |
+| `--layout-col-b` (fleet, tickets) | `1fr` | `1fr` |
+| `--layout-col-c` (alerts, logs) | `440px` | `304px` |
+| `--layout-header` / `--layout-footer` | `40px` / `24px` | `40px` / `24px` |
+| `--layout-gap` | `8px` | `8px` |
+| row ratios A / B / C (top : bottom) | 62:38 / 54:46 / 56:44 | `400px:1fr` / `300px:1fr` / `400px:1fr` |
+
+**File locations.**
+
+| File | Content |
+|---|---|
+| `src/design/tokens.ts` | Source of all values, contrast helpers, `CONTRAST_PAIRS` |
+| `src/design/status.ts` | `LOAD_STATUS_VISUALS`, `SEVERITY_VISUALS`, `DELIVERY_VISUALS` (colour token, icon id, label key) |
+| `src/design/tokens.css` | Generated CSS custom properties |
+| `src/design/global.css` | Reset, `[data-theme]` background, focus ring, reduced-motion rule, `.num` tabular class |
+| `src/design/fonts.ts` | `next/font/local` declarations |
+| `scripts/build-tokens.ts`, `scripts/build-map-style.ts` | Generators |
+| `docs/ui-review-checklist.md` | UI Review Checklist |
+
+### Component architecture
+
+**Stack.** React with CSS Modules. Each component has a `.module.css` that reads only `var(--…)` values. Behaviour comes from Radix UI headless primitives (`@radix-ui/react-dialog`, `-dropdown-menu`, `-tabs`, `-select`, `-tooltip`, `-toggle`, `-toggle-group`, `-switch`, `-scroll-area`, `-visually-hidden`) and TanStack Table plus TanStack Virtual for the data table behaviour. Radix ships no styles, so every visual value is GhostLink's own (Req 41.4, 41.6). No stock kit is installed. `tests/design/deps.test.ts` fails when `package.json` lists `@mui/*`, `bootstrap`, `react-bootstrap`, `@chakra-ui/*`, `antd` or `@shadcn/*`, and a lint rule bans imports from a `components/ui/*` shadcn path (Req 41.5). No utility-class framework is used, because it hides values from Stylelint.
+
+**Custom components** (all in `src/ui/`, all with a Style Guide entry):
+
+| Component | App | Built on | Notes |
+|---|---|---|---|
+| `StatusButton` | Driver | `<button>` | 64 px minimum, status icon, 20 px bold label, states `idle`, `pressed`, `disabled`, `confirmed` |
+| `StatusBadge` | Both | `<span>` | Icon shape, label and 4 px edge in the status colour. Sizes `sm` and `lg` |
+| `StatusLamp` | Both | `<span>` | Round 10 px lamp for connection and transport state, paired with text |
+| `SeverityBadge` | Dashboard | `<span>` | `info` circle, `warning` triangle, `critical` octagon, label `INFO`, `WARNING`, `CRITICAL` |
+| `IndicatorStrip` | Driver | `<div>` | Transport Indicator, GPS state, Beaconing State with the 48 px pause/resume button |
+| `Keypad` | Driver | `<button>` grid | 56 px keys, 12 px gaps, decimal point, backspace, tenths-only input |
+| `TicketCard` | Driver | `<section>` | Active Ticket summary with the Directions button |
+| `Button` | Both | `<button>` | Variants `primary` (accent), `secondary` (outline), `danger` (critical outline). Radius 1 |
+| `Field`, `TextInput`, `NumberInput` | Dashboard | `<input>` | Label above, unit suffix, error text under the field |
+| `Select`, `Menu`, `Tabs`, `Tooltip`, `Dialog`, `Toggle` | Both | Radix | Styled wrappers in `src/ui/primitives/` |
+| `DataTable` | Dashboard | TanStack Table, Virtual | Sortable columns, sticky header, row height 28 px, `kind: "number"` columns right-aligned |
+| `Panel`, `PanelHeader`, `PanelState` | Dashboard | `<section>` | 1 px frame, title, last-update time, designed empty, loading, error and offline states |
+| `AlertArea`, `AlertRow` | Dashboard | `<section>`, live regions | Persistent, ordered by severity, acknowledge control |
+| `ConnectionIndicator` | Dashboard | `StatusLamp` | `ONLINE`, `OFFLINE` with time of last update |
+| `ShortcutHelp` | Dashboard | Radix Dialog | Opened by `?` |
+| `ThemeToggle` | Both | Radix Toggle | Driver: DAY/NIGHT. Dashboard: DARK/LIGHT |
+| `TruckMarker`, `SiteMarker` | Dashboard | SVG in a MapLibre marker element | Shapes and states in Offline map |
+| `Icon` and `src/ui/icons/custom/*` | Both | SVG | One stroke weight |
+| `Num` | Both | `<span class="num">` | Tabular figures, unit suffix, used for every number |
+| `CallSign`, `Code` | Both | `<span>` | Monospace uppercase |
+
+**Prohibited patterns and enforcement** (Req 42, 50.6, 50.7). Every rule below is part of `npm run lint` or a Playwright test and fails the build. The checklist repeats each item for the reviewer.
+
+| Pattern (Req) | Static rule | Runtime check |
+|---|---|---|
+| Purple, indigo or violet gradient, gradient text (42.1) | Stylelint bans any value containing `gradient(` and `background-clip: text`. ESLint rule `no-raw-visuals` bans gradient strings in TSX | The purple status hue exists only as a flat token. Visual regression |
+| Backdrop blur, frosted glass (42.2) | Stylelint bans `backdrop-filter`, `-webkit-backdrop-filter` and `filter: blur()` | Playwright scan of computed styles for `backdrop-filter` other than `none` on every element in every screen |
+| Blobs, orbs, mesh gradients (42.3) | Gradient ban, `border-radius` token rule, and a test that `public/` holds only fonts, tiles, glyphs and the map style | Visual regression, checklist |
+| Emoji (42.4) | ESLint `no-emoji` over strings, JSX text, JSON labels and CSS `content`, using `\p{Extended_Pictographic}` and `\uFE0F` | Playwright scan of all rendered text nodes with the same expression |
+| Hero, landing page, greeting (42.5) | ESLint `no-placeholder-copy` bans `welcome`, `hello`, `hi,`, `get started` in user-facing strings. The route allowlist is `/` (a two-link launcher), `/driver`, `/dashboard`, `/styleguide`, `/api/*` | Checklist |
+| Radius outside 0/2/4/6 px (42.6) | Stylelint `border-radius` value must be `var(--radius-0..3)`, and `var(--radius-lamp)` only in `StatusLamp.module.css` | Property 58, Property 59 |
+| Shadow blur above 8 px, elevation on non-overlays (42.7) | Stylelint `box-shadow` must be `var(--elevation-*)` and only in overlay component modules | Property 58 |
+| Lorem ipsum, placeholder or stock copy (42.8) | `no-placeholder-copy` bans `lorem`, `ipsum`, `placeholder` text, `John Doe`, `example.com`, `sample` and the `placeholder` attribute | Checklist |
+| Sparkle or generic AI icon (42.9) | `icon-registry-only` bans icon imports outside `src/ui/icons`. A unit test rejects registry names matching `spark\|magic\|wand\|bot\|brain\|stars\|\bai\b` | Checklist |
+| Centered single-column main screen (42.10) | None | Playwright layout test at 1920x1080 and 1366x768: five `[data-panel]` regions visible, at least three distinct column offsets, and `scrollHeight <= innerHeight` |
+| System default font family (42.11) | Stylelint `font-family` must be `var(--font-sans)` or `var(--font-mono)`. ESLint bans inline `fontFamily` | Playwright with CDP `CSS.getPlatformFontsForNode` on every text node: every platform font is `IBM Plex Sans` or `IBM Plex Mono` |
+| Raw colour, size, radius or shadow (41.3, 50.6) | Stylelint `color-no-hex` and `declaration-property-value-allowed-list` for `color`, `background*`, `border*`, `outline*`, `fill`, `stroke`, `font-size`, `margin*`, `padding*`, `gap`, `border-radius`, `box-shadow`, `transition*`. ESLint `no-raw-visuals` covers inline `style` and string literals | Property 59 tests the same predicate |
+
+Layout CSS (`grid-template-*`, `width`, `height`) takes values from layout and size tokens, `fr`, `%`, `auto`, `0` and `100%`. Raw `px` is rejected outside `src/design/`.
+
+### Typography
+
+- **Families.** IBM Plex Sans (text) and IBM Plex Mono (codes), both under the SIL Open Font License. The licence texts sit next to the files in `assets/fonts/`.
+- **Self-hosting.** `src/design/fonts.ts` loads `.woff2` files from `assets/fonts/` with `next/font/local`. Next.js copies them to `/_next/static/media/` and serves them from the GhostLink server, so no request leaves the LAN (Req 43.1). Files: Sans 400, 500, 600, 700 and Mono 400, 500, 700, each subset to Latin plus `U+00B3`, `U+00B7`, `U+2013`, `U+2014`, `U+2190-2193` and `U+2212` (`m³`, middle dot, dashes, arrows, minus sign).
+
+```typescript
+// src/design/fonts.ts
+import localFont from "next/font/local";
+export const plexSans = localFont({
+  src: [400, 500, 600, 700].map((w) => ({ path: `../../assets/fonts/IBMPlexSans-${w}.woff2`, weight: String(w), style: "normal" })),
+  variable: "--ff-plex-sans", display: "block", preload: true,
+});
+export const plexMono = localFont({
+  src: [400, 500, 700].map((w) => ({ path: `../../assets/fonts/IBMPlexMono-${w}.woff2`, weight: String(w), style: "normal" })),
+  variable: "--ff-plex-mono", display: "block", preload: true,
+});
+```
+
+  `display: "block"` keeps text invisible for a short period instead of drawing a system font. The generic keyword at the end of `--font-sans` is the CSS terminator and is never drawn, which the CDP font check verifies (Req 42.11).
+- **Numbers (Req 43.4).** Every number goes through `Num` or the `formatQuantity` helper, which sets `font-variant-numeric: tabular-nums slashed-zero`. Ticket IDs, coordinates, times and countdowns use Plex Mono. A Playwright check walks every text node that contains a digit and asserts a monospace family or a tabular-nums setting.
+- **Codes (Req 43.5).** `CallSign` and `Code` render in Plex Mono with the string already upper-cased by `formatCode()`, not only by `text-transform`, so copied text is uppercase too. They cover Call Signs, route sources and destinations (`TAPANA_QTZ`) and load status labels in buttons, badges and table cells.
+- **Table alignment (Req 43.6).** `DataTable` column definitions carry `kind: "number" | "text" | "code" | "time"`. A column with `kind: "number"` gets `text-align: right` from the component, and its header is right-aligned too. Alignment cannot be set per column by hand.
+- **Driver sizes (Req 45.14).** Primary labels use `--text-2xl` (24 px) or larger. Status button labels use `--text-xl` (20 px) at weight 700. A `tests/design` check reads `scale.type` and asserts `2xl >= 24` and `xl >= 20`.
+
+### Driver App layouts
+
+**Screens.** `CallSignSelect`, `Main` (one-touch), `HaulEntry`, `PourEntry`, `NoTicketNotice`, `Directions`, `CancelNotice`, `TicketView`, `MenuSheet`, `AudioFault`. Each is registered in `src/design/screens.ts` for the checklist, axe and visual regression gates.
+
+**Main screen, portrait, 360x640 CSS px, ready-mix truck** (7 buttons). Padding 12 px on all sides. Rows are separated by 12 px.
+
+```
++--------------------------------------------+
+| RM-07                [ NIGHT ]  [ MENU ]   |  Header 48 px. Call sign 2xl mono. Two 48x48 buttons.
++--------------------------------------------+
+| [>] EN ROUTE                      14:32:07 |  Status block 64 px. Status icon + label (2xl),
+|     TAPANA_QTZ > CONCRETE_PLANT_1          |  route in mono lg, time of last status.
++--------------------------------------------+
+| TX [VHF]   GPS [FIX 4 s]   BEACON [ACTIVE] |  Indicator strip 48 px. TX = Transport Indicator,
+|                                    [PAUSE] |  Pause/Resume is a 48 px target.
++--------------------------------------------+
+| TICKET 10482 r2   KAMAL CONSTRUCTION       |  Ticket card 64 px, xl text.
+| 6.0 m³ ARIMA            [ DIRECTIONS ]     |  Directions button 48 px high.
++--------------------------------------------+
+| [> LOADED        ] [> EN ROUTE      ]      |  Button grid. 2 columns of 162 px.
+| [> ARRIVED ON    ] [> POUR STARTED  ]      |  Rows 64 px, gaps 12 px.
+|   SITE                                     |
+| [> POUR COMPLETE ] [> RETURNING     ]      |
+| [> RETURNED TO PLANT                ]      |  Last button spans two columns.
++--------------------------------------------+
+```
+
+Height budget: 12 + 48 + 12 + 64 + 12 + 48 + 12 + 64 + 12 + (4 x 64 + 3 x 12 = 292) + 12 = 588 px, so 52 px remain at the 640 px minimum height (Req 45.8). For a dump truck (4 buttons) the grid is 2x2 and its two rows share the remaining height, about 166 px each. Buttons grow in height and never shrink below 64 px.
+
+**Main screen, landscape, 640x360.** Two columns: summary 252 px, button grid 352 px (two 170 px columns), 12 px gap. The summary column budget is 48 (header) + 12 + 64 (status) + 12 + 32 (TX, GPS) + 12 + 48 (beacon) + 12 + 64 (ticket) = 304 px of 336 px. The grid needs 4 x 64 + 3 x 12 = 292 px of 336 px.
+
+```
++----------------------------------+--------------------------------+
+| RM-07          [NIGHT] [MENU]    | [> LOADED       ] [> EN ROUTE   ]|
+|                                  | [> ARRIVED ON   ] [> POUR       ]|
+| [>] EN ROUTE            14:32:07 | [  SITE         ] [  STARTED    ]|
+|     TAPANA_QTZ > CONCRETE_PL_1   | [> POUR COMPLETE] [> RETURNING  ]|
+| TX [VHF]      GPS [FIX 4 s]      | [> RETURNED TO PLANT            ]|
+| BEACON [ACTIVE]         [PAUSE]  |                                  |
+| TICKET 10482 r2  6.0 m³          |                                  |
+| KAMAL CONSTRUCTION [DIRECTIONS]  |                                  |
++----------------------------------+--------------------------------+
+```
+
+`HaulEntry` and `PourEntry` reuse the two-column split in landscape: values and keypad on the right (56 px keys, 12 px gaps), context on the left. In portrait they stack. The confirm and cancel buttons are 64 px and 48 px high respectively and sit at the bottom edge.
+
+**Button states.**
+
+| State | Look | Trigger |
+|---|---|---|
+| Idle | `surface-raised` face, 2 px `border`, status icon in the status colour, label in `text` | Default |
+| Pressed | `surface-pressed` face, 3 px `accent` border, 0 ms transition | `pointerdown`. Rendered in the same frame as the event, which keeps it under 100 ms (Req 45.10) |
+| Disabled | `surface` face, `text-muted` label, dashed `border`, no icon colour | A Status Transmission is in progress (Req 5.7) |
+| Confirmed | The status block turns into the confirmation line below for 5 s | The frame is handed to the Transport Selector (Req 45.11) |
+
+A button activates on `pointerup` inside the same button, so a finger that slides off cancels the tap. `touch-action: manipulation` removes the double-tap delay. There is no hover style in the Driver App (Req 45.7).
+
+**Confirmation state (Req 45.11, 45.12).**
+
+```
+| [v] SENT: LOADED / VHF            14:32:07 |   status block 64 px, accent edge, aria-live="polite"
+|     SENDING OVER VHF, WAITING FOR CHANNEL  |
+```
+
+The text names the status label and the Transport Indicator value (`INTERNET` or `VHF`). `FeedbackService` calls `navigator.vibrate(50)` once at that moment when the API exists and `ghostlink_vibration` is not `off`. The Vibration setting is a switch in `MenuSheet` (default on). After 5 s the block returns to the current status view with the time of the last send.
+
+**Menu sheet** (Radix Dialog, bottom sheet in portrait, side sheet in landscape, 48 px rows): Directions, Theme (`AUTO`, `DAY`, `NIGHT`), Vibration (on/off), Change Driver.
+
+**Day and Night mode** (Req 45.3-45.6). `ThemeController` keeps a mode `auto | day | night` in `localStorage` key `ghostlink_theme_mode` (default `auto`) and sets `data-theme="driver-day"` or `"driver-night"` on `<html>`.
+
+```typescript
+export function resolveTheme(i: {
+  mode: "auto" | "day" | "night";
+  lux?: number;                       // latest AmbientLightSensor reading, undefined when the sensor is missing
+  previous: "day" | "night";
+  nowLocal: string;                   // "HH:mm" in America/Port_of_Spain
+  cfg: { sunriseLocal: string; sunsetLocal: string; toNightBelow: number; toDayAbove: number };
+}): "day" | "night" {
+  if (i.mode !== "auto") return i.mode;
+  if (i.lux !== undefined) return i.lux < i.cfg.toNightBelow ? "night" : i.lux > i.cfg.toDayAbove ? "day" : i.previous;   // hysteresis
+  return i.nowLocal >= i.cfg.sunriseLocal && i.nowLocal < i.cfg.sunsetLocal ? "day" : "night";                           // time fallback
+}
+```
+
+- **Ambient light sensor.** Used where `AmbientLightSensor` exists and permission is granted. Readings are sampled at 1 Hz, and a change applies after the reading stays across a threshold for `holdSec` (default 5 s). Defaults are night below 10 lux and day above 50 lux. Most phones do not expose the sensor to web pages, so the time fallback is the common path.
+- **Time fallback.** Local time in America/Port_of_Spain against `ui.sunriseLocal` and `ui.sunsetLocal` from the System Configuration (defaults 06:00 and 18:30), re-evaluated every 60 s and when the page becomes visible.
+- **Manual toggle.** The header button shows the theme it will switch to. A tap sets mode `day` or `night` to the opposite of the current theme, applies it in the same frame with no transition, and writes `ghostlink_theme_mode`. `MenuSheet` offers `AUTO` to return to automatic mode.
+- **First paint.** An inline script in `<head>` reads `ghostlink_theme_mode` and the clock and sets `data-theme` before the first paint, so there is no flash of the wrong theme. `<meta name="theme-color">` follows the theme.
+
+### Dispatch Dashboard layout
+
+**Main console at 1920x1080** (wide profile). No page scroll. Each panel scrolls inside its own frame. Widths: 720 + 8 + 744 + 8 + 440 = 1920 px. Heights: header 40, footer 24, body 1016.
+
+```
++------------------------------------------------------------------------------------------------------------------+
+| GHOSTLINK DISPATCH   14:32:07 AST (UTC-4)        [ONLINE]  RADIO  TX STATION: THIS BROWSER      [DARK|LIGHT] [?] |  40
++--------------------------------------+---------------------------------------+-----------------------------------+
+| MAP                      UPDATED 14:32| FLEET                    UPDATED 14:32| ALERTS  CRIT 2  WARN 3  INFO 0    |
+|                                      | CALL SIGN  STATUS        LAST   t/m³  | [!] CRITICAL  UNDELIVERED  10482  |
+|   [ ] DT-03        (^) TAPANA QTZ    | DT-03      > EN ROUTE    14:31  18.5 t| [!] CRITICAL  NO CONTACT   DT-11  |
+|        [<>] RM-07                    | DT-11      ! NO CONTACT  14:12  21.0 t| [^] WARNING   LOW STOCK    QTZ    |
+|                  (O) BLOCK PLANT     | RM-07      > EN ROUTE    14:32   6.0 m³| [^] WARNING   HYDRATION    RM-02  |
+|   (v) ARIMA SITE                     | RM-02      ~ POUR START  14:29   4.5 m³| [^] WARNING   VOLUME REVIEW 10477 |
+|                                      | ...                                   |        (each row: age, [ACK])     |
+|                                  620 | 540                                   |                               560 |
++--------------------------------------+---------------------------------------+-----------------------------------+
+| INVENTORY                  VOLUMES   | TICKETS                               | LOGS: FRAMES|BILLING|TONNAGE|    |
+| BLOCK PLANT  QTZ 412.5 t  LMS 98.0 t | ID     CUSTOMER   m³   STATE   DELIV  | RETURNED|HYDRATION                |
+| PLANT 1      QTZ 205.0 t  LMS 77.5 t | 10482  KAMAL      6.0  SENT    UNDEL  | 14:32:07 DT-03 RADIO A1 EN ROUTE  |
+| PLANT 2 ...  ordered/poured/returned | 10481  ARIMA CO   4.5  POURING DELIV  | 14:31:55 RM-07 INTERNET D0 ...    |
+| 388                                  | 468                                   | 448                               |
++--------------------------------------+---------------------------------------+-----------------------------------+
+| FRAMES OK 1,204  DISCARDED 7  RADIO 311  INTERNET 893  BEACONS 2,310  ACKS 41                        LAST SYNC 14:32:07 |  24
++------------------------------------------------------------------------------------------------------------------+
+```
+
+**Main console at 1366x768** (compact profile). Columns 500 + 8 + 546 + 8 + 304 = 1366 px. Body 704 px. The Alert Area keeps the top of the right column, and the Logs tabs stay below it with a shorter height.
+
+```
++----------------------------------------------------------------------------------------------+
+| GHOSTLINK DISPATCH  14:32:07 AST  [ONLINE]  RADIO  TX: THIS BROWSER        [DARK|LIGHT]  [?] |  40
++--------------------------+-----------------------------------+-------------------------------+
+| MAP                      | FLEET                             | ALERTS  CRIT 2 WARN 3 INFO 0 |
+|                          | CALL SIGN  STATUS       LAST  qty | [!] UNDELIVERED   10482       |
+|                      400 |                               300 | [!] NO CONTACT    DT-11       |
+|                          |                                   |                           400 |
++--------------------------+-----------------------------------+-------------------------------+
+| INVENTORY | VOLUMES      | TICKETS                           | LOGS (tabs)                   |
+|                      292 |                               396 |                           296 |
++--------------------------+-----------------------------------+-------------------------------+
+| FRAMES OK 1,204  DISCARDED 7  RADIO 311  INTERNET 893                       LAST SYNC 14:32:07 |  24
++----------------------------------------------------------------------------------------------+
+```
+
+The Inventory/Volumes panel is two side-by-side sub-panels in the wide profile and tabs in the compact profile. Below 800 px viewport width the panels stack in one column with page scrolling, for reflow at 400% zoom (WCAG 1.4.10). That layout is not the main screen at working sizes.
+
+**Panel anatomy.** `Panel` = 32 px header (title in caps `--text-xs` weight 600, last-update time on the right, panel actions) + body. Frame is a 1 px `border-subtle` rule. Radius 0. No shadow. The panel title is the accessible name of the region. Each panel carries `data-panel="map|fleet|alerts|tickets|inventory|volumes|logs"`.
+
+**Table conventions (Req 46.4, 43.6, 48.4, 48.5).**
+
+- Header row 32 px, sticky, `--text-xs` caps. Body rows 28 px (`--size-row-compact`), never above 32 px.
+- Sortable columns toggle ascending, descending and default order on click or `Enter`, with `aria-sort` and a chevron icon. Each table has a default sort: fleet by status urgency then call sign, tickets by batch time descending, frames by time descending.
+- Number columns are right-aligned, tabular, and every value carries its unit as a muted suffix (`18.5 t`, `6.0 m³`). A non-breaking space separates number and unit.
+- Time cells show 24-hour local `HH:mm:ss`. Date cells use `YYYY-MM-DD`.
+- Code columns (call sign, route codes, status) are monospace uppercase and left-aligned.
+- Row selection is a 3 px `accent` left edge plus `surface-hover`. Rows have 1 px `border-subtle` separators and no zebra stripes.
+- The table is a keyboard grid: arrow keys move the active row, `Enter` opens the detail, `Home` and `End` jump. Large tables (frames, positions) are virtualised.
+
+**Alert Area** (Req 46.5-46.7, 49.6). Always on the main screen, in the top of the right column.
+
+- Ordered by severity (`critical`, `warning`, `info`) and then by age, oldest first. The header shows one count per severity.
+- Each row: `SeverityBadge`, age (`4 min`), alert type in caps, subject (call sign, Ticket ID or plant), one line of detail, and an `ACK` button. Volume Review and Tonnage Review rows also have an `OPEN` button that opens the correction dialog.
+- A row stays until it is resolved by the system (for example a Volume Correction applied, an ACK arriving for an `UNDELIVERED` ticket, a truck's frame arriving after `NO CONTACT`) or acknowledged by the dispatcher. Alerts are never shown only as toasts. The design has no toast component.
+- Acknowledged alerts move to a collapsed "ACKNOWLEDGED" section at the bottom, with their time.
+- Severity comes from a pure function `severityOf(alertType)`:
+
+| Alert type | Severity |
+|---|---|
+| `UNDELIVERED` ticket, `NO_CONTACT`, `HYDRATION_EXPIRY` | `critical` |
+| `HYDRATION_WARNING`, `LOW_STOCK`, `TONNAGE_REVIEW`, `VOLUME_REVIEW`, `NO_TX_STATION` | `warning` |
+| (reserved, no current type) | `info` |
+
+- Live regions: `AlertArea` holds two visually hidden regions, `role="alert"` (assertive) for `critical` and `role="status"` (polite) for `warning` and `info`. A new alert writes one sentence there, for example "Critical: Ticket 10482 is undelivered after 5 attempts."
+
+**Keyboard shortcuts** (Req 46.8, 49.2). Single keys are ignored while an input, select, textarea or dialog has focus. Each focus shortcut moves focus to the panel's grid and shows the focus ring.
+
+| Key | Action |
+|---|---|
+| `1` | Focus the Alert Area |
+| `2` | Focus the fleet table |
+| `3` | Focus the ticket list |
+| `4` | Focus the map (then arrow keys pan, `+` and `-` zoom) |
+| `N` | New ticket |
+| `A` | Acknowledge the selected alert |
+| `D` | Toggle dark and light theme |
+| `/` | Focus the fleet filter |
+| `?` | Open the shortcut help overlay |
+| `Esc` | Close the dialog or overlay |
+| Arrows, `Enter`, `Home`, `End` | Move through and open rows in the focused grid |
+
+`ShortcutHelp` is a Radix Dialog that lists this table. The focus shortcuts, `N`, `A`, `D` and `?` cover Req 46.8.
+
+**Panel states** (Req 46.9-46.11). `PanelState` renders one of four states, each a text message that names the panel and the condition, and a next action where one exists. The loading state is a static placeholder with the layout of the real content (header bars and row bars using `surface-hover`), never a spinner alone.
+
+| Panel | Empty | Error | Offline |
+|---|---|---|---|
+| Map | `MAP: no truck has reported a position. Positions appear after the first beacon.` | `MAP: the map style or tiles failed to load. Reload the page; check /tiles/trinidad.pmtiles on the server.` | `MAP: no connection to the server. Showing positions from 14:32:07.` |
+| Fleet | `FLEET: no call signs are provisioned. Add call signs to the System Configuration.` | `FLEET: the fleet list could not be read. Retry in 5 s.` | `FLEET: no connection to the server. Showing data from 14:32:07.` |
+| Alert Area | `ALERTS: no active alerts.` | `ALERTS: the alert list could not be read. Check the server. Alerts are not being shown.` | `ALERTS: no connection to the server. New alerts will not appear until the connection returns.` |
+| Tickets | `TICKETS: no open tickets. Press N to create one.` | `TICKETS: the ticket list could not be read. Retry in 5 s.` | `TICKETS: no connection to the server. Showing data from 14:32:07.` |
+| Inventory | `INVENTORY: no haul has been recorded today.` | `INVENTORY: levels could not be read. Retry in 5 s.` | `INVENTORY: no connection to the server. Showing levels from 14:32:07.` |
+| Volumes | `VOLUMES: no pour has been completed today.` | `VOLUMES: the daily summary could not be read. Retry in 5 s.` | `VOLUMES: no connection to the server. Showing data from 14:32:07.` |
+| Logs (each tab) | `FRAMES: no frame has been received in this session.` (same pattern per tab) | `FRAMES: the log could not be read. Retry in 5 s.` | `FRAMES: no connection to the server. Showing data from 14:32:07.` |
+
+When the Sync Server connection is lost (Req 46.11), the header shows `ConnectionIndicator` in the `OFFLINE` state, and every `PanelHeader` replaces its "UPDATED" time with the time of the last update it received. Panels keep their last data and show the offline line above it.
+
+**Themes (Req 46.3).** `data-theme="dash-dark"` is the default. The `ThemeToggle` and `D` key switch to `dash-light`. The choice is stored in `ghostlink_dash_theme` in `localStorage` (per browser), applied by the same inline head script, and also switches the map style.
+
+### Offline map
+
+- **Stack.** MapLibre GL JS with the `pmtiles` protocol plugin. The source is `pmtiles:///tiles/trinidad.pmtiles`, a same-origin URL. The custom Node server serves the file with `Accept-Ranges: bytes` and `206 Partial Content` for `Range` requests (see REST API). With the internet down and the LAN up, the map renders from the same file (Req 47.1, 47.2). No `https://` tile or style URL appears anywhere in the code. A Playwright test blocks every non-origin request and loads the map.
+- **Tileset.** One PMTiles archive of Trinidad (and Tobago), built from an OpenStreetMap extract with Planetiler to the zoom range 0-15, layers: water, landuse and parks, buildings, roads (class, name), places, boundaries. Estimated size is 100-200 MB, an estimate to confirm when the file is built. `scripts/fetch-tiles.ts` documents the build and the checksum. The file is not committed to git and is excluded from the Next.js bundle. The map shows the attribution "© OpenStreetMap contributors" in a 12 px control, as the licence requires.
+- **Glyphs and style.** Label glyphs are SDF `.pbf` ranges of IBM Plex Sans 500 and IBM Plex Mono 700 in `public/map/glyphs/`, generated at build time. `scripts/build-map-style.ts` writes `public/map/style-dark.json` and `style-light.json` from the `map-*` tokens, so the basemap uses the same palette as the panels. `MapPanel` calls `map.setStyle` when the theme changes.
+- **Style rules.** Land and water use flat fills. Roads use `map-road-*` with a thin casing and no glow. Labels use `map-label` with a 1.5 px `bg` halo and a size from the type scale (12 px roads and places, 14 px towns). No hillshade, no gradient, no 3D buildings. Reduced motion sets `duration: 0` for `easeTo` and `fitBounds`.
+- **Controls.** Zoom in, zoom out and "Fit fleet" are 32 px `Button`s inside the panel. Pan and zoom by keyboard on the focused map. The map has an `aria-label`, and the fleet table is its text equivalent.
+
+**Truck markers** (Req 47.3). One `TruckMarker` per call sign, at the last position from a status frame or beacon. Shape is by Vehicle Class. The fill is the load status colour of the current theme (`--color-status-*`). The outline is 2 px `--color-marker-outline`. Inside is the custom `dump-truck` or `mixer-truck` glyph in `--color-marker-glyph`. A short tick shows the heading of the last beacon. The label is the Call Sign in Plex Mono 700 12 px with a halo, below the marker.
+
+| Vehicle Class | Shape (28 px) |
+|---|---|
+| Ready-mix class | Hexagon |
+| First dump class, in config order | Square |
+| Second dump class | Diamond |
+| Third dump class | Pentagon |
+| Fourth dump class | Triangle |
+
+`markerShapeFor(vehicleClass, classes)` is a pure function. `validateConfig()` rejects a config with more than four dump classes, because a fifth class would have no distinct shape.
+
+**NO CONTACT marker** (Req 47.5). The fill becomes `--color-surface`, the outline becomes a dashed 2 px `--color-severity-critical`, the glyph is the `signal-off` icon, and a second label line reads `NO CONTACT 14:12` with the time of the last position.
+
+**Site markers** (Req 47.4). Outline-only markers in `--color-accent` with a 2 px line, a text label with the site name, and no status colour.
+
+| Site type | Marker shape | Glyph |
+|---|---|---|
+| Quarry (`TAPANA_QTZ`, `MARACAS_LMS`) | Triangle, point up | `quarry` |
+| Plant (`BLOCK_PLANT`, `CONCRETE_PLANT_1`-`5`) | Circle | `silo` |
+| Customer Pour Site of an open Delivery Ticket | Pin (teardrop) | `site-flag` |
+
+A Customer Pour Site marker exists while a ticket for that site is in `CREATED`, `SENT`, `ACKNOWLEDGED` or `ARRIVED/POURING`, and carries the Ticket ID as its second label line.
+
+### Iconography and copy
+
+- **One set.** `lucide-react` icons, only through `src/ui/icons/registry.ts`, an explicit allowlist of the icons in use. `Icon` fixes the stroke at 1.75 on a 24-unit grid with `stroke-linecap="square"` and `stroke-linejoin="miter"` and takes its size from `--icon-*`. Colour is `currentColor`. Used general icons: `arrow-right`, `check`, `x`, `chevron-up`, `chevron-down`, `chevron-right`, `menu`, `sun`, `moon`, `navigation`, `map-pin`, `radio-tower`, `wifi`, `satellite`, `pause`, `play`, `clock`, `search`, `refresh-cw`, `plus`, `pencil`, `send`, `ticket`, `keyboard`, `crosshair` (Req 48.1).
+- **Custom icons** (Req 48.2), drawn on the same 24-unit grid at the same stroke weight, square caps: `dump-truck`, `mixer-truck`, `quarry`, `hopper`, `silo`. Also custom: `site-flag`, `signal-off`, the three severity shapes (`severity-info` circle, `severity-warning` triangle, `severity-critical` octagon) and the eight load status icons listed in the status table.
+- **Icon-only controls** carry an `aria-label` through the `Icon` and `IconButton` props, and `IconButton` requires `label` in its type (Req 49.4).
+- **Copy rules** live in `src/copy/terms.ts` and `src/copy/format.ts` (Req 48.3-48.6):
+
+| Rule | Implementation |
+|---|---|
+| Status labels use the System Configuration terms | `ui.statusLabels` in the config: Loaded, En Route, Dumped at Hopper, Returning, Arrived on Site, Pour Started, Pour Complete, Returned to Plant. `formatCode()` upper-cases them for display |
+| Units with every quantity | `formatQuantity(tenths, "t" \| "m³")` returns `18.5 t` or `6.0 m³` with one decimal and a non-breaking space. A bare number is not rendered |
+| 24-hour local time | `formatLocalTime(utcMs)` uses `Intl.DateTimeFormat("en-GB", { timeZone: "America/Port_of_Spain", hourCycle: "h23" })` and never shows AM or PM |
+| Time zone in reports | Every report and export header reads `Time zone: America/Port_of_Spain (UTC-04:00)` |
+| Money | `TTD 12.50`, from integer cents |
+| One term per concept | `terms.ts` exports one string per Glossary concept (`ticket`, `call sign`, `pour`). A test fails when a banned synonym appears in `src/` strings (for example `docket`, `driver ID`, `job order`) |
+| Message pattern | Object, condition, action: `Ticket 10482 is undelivered after 5 attempts. Resend the ticket or call the driver.` and `GPS has no fix. Move to open sky. Frames send with position 0.0, 0.0.` |
+
+### Accessibility
+
+- **Target.** WCAG 2.2 AA for both apps (Req 49.1). The Driver App also reaches AAA for primary text contrast (7:1, SC 1.4.6) and for target size (SC 2.5.5, 44 px) through its 64, 56 and 48 px targets.
+- **Focus (Req 49.3).** Every focusable element shows `:focus-visible` with a 3 px `--color-focus` outline and a 2 px offset, which is at least 3:1 against each surface (Property 56). Sticky headers use `scroll-padding-top` so a focused row is not hidden (SC 2.4.11).
+- **Keyboard (Req 49.2).** Every dashboard function is reachable with a logical tab order: header, panels in reading order (alerts, fleet, tickets, map, inventory, logs), dialogs with focus trap and restore from Radix. Skip links: "Skip to Alert Area", "Skip to fleet table". Tables are `role="grid"` with a roving `tabindex`.
+- **Names and landmarks (Req 49.4).** Regions have an accessible name from the panel title. Icon-only controls have an `aria-label`. Status and severity are conveyed by text and shape as well as colour.
+- **Live regions (Req 49.6).** Described under Alert Area. The Driver App confirmation line is `aria-live="polite"`.
+- **Reduced motion (Req 49.5).** The `prefers-reduced-motion: reduce` block sets every motion duration to 0 ms, and map camera moves use `duration: 0`.
+- **Zoom and orientation.** The viewport meta allows pinch zoom. The Driver App works in both orientations (SC 1.3.4). Under 800 px the dashboard stacks panels for 400% zoom reflow (SC 1.4.10).
+- **Forced colours.** Borders and focus outlines use `CanvasText` and `Highlight` under `forced-colors: active`.
+- **Authentication and redundant entry.** Call sign selection is a tap on a list with no memory test (SC 3.3.8). Prefilled haul and pour values avoid re-entry (SC 3.3.7).
+- **Automated check (Req 49.7).** `@axe-core/playwright` runs on every screen in every theme, with tags `wcag2a`, `wcag2aa`, `wcag21aa`, `wcag22aa`, and fails on any `serious` or `critical` violation.
+
+### Quality gates
+
+**UI Review Checklist** (Req 50.1, 50.2). `docs/ui-review-checklist.md` has one pass/fail item for each testable criterion of Requirements 42-49 (65 criteria: 11, 6, 5, 14, 11, 5, 6 and 7). Each item has the ID `UI-<requirement>.<criterion>` (for example `UI-45.2`), the check, and how it is verified (`lint`, `axe`, `visual`, `layout`, `manual`).
+
+```markdown
+| ID | Check | Verified by | Pass |
+|---|---|---|---|
+| UI-42.4 | No emoji in icons, labels, buttons or messages | lint, text scan | [ ] |
+| UI-45.2 | At least 12 px between adjacent touch targets | layout | [ ] |
+| UI-46.9 | Panel has designed empty, loading, error and offline states with text naming panel and condition | manual, styleguide | [ ] |
+```
+
+A screen is complete only when its record `docs/ui-review/<screen-id>.md` (a copy of the checklist with every item ticked and the date) exists. `scripts/check-ui-review.ts` reads the screen registry `src/design/screens.ts`, fails when a registered screen has no record or a record with an unticked item, and `tests/design/checklist.test.ts` fails when the checklist lacks an item for any criterion of Requirements 42-49 found in `requirements.md`. Both run in `npm run verify`. Every UI task in `tasks.md` ends with the sub-step "pass the UI Review Checklist for this screen".
+
+**Gates in CI** (`npm run verify` = tokens check, lint, unit and property tests, build, Playwright):
+
+| Gate | Fails the build when |
+|---|---|
+| ESLint and Stylelint (Req 50.6, 50.7) | A hard-coded colour, font size, radius, shadow, gradient, blur, emoji, placeholder text or unregistered icon appears outside `src/design/` |
+| axe-core via Playwright (Req 50.8, 50.9) | Any serious or critical violation on any screen in any theme |
+| Visual regression (Req 50.3-50.5) | A screenshot differs from its approved baseline by more than `maxDiffPixelRatio: 0.002` |
+| Layout tests | A main screen scrolls at 1920x1080 or the Driver App needs scrolling at 360x640 or 640x360 |
+| Network test | A page requests a host other than the GhostLink server |
+| Checklist script | A registered screen lacks a fully ticked record |
+
+**Visual regression matrix.** Driver App: every screen x {Day, Night} x {portrait 360x640, landscape 640x360}. Dashboard: every screen x {dark, light} at 1920x1080, and the main console also at 1366x768. Baselines are in `tests/e2e/__screenshots__/`.
+
+**Style Guide** (Req 50.10, 50.11). `src/app/styleguide/page.tsx` renders every token (colour swatches with contrast ratios from `contrastRatio`, type scale, spacing, radius, elevation, motion) and every custom component in each theme and each state (idle, pressed, focus, disabled, loading, empty, error, offline), with each theme in its own `data-theme` wrapper so one screenshot covers all themes. The page calls `notFound()` when `process.env.NODE_ENV === "production"`, and `server.ts` also answers `/styleguide` with 404 before Next.js sees the request in production. A Playwright test starts the production build and asserts 404.
+
+### What the tests cover
+
+Properties 56-64 cover the logic that can be stated for all inputs: token contrast, status visual uniqueness, token value bounds, the token-only lint predicate, the generated CSS, the Driver layout budget, alert ordering, formatting and theme resolution. The remaining UI criteria describe appearance, wording and interaction feel (for example Req 42.1-42.5, 42.8-42.10, 45.7, 45.10-45.13, 46.1-46.3, 46.9-46.11, 47.1-47.5, 49.2-49.7). They are covered by the UI Review Checklist, the lint rules, axe-core runs, layout checks and visual regression screenshots, and are not stated as properties.
 
 ---
 
@@ -813,13 +1353,13 @@ On a ready-mix `LOADED` at time `t`:
 
 1. Validate: dispatcher is 1-64 characters, `newTenths` within the bounds of the entry's call sign class and a multiple of 0.1 t. Else 400.
 2. `SELECT … FROM tonnage_log WHERE id = ? FOR UPDATE`. Missing returns 404. The row lock serialises concurrent corrections of one entry.
-3. If an audit row with the same `correction_id` exists, return the first result unchanged (stored in `result_snapshot`). Nothing else changes (Req 30.7).
-4. If `newTenths == current`, return 200 without an audit row or inventory change (Req 30.8).
+3. If `tonnage_corrections` or `correction_ids` already holds the `correction_id` for this entry, return the first result unchanged (stored in `result_snapshot`). Nothing else changes (Req 30.7). If it was first used on another tonnage entry, return 409 and change nothing (Req 30.19). A `correction_ids` row of kind `VOLUME` returns 400 naming `correctionId`.
+4. If `newTenths == current`, insert a `correction_ids` row (`correction_id`, kind `TONNAGE`, entry id, `result_snapshot`, `recorded_at` UTC) and return 200 without an audit row or inventory change (Req 30.8, 30.7). The unique index `uq_correction_ids_id` rolls the transaction back if another transaction recorded the same ID first.
 5. Update the entry (`tonnage_tenths`, `tonnage_source = ENTERED`, `corrected = 1`), insert the audit row (dispatcher, `corrected_at` UTC, old, new, result snapshot), and `addInventory(plant, aggregate, new − old)`.
 6. Re-evaluate low stock (Req 30.10) and resolve any attached `TONNAGE_REVIEW` alert.
 7. Commit. Any failure rolls the transaction back (Req 30.6). Publish the corrected entry and the inventory level after commit (Req 30.13).
 
-The application DB user has only `INSERT` and `SELECT` on `tonnage_corrections`, so audit rows cannot be modified or deleted (Req 30.11).
+The application DB user has only `INSERT` and `SELECT` on `tonnage_corrections` and `correction_ids`, so audit rows cannot be modified or deleted (Req 30.11).
 
 ### Pour tracking (Req 36)
 
@@ -909,8 +1449,8 @@ if (rec) {
 
 1. Validate before any write: both volumes are integers `>= 0` (multiples of 0.1 m³), `poured + returned <= ticketVolume + toleranceTenths` using the latest revision's volume, `returned == 0` forces the reason to `NONE`, `returned > 0` requires a reason in the configured list (an omitted reason keeps the current one when it is valid), and `dispatcher` has 1-64 characters. A violation returns 400 naming the field and changes nothing, because the dispatcher can re-enter the correction (Req 38.6). An unknown ticket returns 404.
 2. `SELECT … FROM tickets WHERE ticket_id = ? ORDER BY revision DESC LIMIT 1 FOR UPDATE`, then `lockPour(ticketId)`. The ticket row lock also serialises the creation of a missing Pour Record (Req 38.7), and the pour row lock serialises concurrent corrections and driver re-entries of one ticket.
-3. If `volume_audit` already holds `correction_id`, return the stored `result_snapshot` without changes. A reused `correctionId` on a different ticket returns 409 (Req 38.4).
-4. If the Pour Record exists and the new poured, returned and reason equal the current values, return 200 with no audit entry (Req 38.5).
+3. If `volume_audit` or `correction_ids` already holds `correction_id`, return the stored `result_snapshot` without changes. A reused `correctionId` on a different ticket, or recorded by a tonnage correction, returns 409 (Req 38.4).
+4. If the Pour Record exists and the new poured, returned and reason equal the current values, insert a `correction_ids` row (kind `VOLUME`, ticket id, `result_snapshot`, `recorded_at` UTC) and return 200 with no audit entry (Req 38.5, 38.4).
 5. Otherwise update the Pour Record (poured, returned, reason, `corrected = 1`), or create it when absent with empty times, `ordered_tenths` from the latest revision, and leave the Ticket Status unchanged (Req 38.7). Insert the `volume_audit` row (`correction_id`, actor kind `DISPATCHER`, dispatcher name, `at` UTC, old values or nulls, new values, `result_snapshot`). Run `syncReturnedConcrete`. Call `resolveVolumeAlerts(ticketId)`.
 6. Commit. Any failure rolls back everything (Req 38.3). Publish the `pour` and `returned` events after commit (Req 38.9).
 
@@ -1008,7 +1548,8 @@ async function runAttempt(ticketId: number): Promise<void> {
 - **Failure behaviour:** if retries are exhausted, the Ingest Endpoint returns 503, the REST queries return 503, `/api/health` reports `db: "unavailable"`, and the radio path buffers (below).
 - **Migrations (Req 14.5):** `drizzle-kit generate` creates SQL files in `drizzle/`. `server.ts` applies them at startup with `migrate()` from `drizzle-orm/mysql2/migrator`, wrapped in `withRetry`. CI runs `drizzle-kit check`.
 - **Pour and returned concrete migration (Req 14.5, 31.3, 36.15, 37.7):** one migration generated by `drizzle-kit` (named `pour_returned_concrete`) creates `pour_records`, `returned_concrete` and `volume_audit` with the unique indexes `uq_pour_ticket`, `uq_returned_ticket` and `uq_volume_correction_id`, adds `tickets.batching_plant` (nullable `ENUM`), adds `demurrage_events.kind`, `ticket_id` and `updated_at` plus the unique `ticket_id` index (existing rows get `kind = 'LOADING'` through the column default), makes `demurrage_events.frame_id` nullable, adds `alerts.ticket_id` and `alerts.detail`, and widens the `alerts.type` enum with `VOLUME_REVIEW`. Every statement is additive, so the migration is safe on a populated database and needs no data backfill.
-- **Privileges:** the application user receives `INSERT` and `SELECT` only on `tonnage_corrections` and `volume_audit`. It receives `SELECT`, `INSERT` and `UPDATE` on `pour_records` and `returned_concrete`, and no `DELETE` on either.
+- **Correction IDs migration (Req 30.7, 30.8, 38.4, 38.5):** one migration generated by `drizzle-kit` (named `correction_ids`) creates `correction_ids` with the unique index `uq_correction_ids_id`.
+- **Privileges:** the application user receives `INSERT` and `SELECT` only on `tonnage_corrections`, `volume_audit` and `correction_ids`. It receives `SELECT`, `INSERT` and `UPDATE` on `pour_records` and `returned_concrete`, and no `DELETE` on either.
 - **Restart (Req 14.13):** `pour_records`, `returned_concrete` and `volume_audit` hold all state the agent needs, and no pour state lives in memory. The only pour-related timer is the hydration countdown, which the scheduler restores from `hydration_timers` as before.
 - **Radio Frame Buffer (Req 14.17, 14.18):** an in-memory FIFO of `{bytes, receivedAt}` capped at `radioBufferMaxFrames` (a design addition, default 5000). On overflow the oldest entry is dropped and an `event_log` line is written when the DB returns. `/api/frames/radio` returns 202 `{buffered:true}`. A flush loop probes `SELECT 1` every 5 s while degraded, then ingests the buffer in order with the original `receivedAt`, stopping at the first connection error and keeping the remainder.
 
@@ -1184,6 +1725,15 @@ export const volumeAudit = mysqlTable("volume_audit", {                        /
   uqCorr: uniqueIndex("uq_volume_correction_id").on(t.correctionId),             // MySQL allows many NULLs in a unique index
   byTicket: index("ix_volume_audit_ticket").on(t.ticketId, t.at),
 }));
+
+export const correctionIds = mysqlTable("correction_ids", {                      // Correction IDs that wrote no audit row (unchanged corrections) (Req 30.7, 30.8, 38.4, 38.5)
+  id: bigint("id", { mode: "number", unsigned: true }).autoincrement().primaryKey(),
+  correctionId: char("correction_id", { length: 36 }).notNull(),
+  kind: mysqlEnum("kind", ["TONNAGE", "VOLUME"]).notNull(),
+  targetId: bigint("target_id", { mode: "number", unsigned: true }).notNull(),   // tonnage log entry id or ticket id
+  resultSnapshot: json("result_snapshot").notNull(),                             // returned on a repeated correction_id
+  recordedAt: datetime("recorded_at", { mode: "date", fsp: 3 }).notNull(),
+}, (t) => ({ uqId: uniqueIndex("uq_correction_ids_id").on(t.correctionId) }));
 ```
 
 ### Other tables
@@ -1254,6 +1804,12 @@ export interface SystemConfig {
     returnReasons: { code: number; name: string; label: string }[];   // 13.26 default 0x01..0x06; 0x00 NONE is reserved, never listed
   };
   server: { radioBufferMaxFrames: number; operationalDayOffsetMinutes: number };       // design additions: 5000, -240
+  ui: {                                                                                 // Req 45.4, 48.3
+    sunriseLocal: string;               // "HH:mm" America/Port_of_Spain, default "06:00"
+    sunsetLocal: string;                // default "18:30"
+    ambientLux: { toNightBelow: number; toDayAbove: number; holdSec: number };          // defaults 10, 50, 5
+    statusLabels: Record<"LOADED" | "EN_ROUTE" | "DUMPED_AT_HOPPER" | "RETURNING" | "ARRIVED_ON_SITE" | "POUR_STARTED" | "POUR_COMPLETE" | "RETURNED_TO_PLANT", string>;
+  };
 }
 ```
 
@@ -1298,6 +1854,8 @@ All bodies are JSON unless noted. Every endpoint that touches MySQL returns 503 
 | `PATCH /api/returned-concrete/{id}/disposition` | Body `{disposition:"REUSED"\|"WASTED"\|"CREDITED", dispatcher}`. | 200 updated record | 400, 404, 503 | 40.6, 37.5, 37.6, 40.9 |
 | `GET /api/reports/volumes?from&to` | Sums of ordered, poured and returned volume per operational day and Batching Plant (with `UNASSIGNED`) and per operational day and customer name, with the total Site Demurrage charge. | 200 | 400, 503 | 40.7, 40.8, 40.10, 39.2, 39.3 |
 | `GET /api/config` | Public configuration subset for the Driver App. | 200 | none | 13.13, 15.14 (design addition) |
+| `GET /tiles/trinidad.pmtiles` | Self-hosted Vector Basemap file. Served by `server.ts` with `Accept-Ranges: bytes`, `206` for `Range` requests, and `Cache-Control: public, max-age=86400`. | 200, 206 | 416 | 47.1, 47.2 (design addition) |
+| `GET /styleguide` | Style Guide page. Exists only when `NODE_ENV` is not `production`. | 200 (development) | 404 (production) | 50.10, 50.11 |
 | `PUT /api/transmit-station` | Enable the calling dashboard client as the Transmit Station. | 200 | 400 | 32.8 (design addition) |
 | `WS /ws`, `GET /api/events` | Sync (WebSocket, SSE fallback). | upgrade, stream | | 7.1-7.8 |
 
@@ -1318,9 +1876,10 @@ The first message is `snapshot {fleet, inventory, alerts, tickets, counts, hydra
 | `alert {alert}` | alert created, acknowledged or resolved |
 | `noContact {callSign, flag}` | sweep |
 | `counts {…}` | any counted event |
-| `tx.cmd`, `notice` | to the Transmit Station only |
+| `notice {code, message}` | broadcast to every dashboard for `NO_TRANSMIT_STATION` and `NO_AUDIO_PERMISSION` (Req 32.9) |
+| `tx.cmd` | to the Transmit Station only |
 
-Clients send `decoder.discard {reason}`, `tx.done`, `tx.failed` and `station.state {audioGranted}`. Broadcast goes out after commit and in parallel with the HTTP response, so it stays within 150 ms. Events carry the server-assigned Channel of first receipt (Req 7.8). A duplicate produces no event. Session counters are server-side counts since the process started, and they are included in the snapshot.
+Clients send `decoder.discard {reason}`, `decoder.downlinkSeen {callSign, ticketId, revision, fragIndex, receivedAt?}`, `tx.done`, `tx.failed` and `station.state {audioGranted}`. `decoder.downlinkSeen` reports a decoded `0xC0` frame. The server validates it strictly (no raw frame bytes), writes a `DOWNLINK_SEEN` row to `event_log` best-effort, and never ingests the frame (Req 32.22). Any dashboard session may send it. Flood rule: an identical report is ignored for 30 s hub-wide, and each session is limited to 30 logged reports per 60 s. Broadcast goes out after commit and in parallel with the HTTP response, so it stays within 150 ms. Events carry the server-assigned Channel of first receipt (Req 7.8). A duplicate produces no event. Session counters are server-side counts since the process started, and they are included in the snapshot.
 
 ---
 
@@ -1365,12 +1924,13 @@ Clients send `decoder.discard {reason}`, `tx.done`, `tx.failed` and `station.sta
 | Ticket field violation | 400 naming the field | 31.2 |
 | Illegal ticket transition, revision 255, duplicate ticket ID | 409, ticket unchanged | 31.11, 34.10 |
 | Unknown ticket or tonnage entry | 404 | 30.16, 34.10 |
-| Correction with the same `correctionId` | 200 with the first result, nothing changes | 30.7 |
+| Correction with the same `correctionId` on the same entry | 200 with the first result, nothing changes | 30.7 |
+| Correction with a `correctionId` first used on another tonnage entry | 409, state unchanged | 30.19 |
 | Correction invalid (bounds, dispatcher name) | 400, state unchanged | 30.9 |
 | No Transmit Station or no audio permission when a VHF attempt is due | Attempt recorded `FAILED_NO_STATION`, counted toward the maximum, dashboard notice | 32.9 |
 | Ticket ACK with lower revision, unknown ID, or wrong call sign | Ticket unchanged, `ACK_REJECTED` event logged | 32.14 |
 | All attempts used without ACK | `UNDELIVERED`, prominent alert, resend available | 32.16, 31.13 |
-| Ticket Downlink Frame decoded on the dashboard | Logged as `DOWNLINK_SEEN`, not ingested, fleet unchanged | 32.22 |
+| Ticket Downlink Frame decoded on the dashboard | Reported over the WebSocket (`decoder.downlinkSeen`) and logged as `DOWNLINK_SEEN`, not ingested, fleet unchanged | 32.22 |
 | WebSocket/SSE disconnect | Disconnected indicator, reconnect every 5 s | 7.4 |
 | Config reload invalid | Previous config kept, `event_log` entry | 13.5, 13.21 |
 | Wake Lock unavailable or rejected | Warning that the screen may lock and beaconing may stop | 24.6 |
@@ -1423,13 +1983,42 @@ src/
                                    # geo-service.ts, directions.ts, haul-validation.ts, button-set.ts, pour-validation.ts,
                                    # pour-entry-store.ts, ticket-ref-store.ts, ui/
   dashboard/                       # sync-client.ts, radio-receiver.ts, transmit-station.ts, fleet-state.ts, ui/
+  design/                          # single source of visual values (Req 41)
+    tokens.ts                      # palette, themes, type, space, radius, elevation, motion, status map, contrast helpers
+    status.ts                      # LOAD_STATUS_VISUALS, SEVERITY_VISUALS, DELIVERY_VISUALS (colour token, icon, label)
+    tokens.css                     # GENERATED by scripts/build-tokens.ts, committed, checked in CI
+    fonts.ts                       # next/font/local declarations for IBM Plex Sans and IBM Plex Mono
+    global.css                     # reset, [data-theme] blocks use tokens.css, focus ring, reduced-motion rule
+  ui/                              # shared custom components, each with a CSS Module
+    primitives/                    # Radix wrappers: dialog.tsx, menu.tsx, tabs.tsx, select.tsx, tooltip.tsx, toggle.tsx, scroll-area.tsx
+    StatusButton/ StatusBadge/ StatusLamp/ SeverityBadge/ DataTable/ AlertArea/ AlertRow/ Panel/ PanelState/
+    Keypad/ TicketCard/ TruckMarker/ SiteMarker/ IndicatorStrip/ ThemeToggle/ ShortcutHelp/ Field/ Button/
+    icons/                         # registry.ts (allowlist), Icon.tsx, custom/ (dump-truck, mixer-truck, quarry, hopper, silo, status-*.tsx)
+  map/                             # map-style.ts (token-driven MapLibre style), pmtiles-protocol.ts, markers.ts
+  copy/                            # terms.ts (status labels, units, messages), format.ts (units, 24-hour time)
   app/
     driver/page.tsx
     dashboard/page.tsx
+    styleguide/page.tsx            # development only, 404 in production
     api/                           # route.ts files for the REST table
+public/
+  tiles/                           # trinidad.pmtiles (not in git, built by the scripts/fetch-tiles.ts procedure)
+  map/                             # glyphs/ (SDF .pbf ranges), style-dark.json, style-light.json (generated)
+assets/fonts/                      # IBM Plex .woff2 files and OFL licence texts
+scripts/
+  build-tokens.ts                  # tokens.ts -> src/design/tokens.css
+  build-map-style.ts               # tokens -> public/map-style.json
+docs/ui-review-checklist.md        # UI Review Checklist (Req 50.1)
+lint/
+  eslint-plugin-ghostlink/         # no-raw-visuals, no-emoji, no-placeholder-copy, icon-registry-only, tabular-numbers
+  stylelint-plugin-ghostlink.js    # token-only values, banned properties
+.stylelintrc.json  eslint.config.mjs
 tests/
   protocol/ modem/ geo/ server/ driver/ dashboard/ integration/
-vitest.config.ts
+  design/                          # token contrast, status map and scale property tests
+  e2e/                             # Playwright: a11y.spec.ts, visual.spec.ts, layout.spec.ts, offline.spec.ts, styleguide.spec.ts
+    __screenshots__/               # approved baselines
+vitest.config.ts  playwright.config.ts
 ```
 
 ---
@@ -1447,6 +2036,20 @@ vitest.config.ts
 **Integration tests** (need MySQL 8, run when `MYSQL_TEST_URL` is set, otherwise skipped): engine, charset and `DATETIME(3)` of every table, migrations apply on empty DB, unique `frame_id` and `ON DUPLICATE KEY` row counts, transaction rollback with a forced failure, correction concurrency with two parallel requests of one `correctionId`, privilege check that `tonnage_corrections` and `volume_audit` reject `UPDATE` and `DELETE`, unique indexes `uq_pour_ticket`, `uq_returned_ticket` and `uq_volume_correction_id` with parallel `POUR_COMPLETE` and `RETURNED_TO_PLANT` ingests of one ticket, parallel volume corrections with one `correctionId`, startup restore of timers and ticket retries, 503 and radio buffer flush order with the DB stopped and restarted, and WebSocket latency and 10 client fan-out. The `InMemoryRepo` and `DrizzleRepo` share one contract test suite.
 
 **Statistical test:** 10 dB SNR frame error rate at most 1% (Req 2.7), seeded.
+
+**UI testing (Req 41-50):** three layers, each with a different job.
+
+| Layer | Tool | What it covers | Req |
+|---|---|---|---|
+| Property tests (Properties 56-64) | Vitest and fast-check in `tests/design/` | Contrast ratios of every token pair, status to colour, icon and label uniqueness, token value bounds, the token-only declaration predicate, generated CSS round trip, Driver layout budget, alert ordering, formatting, theme resolution | 6.3, 41.1, 41.3, 42.6, 42.7, 43.3, 44.2-44.5, 45.1, 45.2, 45.4, 45.8, 45.13, 45.14, 46.6, 46.7, 48.4, 48.5, 49.3 |
+| Static gates | ESLint and Stylelint with the GhostLink plugins, in `npm run lint` | Raw colours, sizes, radii, shadows, gradients, `backdrop-filter`, emoji, placeholder copy, unregistered icons, raw font families | 41.3, 42.1-42.9, 43.2, 50.6, 50.7 |
+| Browser tests | Playwright (Chromium) with `@axe-core/playwright`, in `tests/e2e/` | axe on every screen in every theme, visual regression, layout at 1920x1080 and 1366x768 and 360x640 in both orientations, no third-party requests, `/styleguide` 404 in production, keyboard paths, reduced motion, offline map | 42.10, 42.11, 43.1, 45.8, 46.1, 46.2, 47.1, 47.2, 49.2, 49.3, 49.5, 49.7, 50.3-50.5, 50.8-50.11 |
+
+The remaining UI criteria describe how a screen looks or reads (for example restrained palette use, plain operational wording, hero-free layout, density). They are not universal properties of a function, so they are covered by the UI Review Checklist (`docs/ui-review-checklist.md`), axe-core runs and visual regression screenshots, and not by property tests.
+
+**UI examples for Vitest and Playwright:** press feedback appears within 100 ms (fake timers and a Playwright timing check), the confirmation state names the status and the Transport Indicator, vibration is called once with 50 ms only when the setting is on, `ThemeController` picks the theme for given lux and time inputs (a table test), the theme toggle persists to localStorage, the dashboard theme persists per browser, the help overlay opens with `?`, each panel renders its empty, loading, error and offline state, an alert stays in the Alert Area until acknowledged, an alert addition updates a live region with the politeness of its severity, no tile request leaves the origin with the network blocked, and `/styleguide` returns 404 when `NODE_ENV=production`.
+
+**Playwright setup:** `playwright.config.ts` defines projects `driver-day-portrait` (360x640), `driver-day-landscape` (640x360), `driver-night-portrait`, `driver-night-landscape`, `dash-dark-1920`, `dash-dark-1366`, `dash-light-1920` and `dash-light-1366`. Fonts load from the local server, the clock is fixed, animations are disabled for screenshots through `reducedMotion: "reduce"`, and the map uses a small fixture PMTiles file so baselines are stable. The screenshot threshold is `maxDiffPixelRatio: 0.002` per screen. A change above it fails the build until the baseline is reviewed and re-approved (Req 50.5).
 
 **Generators:** valid frames (call sign `[A-Z0-9-]{1,8}`, any timestamp, any seq 0-65535, any route), LOADED payloads (tonnage 0-65535 tenths, scale ticket 0-16 characters), beacons (speed 0-255, heading 0-359, last status in `{0x00,0xA0..0xA3,0xD0..0xD3}`), ready-mix frames (ticket reference with any uint32 ID and uint8 revision, `POUR_COMPLETE` with volumes 0-65535 tenths, any reason byte 0-255, signee of 0-32 UTF-8 bytes built from multi-byte code points), tickets (UTF-8 names, notes within the configured maximum, volumes in 0.1 steps, Fragment Size 16-248). Haversine generators exclude points within 10 km of antipodal and latitudes beyond ±89.9°, where the initial bearing is numerically ill-conditioned.
 
@@ -1785,3 +2388,57 @@ For any call sign, the Driver App shows exactly the four buttons `LOADED`, `EN_R
 For any sequence of ticket receipts, cancellations, `POUR_COMPLETE` confirmations and button taps, a `0xD0` or `0xD1` frame carries the Ticket ID and Ticket Revision of the Active Ticket, a `0xD3` frame carries the Ticket ID and Ticket Revision of the Last Poured Ticket, and each carries Ticket ID `0` and Ticket Revision `0` when the corresponding ticket does not exist. Confirming a `POUR_COMPLETE` entry clears the Active Ticket and sets the Last Poured Ticket to that ticket, passing a `0xD3` frame to the Transport Selector clears the Last Poured Ticket, and Change Driver clears both together with the stored pour entries.
 
 **Validates: Requirements 5.12, 5.14, 33.25, 33.26, 35.13**
+
+### Property 56: Every theme token pair meets its contrast ratio
+
+For any theme in `{driver-day, driver-night, dash-dark, dash-light}` and any pair in `CONTRAST_PAIRS`, the WCAG contrast ratio computed by `contrastRatio` between the foreground and background token values is at least the pair's required minimum. The required minimum is 4.5 for text tokens on `bg`, `surface`, `surface-raised` and `surface-pressed`, 3.0 for `border`, `focus`, `accent` and every status, severity and `no-contact` colour on `bg`, `surface` and `surface-raised`, 4.5 for `on-accent` on `accent`, 4.5 for basemap labels on their ground, and 7.0 for `text` and the button label colour on every surface in `driver-day` and `driver-night`.
+
+**Validates: Requirements 44.4, 44.5, 49.3**
+
+### Property 57: Every status maps to a unique colour, icon and label
+
+For any theme, the load status visual table defines a colour token, an icon id and a label for each of the eight load statuses, and for any two distinct load statuses the resolved colour values differ, the icon ids differ and the labels differ. For any two distinct entries among the eight load statuses, the three severity levels and the three delivery states, the icon ids differ and the labels differ. Each label of a load status equals the configured operational term, and each load status colour is a Design Token reference and not a literal.
+
+**Validates: Requirements 6.3, 44.3, 48.3**
+
+### Property 58: Token values stay inside the allowed sets
+
+For any token in the generated token set, a radius token has a value in `{0, 2, 4, 6}` px (or is `--radius-lamp`, which equals `50%`), an elevation token has a blur radius of at most 8 px, a motion duration token is at most 200 ms, a font size token is one of the named type scale sizes, and every spacing token is one of the named spacing scale values. The generated CSS contains no radius, shadow blur or duration outside these sets.
+
+**Validates: Requirements 42.6, 42.7, 43.3, 45.13**
+
+### Property 59: The style predicate accepts a declaration if and only if it uses tokens
+
+For any CSS declaration of a governed property (colour, background, border, outline, fill, stroke, font size, font family, margin, padding, gap, radius, shadow, transition) outside the Design Tokens module, `isAllowedDeclaration` returns true if and only if every value in the declaration is `var(--name)` of a token that exists in the generated token set, or one of the neutral keywords `0`, `none`, `auto`, `inherit`, `currentColor`, `transparent`. A raw hex colour, `rgb()` or `hsl()` value, a raw `px` or `rem` value, a gradient, a blur filter, or a `var()` of an unknown name returns false.
+
+**Validates: Requirements 41.3, 41.6, 50.6**
+
+### Property 60: Generated CSS round trip
+
+For any theme, parsing the CSS produced by `toCssVariables()` yields exactly the token names and values defined in `tokens.ts` for the scale tokens and for that theme's colour tokens, and every theme block defines the same set of colour token names.
+
+**Validates: Requirements 41.1**
+
+### Property 61: Driver layout budget fits the minimum viewport
+
+For any status button count from 1 to 7 and for each of the portrait viewport 360 by 640 and the landscape viewport 640 by 360, the height budget computed from the size tokens (status button 64 px, touch target 48 px, gap 12 px, padding 12 px, status block, indicator strip, ticket card) is at most the viewport height, every status button size is at least 64 by 64 px, every other target is at least 48 by 48 px, and every gap between adjacent targets is at least 12 px.
+
+**Validates: Requirements 45.1, 45.2, 45.8**
+
+### Property 62: Alerts are ordered by severity and persist until resolved or acknowledged
+
+For any set of alerts of any type and age, `severityOf` returns exactly one of `info`, `warning` or `critical` for each alert, and `orderAlerts` lists the alerts so that no alert appears before an alert of higher severity and, within one severity, no alert appears before an older alert. For any sequence of alert additions, resolutions and acknowledgements, the active list of the Alert Area contains an alert if and only if the alert was added and has been neither resolved nor acknowledged.
+
+**Validates: Requirements 46.6, 46.7**
+
+### Property 63: Operational formatting
+
+For any quantity in integer tenths and either unit, `formatQuantity` returns a string with exactly one decimal digit followed by a non-breaking space and the unit `t` or `m³`, and parsing the number back gives the original tenths. For any UTC instant, `formatLocalTime` returns `HH:mm:ss` in 24-hour form equal to the instant shifted by UTC−04:00, with no AM or PM marker. For any string, `formatCode` returns the upper-case form, which contains no lower-case letters, and applying it twice gives the same result.
+
+**Validates: Requirements 43.5, 48.4, 48.5**
+
+### Property 64: Automatic theme resolution
+
+For any mode, ambient light reading (or none), previous theme, local time and configuration, `resolveTheme` returns the chosen theme unchanged when the mode is `day` or `night`. In `auto` mode with a sensor reading, it returns `night` below the night threshold, `day` above the day threshold, and the previous theme between the thresholds. In `auto` mode without a sensor reading, it returns `day` if and only if the local time is at or after the sunrise time and before the sunset time.
+
+**Validates: Requirements 45.4, 45.5**

@@ -1,0 +1,122 @@
+﻿.marker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: var(--size-row-compact);
+  color: var(--color-text);
+  pointer-events: auto;
+}
+
+.shape {
+  display: block;
+  width: var(--size-row-compact);
+  height: var(--size-row-compact);
+  overflow: visible;
+  fill: none;
+  stroke: none;
+}
+
+.outline {
+  stroke-width: var(--border-2);
+  stroke-linejoin: miter;
+}
+
+.shape[data-outline="marker-outline"] .outline {
+  stroke: var(--color-marker-outline);
+}
+
+.shape[data-outline="severity-critical"] .outline {
+  stroke: var(--color-severity-critical);
+}
+
+.shape[data-outline="accent"] .outline {
+  fill: none;
+  stroke: var(--color-accent);
+}
+
+.tick {
+  stroke: var(--color-marker-outline);
+  stroke-width: var(--border-2);
+  stroke-linecap: square;
+}
+
+.glyph {
+  fill: none;
+  stroke: var(--color-marker-glyph);
+}
+
+.marker[data-variant="no-contact"] .glyph {
+  stroke: var(--color-severity-critical);
+}
+
+.siteGlyph {
+  fill: none;
+  stroke: var(--color-accent);
+}
+
+.shape[data-fill="status-loaded"] .outline {
+  fill: var(--color-status-loaded);
+}
+
+.shape[data-fill="status-en-route"] .outline {
+  fill: var(--color-status-en-route);
+}
+
+.shape[data-fill="status-dumped"] .outline {
+  fill: var(--color-status-dumped);
+}
+
+.shape[data-fill="status-returning"] .outline {
+  fill: var(--color-status-returning);
+}
+
+.shape[data-fill="status-arrived"] .outline {
+  fill: var(--color-status-arrived);
+}
+
+.shape[data-fill="status-pour-started"] .outline {
+  fill: var(--color-status-pour-started);
+}
+
+.shape[data-fill="status-pour-complete"] .outline {
+  fill: var(--color-status-pour-complete);
+}
+
+.shape[data-fill="status-returned"] .outline {
+  fill: var(--color-status-returned);
+}
+
+.shape[data-fill="surface"] .outline {
+  fill: var(--color-surface);
+}
+
+.shape[data-fill="surface-raised"] .outline {
+  fill: var(--color-surface-raised);
+}
+
+.label {
+  max-width: none;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  line-height: var(--text-xs-lh);
+  color: var(--color-text);
+  white-space: nowrap;
+  paint-order: stroke fill;
+  -webkit-text-stroke: var(--border-3) var(--color-bg);
+}
+
+.label[data-line="second"] {
+  font-weight: 500;
+}
+
+@media (forced-colors: active) {
+  .outline {
+    stroke: CanvasText;
+  }
+
+  .label {
+    -webkit-text-stroke-color: Canvas;
+    color: CanvasText;
+  }
+}

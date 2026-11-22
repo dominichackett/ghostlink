@@ -1,0 +1,91 @@
+.button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: var(--size-status-button);
+  min-height: var(--size-status-button);
+  padding: 0 var(--space-4);
+  color: var(--color-text);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  line-height: var(--text-xl-lh);
+  text-align: left;
+  background: var(--color-surface-raised);
+  border: var(--border-2) solid var(--color-border);
+  border-radius: var(--radius-1);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard);
+}
+
+.button[data-wide="true"] {
+  grid-column: 1 / -1;
+}
+
+.icon {
+  flex: none;
+  color: var(--color-text);
+}
+
+.label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.button[data-state="pressed"] {
+  background: var(--color-surface-pressed);
+  border-width: var(--border-3);
+  border-color: var(--color-accent);
+  transition-duration: var(--motion-instant);
+}
+
+.button[data-state="confirmed"] {
+  border-color: var(--color-accent);
+}
+
+.button[data-state="disabled"] {
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.button[data-state="disabled"] .icon {
+  color: var(--color-text-muted);
+}
+
+.button[data-tone="status-loaded"]:not([data-state="disabled"]) .icon {
+  color: var(--color-status-loaded);
+}
+
+.button[data-tone="status-en-route"]:not([data-state="disabled"]) .icon {
+  color: var(--color-status-en-route);
+}
+
+.button[data-tone="status-dumped"]:not([data-state="disabled"]) .icon {
+  color: var(--color-status-dumped);
+}
+
+.button[data-tone="status-returning"]:not([data-state="disabled"]) .icon {
+  color: var(--color-status-returning);
+}
+
+.button[data-tone="status-arrived"]:not([data-state="disabled"]) .icon {
+  color: var(--color-status-arrived);
+}
+
+.button[data-tone="status-pour-started"]:not([data-state="disabled"]) .icon {
+  color: var(--color-status-pour-started);
+}
+
+.button[data-tone="status-pour-complete"]:not([data-state="disabled"]) .icon {
+  color: var(--color-status-pour-complete);
+}
+
+.button[data-tone="status-returned"]:not([data-state="disabled"]) .icon {
+  color: var(--color-status-returned);
+}

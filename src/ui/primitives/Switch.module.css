@@ -1,0 +1,60 @@
+﻿.root {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-target);
+  padding: 0;
+  color: var(--color-text);
+  font: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.track {
+  display: inline-flex;
+  align-items: center;
+  width: var(--space-8);
+  height: var(--space-6);
+  padding: var(--space-1);
+  background: var(--color-surface);
+  border: var(--border-2) solid var(--color-border);
+  border-radius: var(--radius-2);
+  transition: background var(--motion-base) var(--ease-standard);
+}
+
+.root[data-state="checked"] .track {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.thumb {
+  display: block;
+  width: var(--space-5);
+  height: 100%;
+  background: var(--color-text);
+  border-radius: var(--radius-1);
+  transition: transform var(--motion-base) var(--ease-standard);
+}
+
+.root[data-state="checked"] .thumb {
+  background: var(--color-on-accent);
+  transform: translateX(var(--space-6));
+}
+
+/* State is also given as text, not by colour alone. */
+.state {
+  min-width: 3ch;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+}
+
+.root:focus-visible {
+  outline: var(--size-focus-width) solid var(--color-focus);
+  outline-offset: var(--size-focus-offset);
+}
+
+.root:disabled {
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}

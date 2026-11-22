@@ -1,0 +1,149 @@
+import { createServer } from "node:http";
+import { parse } from "node:url";
+import next from "next";
+import { WebSocketServer, type WebSocket } from "ws";
+import { initServices, type Services } from "./src/server/container";
+import { DrizzleRepo } from "./src/server/db/drizzle-repo";
+import { runMigrations } from "./src/server/db/migrate";
+import { connectWithRetry, createPool } from "./src/server/db/pool";
+import { Scheduler } from "./src/server/scheduler";
+import { defaultTilesPath, handleStaticRoutes } from "./src/server/static-tiles";
+import { bindSocket, MAX_CLIENT_MESSAGE_BYTES } from "./src/server/sync/transport";
+
+const dev = process.env.NODE_ENV !== "production";
+const port = Number(process.env.PORT ?? 3000);
+const hostname = process.env.HOST ?? "0.0.0.0";
+const WS_PING_MS = 30_000;
+let stopping = false;
+
+/**
+ * Builds the pool from environment variables, the repo, ingest, scheduler and sync hub, and connects in the
+ * background with backoff. Migrations run once on first connect, then the scheduler starts (Req 14.1, 14.5,
+ * 14.12, 14.15, 14.17). The server listens whether or not MySQL is reachable. Returns a function that stops
+ * the retry loop and closes the pool.
+ */
+function wireDatabase(services: Services): () => void {
+  const config = services.config.get();
+  let pool: ReturnType<typeof createPool> | undefined;
+  try {
+    pool = createPool(config.db);
+  } catch (error) {
+    // Missing MYSQL_* variables. Serve with the database unavailable (Req 14.15).
+    console.error("MySQL is not configured, running without a database.", error instanceof Error ? error.message : error);
+  }
+  if (pool) {
+    const p = pool;
+    services.registerPool(p);
+    const repo = DrizzleRepo.fromPool(p);
+    services.registerIngest({ repo });
+    services.onFirstConnect(() => runMigrations(p));
+    services.registerScheduler(
+      new Scheduler({
+        repo,
+        config: services.config,
+        publish: (events) => services.publishEvents(events),
+        radioBuffer: services.radioBuffer,
+        log: (m, e) => console.error(m, e ?? ""),
+      }),
+    );
+    services.registerSync();
+    services.registerTicketDelivery(); // ticket delivery and retry (Req 32), restores retries on scheduler start
+    void (async () => {
+      while (!stopping) {
+        try {
+          await connectWithRetry(p, services.config.get().db, () => services.notifyPoolConnected(), {
+            onRetry: (e, attempt, delay) =>
+              console.error(`MySQL connect attempt ${attempt} failed. Retrying in ${delay} ms.`, e instanceof Error ? e.message : e),
+          });
+          return;
+        } catch (error) {
+          console.error("MySQL is unreachable. Retrying in 30 s.", error instanceof Error ? error.message : error);
+          await new Promise((r) => setTimeout(r, 30_000).unref());
+        }
+      }
+    })();
+  }
+  return () => {
+    stopping = true;
+    void pool?.end().catch(() => undefined);
+  };
+}
+
+async function main(): Promise<void> {
+  const app = next({ dev, hostname, port });
+  const handle = app.getRequestHandler();
+  await app.prepare();
+  // getUpgradeHandler() requires prepare() to have completed.
+  const handleUpgrade = app.getUpgradeHandler();
+
+  // Container is built without MySQL. The pool (task 7.2) calls notifyPoolConnected()
+  // on first connect, which runs migrations and starts schedulers (Req 14.15, 14.17).
+  const services = await initServices();
+  const stopDb = wireDatabase(services);
+
+  const tilesPath = defaultTilesPath();
+  const server = createServer((req, res) => {
+    // Tileset and production /styleguide 404 are answered before Next.js (Req 47.1, 47.2, 50.11).
+    if (handleStaticRoutes(req, res, { production: !dev, tilesPath })) return;
+    void handle(req, res, parse(req.url ?? "/", true));
+  });
+
+  // Real-time sync over WebSocket (Req 7.1, 7.2). noServer: upgrades are routed manually.
+  const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_CLIENT_MESSAGE_BYTES });
+  const alive = new WeakSet<WebSocket>();
+  wss.on("connection", (ws) => {
+    ws.on("error", () => undefined);
+    alive.add(ws);
+    ws.on("pong", () => alive.add(ws));
+    const hub = services.sync;
+    if (!hub) {
+      ws.close(1013, "Sync is not ready."); // try again later
+      return;
+    }
+    bindSocket(hub, ws).catch(() => ws.close());
+  });
+  // Terminate sockets that miss a ping so half-open connections do not leak (Req 7.4).
+  const pinger = setInterval(() => {
+    for (const ws of wss.clients) {
+      if (!alive.has(ws)) {
+        ws.terminate();
+        continue;
+      }
+      alive.delete(ws);
+      ws.ping();
+    }
+  }, WS_PING_MS);
+  pinger.unref();
+
+  server.on("upgrade", (req, socket, head) => {
+    const { pathname } = parse(req.url ?? "/");
+    if (pathname === "/ws") {
+      wss.handleUpgrade(req, socket, head, (ws) => wss.emit("connection", ws, req));
+    } else if (dev) {
+      // Leave Next.js HMR (/_next/webpack-hmr) upgrades to Next.js.
+      void handleUpgrade(req, socket, head);
+    }
+  });
+
+  // Listen regardless of MySQL state (Req 14.15).
+  server.listen(port, hostname, () => {
+    console.log(`GhostLink listening on http://${hostname}:${port} (${dev ? "dev" : "production"})`);
+  });
+
+  const stop = () => {
+    stopping = true;
+    clearInterval(pinger);
+    stopDb();
+    services.shutdown();
+    for (const ws of wss.clients) ws.terminate();
+    wss.close();
+    server.close(() => process.exit(0));
+  };
+  process.on("SIGINT", stop);
+  process.on("SIGTERM", stop);
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

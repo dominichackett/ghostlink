@@ -1,0 +1,26 @@
+.pad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(var(--size-keypad-key), 1fr));
+  gap: var(--space-4);
+}
+
+.key {
+  min-width: var(--size-keypad-key);
+  min-height: var(--size-keypad-key);
+  color: var(--color-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-semibold);
+  line-height: var(--text-2xl-lh);
+  background: var(--color-surface-raised);
+  border: var(--border-2) solid var(--color-border);
+  border-radius: var(--radius-1);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: none;
+}
+
+.key:active {
+  background: var(--color-surface-pressed);
+  border-color: var(--color-accent);
+}

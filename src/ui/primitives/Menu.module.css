@@ -1,0 +1,10 @@
+﻿.content {
+  min-width: 10rem;
+  padding: var(--space-2);
+}
+
+.separator {
+  height: var(--border-1);
+  margin: var(--space-2) 0;
+  background: var(--color-border-subtle);
+}

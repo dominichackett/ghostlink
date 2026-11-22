@@ -1,0 +1,55 @@
+﻿.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-width: var(--size-target);
+  min-height: var(--size-target);
+  padding: 0 var(--space-5);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  background: transparent;
+  border: var(--border-2) solid var(--color-border);
+  border-radius: var(--radius-1);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard);
+}
+
+.button[data-variant="primary"] {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.button[data-variant="danger"] {
+  border-color: var(--color-severity-critical);
+}
+
+.button[data-variant="secondary"]:hover:not(:disabled),
+.button[data-variant="danger"]:hover:not(:disabled) {
+  background: var(--color-surface-raised);
+}
+
+/* `data-pressed` holds the pressed look for the Style Guide (Req 50.10). */
+.button:active:not(:disabled),
+.button[data-pressed="true"]:not(:disabled) {
+  background: var(--color-surface-pressed);
+  border-color: var(--color-border);
+  transition-duration: var(--motion-instant);
+}
+
+.button[data-variant="primary"]:active:not(:disabled),
+.button[data-variant="primary"][data-pressed="true"]:not(:disabled) {
+  color: var(--color-text);
+}
+
+.button:disabled {
+  color: var(--color-text-muted);
+  background: transparent;
+  border-color: var(--color-border-subtle);
+  cursor: not-allowed;
+}
+

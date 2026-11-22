@@ -1,0 +1,28 @@
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  min-height: var(--size-target);
+  color: var(--color-text);
+}
+
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm-lh);
+}
+
+.name {
+  color: var(--color-text-muted);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+}
+
+.toggle {
+  margin-left: auto;
+  min-height: var(--size-target);
+  font-size: var(--text-sm);
+}

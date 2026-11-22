@@ -125,6 +125,15 @@ Assumption: the cab and dispatch radios are configured for MDC-1200 post-transmi
 - **Volume Audit Entry**: A MySQL record of a change to the Volume Poured, the Volume Returned, or the Return Reason Code of a Pour Record, containing the actor (a dispatcher name or the call sign of a driver re-entry), the time in UTC, the old values, and the new values.
 - **Last Poured Ticket**: The Delivery Ticket whose `POUR_COMPLETE` entry the driver most recently confirmed, retained by the Driver App until the driver taps `RETURNED_TO_PLANT` so that the `RETURNED_TO_PLANT` frame can reference the ticket.
 - **Batching Plant**: The optional plant code (`CONCRETE_PLANT_1` through `CONCRETE_PLANT_5`) that a dispatcher assigns to a Delivery Ticket, used to group the volume reports of Requirement 39.
+- **Design Tokens**: The single source of named visual values (colors, type scale, spacing, radii, borders, elevation, motion) defined in one TypeScript module and exported as CSS custom properties, consumed by both the Driver App and the Dispatch Dashboard.
+- **UI Review Checklist**: The written list of pass/fail items derived from Requirements 42 through 49 that a screen must pass before its implementation task is marked done, as defined in Requirement 50.
+- **Day Mode**: The Driver App high-contrast light theme intended for sunlight readability.
+- **Night Mode**: The Driver App low-luminance dim theme intended to preserve the driver's night vision.
+- **Severity Level**: The classification of an alert as exactly one of `info`, `warning`, or `critical`.
+- **Style Guide**: The development-only page at the route `/styleguide` that renders every Design Token and every custom component in each theme and state.
+- **Alert Area**: The persistent Dispatch Dashboard panel that lists all active alerts ordered by Severity Level and age until each alert is resolved or acknowledged.
+- **Headless Primitive**: An unstyled, accessible UI behavior component (for example from Radix UI) on which GhostLink's own styled components are built.
+- **Vector Basemap**: The self-hosted map tileset of Trinidad served from the GhostLink server or bundled with the app, requiring no third-party online tile service.
 
 ---
 
@@ -251,7 +260,7 @@ Assumption: the cab and dispatch radios are configured for MDC-1200 post-transmi
 
 1. THE Dispatch Dashboard SHALL display a continuously updating list of all received frames, sorted by timestamp descending, showing call sign, source, destination, load status, GPS coordinates, time received, and the Channel (`RADIO` or `INTERNET`) over which the frame was first received.
 2. WHEN a valid frame is received, THE Dispatch Dashboard SHALL update the fleet state within 200 milliseconds of the frame being emitted by the AFSK Decoder.
-3. THE Dispatch Dashboard SHALL display each truck's most recent load status using a color-coded indicator: green for `LOADED`, blue for `EN_ROUTE`, yellow for `DUMPED_AT_HOPPER`, grey for `RETURNING`, orange for `ARRIVED_ON_SITE`, purple for `POUR_STARTED`, teal for `POUR_COMPLETE`, and brown for `RETURNED_TO_PLANT`.
+3. THE Dispatch Dashboard SHALL display each truck's most recent load status using a color-coded indicator: green for `LOADED`, blue for `EN_ROUTE`, yellow for `DUMPED_AT_HOPPER`, grey for `RETURNING`, orange for `ARRIVED_ON_SITE`, purple for `POUR_STARTED`, teal for `POUR_COMPLETE`, and brown for `RETURNED_TO_PLANT`, and SHALL pair each color with a distinct icon shape and the text label of the load status as specified in Requirement 44, with the hues defined as Design Tokens rather than in component code.
 4. THE Dispatch Dashboard SHALL display the GPS coordinates of each truck's last reported position on an embedded map view.
 5. WHEN a frame is received with an invalid checksum, THE Dispatch Dashboard SHALL log the corrupted frame event with a timestamp and SHALL NOT update the fleet state from the corrupted frame.
 6. THE Dispatch Dashboard SHALL display the total count of valid frames received and the total count of discarded frames in the current session.
@@ -741,8 +750,8 @@ Assumption: the cab and dispatch radios are configured for MDC-1200 post-transmi
 4. THE Dispatch Dashboard SHALL provide a tonnage correction control for each tonnage log entry that accepts a new tonnage in metric tonnes with a resolution of 0.1 t and the name of the correcting dispatcher.
 5. WHEN a valid Tonnage Correction is submitted, THE Kiro Crew Agent SHALL, within a single MySQL transaction, update the tonnage of the tonnage log entry to the new tonnage, set the Tonnage Source to `ENTERED`, set the corrected indicator of the entry, write a Tonnage Audit Entry containing the dispatcher name, the time in UTC `DATETIME(3)`, the old tonnage, and the new tonnage, and adjust the inventory of the destination plant and aggregate type of the entry by the new tonnage minus the old tonnage.
 6. IF any write within the Tonnage Correction transaction fails, THEN THE Database Layer SHALL roll back the entire transaction.
-7. THE Dispatch Dashboard SHALL submit each Tonnage Correction with a unique Correction ID, and WHEN the Kiro Crew Agent receives a Tonnage Correction whose Correction ID has already been applied, THE Kiro Crew Agent SHALL return the result of the first application and SHALL leave the tonnage, the inventory, and the Tonnage Audit Entries unchanged.
-8. IF the new tonnage equals the current tonnage of the entry, THEN THE Kiro Crew Agent SHALL return HTTP status 200 and SHALL NOT write a Tonnage Audit Entry or adjust the inventory.
+7. THE Dispatch Dashboard SHALL submit each Tonnage Correction with a unique Correction ID, and THE Kiro Crew Agent SHALL record the Correction ID of every valid Tonnage Correction, including one whose new tonnage equals the current tonnage as specified in criterion 8, and WHEN the Kiro Crew Agent receives a Tonnage Correction whose Correction ID has already been recorded, THE Kiro Crew Agent SHALL return the result of the first submission and SHALL leave the tonnage, the inventory, and the Tonnage Audit Entries unchanged.
+8. IF the new tonnage equals the current tonnage of the entry, THEN THE Kiro Crew Agent SHALL return HTTP status 200, SHALL NOT write a Tonnage Audit Entry or adjust the inventory, and SHALL record the Correction ID with the returned result so that a repeated submission returns that result as specified in criterion 7.
 9. IF the new tonnage is outside the Tonnage Bounds of the Vehicle Class of the call sign of the entry, or the dispatcher name is empty or longer than 64 characters, THEN THE REST API SHALL return HTTP status 400 with an error description and SHALL leave all stored state unchanged.
 10. WHEN a Tonnage Correction adjusts the inventory, THE Kiro Crew Agent SHALL re-evaluate the low-stock threshold as specified in Requirement 8 criterion 3.
 11. THE Database Layer SHALL retain every Tonnage Audit Entry without modification or deletion.
@@ -753,6 +762,7 @@ Assumption: the cab and dispatch radios are configured for MDC-1200 post-transmi
 16. IF the tonnage log entry does not exist, THEN THE REST API SHALL return HTTP status 404 for the endpoints of criteria 14 and 15, and IF MySQL is unavailable THEN THE REST API SHALL return HTTP status 503.
 17. WHEN a `DUMPED_AT_HOPPER` frame is linked to a `LOADED` frame that carries a Tonnage Review Alert, THE Kiro Crew Agent SHALL treat the Linked LOADED Frame as carrying no Net Tonnage, SHALL apply Requirement 8 criterion 1 and Requirement 10 criterion 1 with the configured nominal tonnage and the Tonnage Source `ESTIMATED`, and SHALL associate the Tonnage Review Alert with the created tonnage log entry.
 18. THE Dispatch Dashboard SHALL display each unacknowledged Tonnage Review Alert prominently with the call sign, the reported Net Tonnage, the Tonnage Bounds, and a link to the tonnage correction control of the associated tonnage log entry, and WHEN a Tonnage Correction is applied to that entry or a dispatcher acknowledges the alert, THE Dispatch Dashboard SHALL mark the alert as resolved.
+19. IF a Tonnage Correction carries a Correction ID that was first recorded for a different tonnage log entry, THEN THE REST API SHALL return HTTP status 409 with an error description and SHALL leave the tonnage, the inventory, and the Tonnage Audit Entries unchanged, and criterion 7 applies only to a repeat on the same entry.
 
 ---
 
@@ -945,8 +955,8 @@ Assumption: the cab and dispatch radios are configured for MDC-1200 post-transmi
 1. THE Dispatch Dashboard SHALL provide a volume correction control for each Pour Record that accepts a new Volume Poured and a new Volume Returned in m³ with a resolution of 0.1 m³, an optional new Return Reason Code, and the name of the correcting dispatcher.
 2. WHEN a valid Volume Correction is submitted, THE Kiro Crew Agent SHALL, within a single MySQL transaction, update the Volume Poured, the Volume Returned, and the Return Reason Code of the Pour Record, set the corrected indicator of the Pour Record, write a Volume Audit Entry containing the dispatcher name, the time in UTC `DATETIME(3)`, the old values, and the new values, update the Returned Concrete Record as specified in Requirement 37 criterion 3, and resolve any Volume Review Alert of the Pour Record.
 3. IF any write within the Volume Correction transaction fails, THEN THE Database Layer SHALL roll back the entire transaction.
-4. THE Dispatch Dashboard SHALL submit each Volume Correction with a unique Correction ID, and WHEN the Kiro Crew Agent receives a Volume Correction whose Correction ID has already been applied, THE Kiro Crew Agent SHALL return the result of the first application and SHALL leave the Pour Record and the Volume Audit Entries unchanged.
-5. IF the new values equal the current values of the Pour Record, THEN THE Kiro Crew Agent SHALL return HTTP status 200 and SHALL NOT write a Volume Audit Entry.
+4. THE Dispatch Dashboard SHALL submit each Volume Correction with a unique Correction ID, and THE Kiro Crew Agent SHALL record the Correction ID of every valid Volume Correction, including one whose values equal the current values as specified in criterion 5, and WHEN the Kiro Crew Agent receives a Volume Correction whose Correction ID has already been recorded, THE Kiro Crew Agent SHALL return the result of the first submission and SHALL leave the Pour Record and the Volume Audit Entries unchanged, and IF the recorded Correction ID belongs to another ticket, THEN THE Kiro Crew Agent SHALL return HTTP status 409.
+5. IF the new values equal the current values of the Pour Record, THEN THE Kiro Crew Agent SHALL return HTTP status 200, SHALL NOT write a Volume Audit Entry, and SHALL record the Correction ID with the returned result so that a repeated submission returns that result as specified in criterion 4.
 6. IF the new Volume Poured or the new Volume Returned is negative or not a multiple of 0.1 m³, or their sum exceeds the ticket volume by more than the Volume Tolerance, or the new Volume Returned is greater than zero and the Return Reason Code is `NONE` or not in the return reason list, or the dispatcher name is empty or longer than 64 characters, THEN THE REST API SHALL return HTTP status 400 with an error description and SHALL leave all stored state unchanged, because a dispatcher correction can be re-entered.
 7. WHERE no Pour Record exists for an existing Delivery Ticket, WHEN a valid Volume Correction is submitted for the ticket, THE Kiro Crew Agent SHALL create the Pour Record with the submitted values, SHALL write a Volume Audit Entry with empty old values, and SHALL leave the Ticket Status unchanged.
 8. THE Database Layer SHALL retain every Volume Audit Entry without modification or deletion, and THE Dispatch Dashboard SHALL display the Volume Audit Entries of a Pour Record in ascending time order.
@@ -985,3 +995,175 @@ Assumption: the cab and dispatch radios are configured for MDC-1200 post-transmi
 8. IF a request body or query parameter is missing, malformed, violates Requirement 38 criterion 6 or Requirement 37 criterion 6, or describes a range where `from` is later than `to`, THEN THE REST API SHALL return HTTP status 400 with an error description naming the field.
 9. IF the ticket, the Pour Record, or the Returned Concrete Record does not exist, THEN THE REST API SHALL return HTTP status 404 for the endpoints of criteria 2, 3, 6 and, for a ticket that does not exist, criterion 4.
 10. IF MySQL is unavailable, THEN THE REST API SHALL return HTTP status 503 for each endpoint of this requirement.
+
+---
+
+### Requirement 41: Design System and Design Tokens
+
+**User Story:** As a developer, I want one design token source and a custom component set, so that both apps look like purpose-built industrial operations software and not like a stock component-library theme.
+
+#### Acceptance Criteria
+
+1. THE GhostLink codebase SHALL define the Design Tokens for color, type scale, spacing, radius, border, elevation, and motion in one TypeScript module and SHALL export the Design Tokens as CSS custom properties.
+2. THE Driver App and THE Dispatch Dashboard SHALL consume the Design Tokens from that one module.
+3. THE Driver App and THE Dispatch Dashboard SHALL reference every color, font size, spacing value, radius, and shadow in component code through a Design Token.
+4. THE Driver App and THE Dispatch Dashboard SHALL build interactive components (dialog, menu, tabs, select, tooltip, toggle, and table controls) on Headless Primitives with GhostLink's own styling.
+5. THE Driver App and THE Dispatch Dashboard SHALL ship no unmodified default theme of a stock component library, including shadcn/ui, Material UI, and Bootstrap.
+6. WHERE a Headless Primitive or utility library is used, THE Design Tokens SHALL be the only source of its visual values.
+
+---
+
+### Requirement 42: Prohibited Template Patterns
+
+**User Story:** As a product owner, I want a defined list of generic "AI template" visual patterns that are excluded, so that the interfaces look like industrial dispatch tools and a reviewer can check each item.
+
+#### Acceptance Criteria
+
+1. THE Driver App and THE Dispatch Dashboard SHALL use no purple, indigo, or violet gradient background and no gradient-filled text.
+2. THE Driver App and THE Dispatch Dashboard SHALL render every surface without backdrop blur or frosted-glass effects.
+3. THE Driver App and THE Dispatch Dashboard SHALL contain no decorative blobs, orbs, or mesh gradients.
+4. THE Driver App and THE Dispatch Dashboard SHALL contain no emoji in icons, labels, buttons, or messages.
+5. THE Driver App and THE Dispatch Dashboard SHALL contain no hero section, no marketing-style landing page, and no greeting such as "Welcome back!".
+6. THE Design Tokens SHALL limit the corner radius to the values 0 px, 2 px, 4 px, and 6 px, and THE Driver App and THE Dispatch Dashboard SHALL use no other radius except for a circular status lamp.
+7. THE Design Tokens SHALL limit the elevation values to a defined set in which no shadow has a blur radius above 8 px, and THE Driver App and THE Dispatch Dashboard SHALL use elevation only to separate overlays from the underlying content.
+8. THE Driver App and THE Dispatch Dashboard SHALL contain no lorem ipsum, placeholder, or generic stock copy.
+9. THE Driver App and THE Dispatch Dashboard SHALL contain no sparkle icon and no generic "AI" icon.
+10. THE Dispatch Dashboard SHALL present its main screen as a multi-panel console as specified in Requirement 46 and SHALL NOT present it as a centered single-column layout.
+11. THE Driver App and THE Dispatch Dashboard SHALL render all text in the font families of Requirement 43 and in no system-default font family.
+
+---
+
+### Requirement 43: Typography
+
+**User Story:** As a dispatcher or driver, I want legible, consistent type with aligned numbers, so that I can read tonnage, volumes, times, and call signs quickly and without error.
+
+#### Acceptance Criteria
+
+1. THE Driver App and THE Dispatch Dashboard SHALL bundle their font files and serve the font files from the GhostLink server, so that all text renders with no network access to a third-party font service.
+2. THE Design Tokens SHALL define IBM Plex Sans as the text font family and IBM Plex Mono as the monospace font family.
+3. THE Design Tokens SHALL define a type scale of named sizes, and THE Driver App and THE Dispatch Dashboard SHALL use only those named sizes.
+4. THE Driver App and THE Dispatch Dashboard SHALL render every number, including tonnage, volume, time, coordinate, speed, countdown, and Ticket ID, in a monospace or tabular-figure font setting.
+5. THE Driver App and THE Dispatch Dashboard SHALL render every Call Sign and every source, destination, and load status code in the monospace font family in uppercase.
+6. WHEN a number is shown in a table column, THE Dispatch Dashboard SHALL right-align the number.
+
+---
+
+### Requirement 44: Color and Status Semantics
+
+**User Story:** As a dispatcher, I want a restrained palette in which color means something, so that status and alerts stand out and can be read by colour-blind users.
+
+#### Acceptance Criteria
+
+1. THE Design Tokens SHALL define a neutral base palette of graphite and steel greys and exactly one brand accent color.
+2. THE Driver App and THE Dispatch Dashboard SHALL use status colors only to show a load status, a Severity Level, `NO CONTACT`, a hydration warning or expiry, a Tonnage Review Alert, a Volume Review Alert, or a Delivery State.
+3. THE Driver App and THE Dispatch Dashboard SHALL show each status, Severity Level, and alert with a distinct icon shape and a text label in addition to its color.
+4. THE Driver App and THE Dispatch Dashboard SHALL provide a text contrast ratio of at least 4.5:1 and a non-text contrast ratio of at least 3:1 in every theme, as required by WCAG 2.2 level AA.
+5. THE Driver App SHALL provide a contrast ratio of at least 7:1 for primary text and button labels in Day Mode and in Night Mode.
+
+---
+
+### Requirement 45: Driver App In-Cab Design
+
+**User Story:** As a driver, I want a screen I can read in sunlight, use with gloves, and operate on a bumpy road, so that I can report status safely without looking at the screen for long.
+
+#### Acceptance Criteria
+
+1. THE Driver App SHALL size each status button at least 64 by 64 CSS pixels and every other touch target at least 48 by 48 CSS pixels.
+2. THE Driver App SHALL leave at least 12 CSS pixels between adjacent touch targets.
+3. THE Driver App SHALL provide Day Mode and Night Mode.
+4. WHILE the Driver App theme setting is automatic, THE Driver App SHALL select Day Mode or Night Mode from the ambient light sensor where the device provides one and otherwise from the local time, with sunset and sunrise times defined in the System Configuration.
+5. WHEN the driver activates the theme toggle, THE Driver App SHALL switch between Day Mode and Night Mode, SHALL apply the choice at once, and SHALL persist the choice in localStorage.
+6. WHILE Night Mode is active, THE Driver App SHALL use a maximum screen luminance lower than Day Mode, with no pure white fill larger than a status text label.
+7. THE Driver App SHALL provide every function through tap input and SHALL use no hover-dependent interaction.
+8. THE Driver App SHALL provide a portrait layout and a landscape layout, and SHALL keep every status button and the one-touch summary of criterion 9 fully visible without page scrolling in both orientations at a viewport of 360 by 640 CSS pixels.
+9. THE Driver App SHALL display on the one-touch screen the Call Sign, the current load status, the current route, the Transport Indicator (`INTERNET` or `VHF`), the GPS fix state, the Beaconing State, and a summary of the Active Ticket.
+10. WHEN the driver presses a status button, THE Driver App SHALL show a pressed state within 100 milliseconds.
+11. WHEN a status transmission is handed to the Transport Selector, THE Driver App SHALL show a confirmation state that names the load status sent and the Transport Indicator.
+12. WHERE the device supports the Vibration API, THE Driver App SHALL vibrate once for 50 milliseconds when a status transmission is confirmed, and THE Driver App SHALL provide a setting to turn the vibration off.
+13. THE Driver App SHALL limit animation to state changes of 200 milliseconds or less and SHALL use no looping decorative animation.
+14. THE Driver App SHALL render primary labels at a font size of at least 24 CSS pixels and the label text of each status button at a font size of at least 20 CSS pixels in bold weight.
+
+---
+
+### Requirement 46: Dispatch Dashboard Operations Console
+
+**User Story:** As a dispatcher, I want a dense, dark operations console with persistent alerts and keyboard control, so that I can watch the whole fleet and act quickly during a long shift.
+
+#### Acceptance Criteria
+
+1. THE Dispatch Dashboard SHALL show the map, the fleet table, the Alert Area, the ticket list, and the inventory panel together on the main screen without page scrolling at a viewport of 1920 by 1080 CSS pixels.
+2. THE Dispatch Dashboard SHALL keep the main screen usable at a viewport of 1366 by 768 CSS pixels, with scrolling confined to individual panels.
+3. THE Dispatch Dashboard SHALL provide a dark theme as the default and a light theme selectable by the dispatcher, and SHALL persist the selection per browser.
+4. THE Dispatch Dashboard SHALL render data tables with sortable columns, a fixed header row, right-aligned tabular numbers, and a compact row height of at most 32 CSS pixels.
+5. THE Dispatch Dashboard SHALL display the Alert Area at all times on the main screen.
+6. THE Dispatch Dashboard SHALL assign each alert one Severity Level, and SHALL list `UNDELIVERED` tickets, `NO CONTACT` trucks, low stock, hydration expiry, Tonnage Review Alerts, and Volume Review Alerts in the Alert Area.
+7. THE Dispatch Dashboard SHALL keep each alert in the Alert Area until the alert is resolved or the dispatcher acknowledges the alert, and SHALL NOT show any such alert only as a transient toast.
+8. THE Dispatch Dashboard SHALL provide keyboard shortcuts for focusing the Alert Area, the fleet table, and the ticket list, for creating a ticket, for acknowledging the selected alert, and for toggling the theme, and SHALL list the shortcuts in a help overlay opened with the `?` key.
+9. THE Dispatch Dashboard SHALL provide for every panel a designed empty state, loading state, error state, and offline state, each with a text message naming the panel and the condition.
+10. WHEN a panel is loading, THE Dispatch Dashboard SHALL show a placeholder with the layout of the panel content and not a spinner alone.
+11. IF the connection to the Sync Server is lost, THEN THE Dispatch Dashboard SHALL show an offline indicator on the main screen and the time of the last update on each panel.
+
+---
+
+### Requirement 47: Offline Map
+
+**User Story:** As a dispatcher, I want a map that keeps working when the internet is down, so that I can still follow the fleet on a radio-only day.
+
+#### Acceptance Criteria
+
+1. THE Dispatch Dashboard SHALL render the map from a self-hosted Vector Basemap of Trinidad and SHALL make no request to a third-party online tile service.
+2. WHEN the internet connection is unavailable and the LAN to the GhostLink server is available, THE Dispatch Dashboard SHALL render the map with the same Vector Basemap.
+3. THE Dispatch Dashboard SHALL display one truck marker per call sign whose shape differs by Vehicle Class and whose fill follows the load status color of Requirement 6 criterion 3, with the Call Sign as its label.
+4. THE Dispatch Dashboard SHALL display a marker with a text label for each quarry, each plant, and each Customer Pour Site of an open Delivery Ticket, using a distinct marker shape for each of the three site types.
+5. WHILE a truck is flagged `NO CONTACT`, THE Dispatch Dashboard SHALL display the marker of the truck with the `NO CONTACT` indicator and the time of its last position.
+
+---
+
+### Requirement 48: Iconography and Operational Copy
+
+**User Story:** As a dispatcher or driver, I want consistent icons and plain operational wording, so that I read the same terms on the screen that I use on the radio and in the yard.
+
+#### Acceptance Criteria
+
+1. THE Driver App and THE Dispatch Dashboard SHALL use one icon set at one stroke weight for general icons.
+2. THE Driver App and THE Dispatch Dashboard SHALL use custom icons, drawn in the same stroke weight, for the dump truck, the ready-mix truck, the quarry, the hopper, and the silo.
+3. THE Driver App and THE Dispatch Dashboard SHALL label each load status with the operational term of the System Configuration, including "Loaded", "Dumped at Hopper", and "Pour Complete".
+4. THE Driver App and THE Dispatch Dashboard SHALL show a unit with every quantity, using `t` for tonnes and `m³` for cubic metres.
+5. THE Driver App and THE Dispatch Dashboard SHALL display times in 24-hour local time (America/Port_of_Spain), and THE Dispatch Dashboard SHALL state the time zone in the header of every report and export.
+6. THE Driver App and THE Dispatch Dashboard SHALL write every message, label, and error in plain operational language that names the object and the condition and states the action to take, in one consistent term for each concept of the Glossary.
+
+---
+
+### Requirement 49: Accessibility
+
+**User Story:** As a user with limited vision, motor control, or color perception, I want the interfaces to meet accessibility standards, so that I can operate the system with the tools I have.
+
+#### Acceptance Criteria
+
+1. THE Driver App and THE Dispatch Dashboard SHALL conform to WCAG 2.2 level AA.
+2. THE Dispatch Dashboard SHALL provide every function through keyboard input alone, with a logical tab order.
+3. THE Driver App and THE Dispatch Dashboard SHALL display a visible focus indicator with a contrast ratio of at least 3:1 and a thickness of at least 2 CSS pixels on every focusable element.
+4. THE Driver App and THE Dispatch Dashboard SHALL provide an accessible name through an ARIA label on every control that has an icon and no visible text.
+5. WHILE the operating system setting `prefers-reduced-motion` is set to reduce, THE Driver App and THE Dispatch Dashboard SHALL disable all non-essential animation and transitions.
+6. WHEN an alert is added to the Alert Area, THE Dispatch Dashboard SHALL announce the alert to assistive technology through a live region whose politeness matches the Severity Level.
+7. THE Driver App and THE Dispatch Dashboard SHALL show zero serious or critical axe-core violations on every screen in every theme.
+
+---
+
+### Requirement 50: UI Quality Gates
+
+**User Story:** As a product owner, I want automated and checklist-based gates, so that no screen is marked done until it meets the visual and accessibility requirements.
+
+#### Acceptance Criteria
+
+1. THE GhostLink project SHALL maintain a UI Review Checklist that has one pass/fail item for each testable criterion of Requirements 42 through 49.
+2. WHEN an implementation task changes a screen, THE GhostLink project SHALL require the screen to pass every item of the UI Review Checklist before the task is marked done.
+3. THE GhostLink project SHALL include Playwright visual regression screenshots of every Driver App screen in Day Mode and Night Mode and in portrait and landscape orientation.
+4. THE GhostLink project SHALL include Playwright visual regression screenshots of every Dispatch Dashboard screen in the dark theme and the light theme.
+5. IF a visual regression screenshot differs from its approved baseline by more than the configured threshold, THEN THE build SHALL fail.
+6. THE GhostLink project SHALL include a lint rule that reports any hard-coded color value, font size, or radius in component code outside the Design Tokens module.
+7. IF the lint rule of criterion 6 reports a violation, THEN THE build SHALL fail.
+8. THE GhostLink project SHALL run axe-core in automated tests against every screen in every theme.
+9. IF axe-core reports a serious or critical violation, THEN THE build SHALL fail.
+10. WHERE the application runs in development mode, THE GhostLink project SHALL serve the Style Guide at `/styleguide`, rendering every Design Token and every custom component in each theme and each state.
+11. WHERE the application runs in production mode, THE GhostLink server SHALL return HTTP status 404 for `/styleguide`.

@@ -1,0 +1,178 @@
+import { describe, it, expect } from "vitest";
+import fc from "fast-check";
+import {
+  validateEntry,
+  validateScaleTicket,
+  validateHaulEntry,
+  parseTonnageTenths,
+  prefillTenths,
+  boundsFromTons,
+} from "../../src/driver/haul-validation";
+import { MAX_SCALE_TICKET_LEN } from "../../src/protocol/constants";
+import { encodeLoadedPayload, decodeLoadedPayload } from "../../src/protocol/loaded-payload";
+
+// Independent oracle: tenths are accepted iff 1..65535 and within inclusive bounds.
+const fmt = (tenths: number) => `${Math.floor(tenths / 10)}.${tenths % 10}\u00a0t`; // formatQuantity uses a no-break space
+const oracle = (t: number, min: number | null, max: number | null) =>
+  Number.isInteger(t) && t >= 1 && t <= 65535 && (min === null || t >= min) && (max === null || t <= max);
+
+const boundsArb = fc
+  .tuple(fc.integer({ min: 1, max: 65535 }), fc.integer({ min: 1, max: 65535 }))
+  .map(([a, b]) => ({ min: Math.min(a, b), max: Math.max(a, b) }));
+const optBound = fc.option(fc.integer({ min: 1, max: 65535 }), { nil: null });
+const ticketChars = "ABCxyz019-";
+const ticketArb = fc.string({ unit: fc.constantFrom(...ticketChars.split("")), minLength: 0, maxLength: 16 });
+const runs = { numRuns: 200 };
+
+// Feature: radio-kiro, Property 19: Haul entry validation accepts exactly the valid values
+// **Validates: Requirements 12.22, 29.5, 29.10, 29.11**
+describe("Property 19: Haul entry validation accepts exactly the valid values", () => {
+  it("validateEntry accepts iff the tenths are a positive integer in the inclusive bounds", () => {
+    fc.assert(
+      fc.property(
+        fc.oneof(
+          fc.integer({ min: -5, max: 70000 }),
+          fc.double({ min: -5, max: 70000, noNaN: true }),
+          fc.constant(Number.NaN),
+        ),
+        optBound,
+        optBound,
+        (t, min, max) => {
+          const r = validateEntry(t, { minTenths: min, maxTenths: max });
+          expect(r.ok).toBe(oracle(t, min, max));
+          if (!r.ok) {
+            expect(r.message).toBeTruthy();
+            expect(r.error).toBe(
+              Number.isNaN(t) ? "NOT_A_NUMBER" : !Number.isInteger(t) ? "NOT_TENTHS" : t <= 0 ? "NOT_POSITIVE" : "OUT_OF_RANGE",
+            );
+          }
+        },
+      ),
+      runs,
+    );
+  });
+
+  it("out-of-range rejection names the entered value and the range with units", () => {
+    fc.assert(
+      fc.property(boundsArb, fc.integer({ min: 1, max: 65535 }), ({ min, max }, t) => {
+        fc.pre(t < min || t > max);
+        const r = validateEntry(t, { minTenths: min, maxTenths: max });
+        expect(r.ok).toBe(false);
+        expect(r.error).toBe("OUT_OF_RANGE");
+        expect(r.message).toContain(fmt(t));
+        expect(r.message).toContain(fmt(min));
+        expect(r.message).toContain(fmt(max));
+      }),
+      runs,
+    );
+  });
+
+  it("exact boundaries: min, max, min-1, max+1, 65535, 65536", () => {
+    fc.assert(
+      fc.property(boundsArb, ({ min, max }) => {
+        const b = { minTenths: min, maxTenths: max };
+        expect(validateEntry(min, b).ok).toBe(true);
+        expect(validateEntry(max, b).ok).toBe(true);
+        expect(validateEntry(min - 1, b).ok).toBe(false);
+        expect(validateEntry(max + 1, b).ok).toBe(false);
+        expect(validateEntry(65536, b).ok).toBe(false);
+        expect(validateEntry(65535, {}).ok).toBe(true);
+        expect(validateEntry(65536, {}).ok).toBe(false);
+        expect(validateEntry(65535, b).ok).toBe(max === 65535);
+      }),
+      runs,
+    );
+  });
+
+  it("boundsFromTons converts config tonnes to inclusive tenths", () => {
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 3000 }), fc.integer({ min: 1, max: 3000 }), (a, b) => {
+        const [lo, hi] = [Math.min(a, b), Math.max(a, b)];
+        expect(boundsFromTons(lo / 10, hi / 10)).toEqual({ minTenths: lo, maxTenths: hi });
+      }),
+      runs,
+    );
+  });
+
+  it("validateScaleTicket accepts exactly 0-16 characters of letters, digits and hyphen", () => {
+    expect(MAX_SCALE_TICKET_LEN).toBe(16);
+    fc.assert(
+      fc.property(
+        fc.oneof(
+          fc.string({ maxLength: 20 }),
+          fc.string({ unit: fc.constantFrom(...(ticketChars + "_ .#é").split("")), maxLength: 20 }),
+          ticketArb,
+        ),
+        (s) => {
+          const expected = s.length <= 16 && [...s].every((c) => /[A-Za-z0-9-]/.test(c));
+          const r = validateScaleTicket(s);
+          expect(r.ok).toBe(expected);
+          if (!r.ok) {
+            expect(["TOO_LONG", "BAD_CHARACTER"]).toContain(r.error);
+            expect(r.message).toBeTruthy();
+          }
+        },
+      ),
+      runs,
+    );
+  });
+
+  it("scale ticket length boundary: 16 accepted, 17 rejected as TOO_LONG", () => {
+    expect(validateScaleTicket("A".repeat(16)).ok).toBe(true);
+    const r = validateScaleTicket("A".repeat(17));
+    expect(r.ok).toBe(false);
+    expect(r.error).toBe("TOO_LONG");
+    expect(validateScaleTicket("").ok).toBe(true);
+  });
+
+  it("parseTonnageTenths matches an independent parser", () => {
+    fc.assert(
+      fc.property(
+        fc.oneof(
+          fc.tuple(fc.nat(6553), fc.option(fc.integer({ min: 0, max: 9 }), { nil: undefined })).map(([i, d]) => (d === undefined ? `${i}` : `${i}.${d}`)),
+          fc.tuple(fc.nat(999), fc.nat(99)).map(([i, d]) => `${i}.${String(d).padStart(2, "0")}`),
+          fc.string({ unit: fc.constantFrom(..."0123456789.-x ".split("")), maxLength: 8 }),
+        ),
+        (text) => {
+          const m = /^(\d+)(?:\.(\d?))?$/.exec(text.trim());
+          const expected = m ? Number(m[1]) * 10 + Number(m[2] ?? 0) : Number.NaN;
+          const got = parseTonnageTenths(text);
+          if (Number.isNaN(expected)) expect(got).toBeNaN();
+          else expect(got).toBe(expected);
+        },
+      ),
+      runs,
+    );
+    expect(parseTonnageTenths("18.55")).toBeNaN();
+    expect(parseTonnageTenths("18.5")).toBe(185);
+  });
+
+  it("prefillTenths returns the last entered tonnage, otherwise the nominal load", () => {
+    fc.assert(
+      fc.property(
+        fc.option(fc.integer({ min: 1, max: 65535 }), { nil: null }),
+        fc.integer({ min: 1, max: 3000 }),
+        (last, nominalTenths) => {
+          const got = prefillTenths(last, nominalTenths / 10);
+          expect(got).toBe(last ?? nominalTenths);
+        },
+      ),
+      runs,
+    );
+  });
+
+  it("an accepted entry encodes as a LOADED payload and decodes to the same tenths and ticket", () => {
+    fc.assert(
+      fc.property(boundsArb, fc.integer({ min: 1, max: 65535 }), ticketArb, ({ min, max }, t, ticket) => {
+        const b = { minTenths: min, maxTenths: max };
+        const r = validateHaulEntry({ tenths: t, scaleTicket: ticket }, b);
+        expect(r.ok).toBe(oracle(t, min, max));
+        // Out-of-range but structurally valid tonnage still encodes (Req 3.17), so ingest has no tonnage 400.
+        const dec = decodeLoadedPayload(encodeLoadedPayload({ tonnageTenths: t, scaleTicket: ticket }));
+        expect(dec.ok).toBe(true);
+        if (dec.ok) expect(dec.value).toEqual({ tonnageTenths: t, scaleTicket: ticket });
+      }),
+      runs,
+    );
+  });
+});

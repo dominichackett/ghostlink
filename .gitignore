@@ -1,0 +1,14 @@
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.env
+.env.*
+public/tiles/
+*.pmtiles
+.cache/
+test-results/
+playwright-report/
+# Local run logs
+*.log
+srv.err

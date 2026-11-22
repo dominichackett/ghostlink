@@ -1,0 +1,137 @@
+﻿.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: var(--border-1) solid var(--color-border-subtle);
+  border-left-width: var(--space-2);
+  border-radius: var(--radius-1);
+}
+
+.badge[data-size="sm"] {
+  font-size: var(--text-xs);
+  line-height: var(--text-xs-lh);
+}
+
+.badge[data-size="lg"] {
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-lg);
+  line-height: var(--text-lg-lh);
+}
+
+.badge[data-tone="status-loaded"] {
+  border-left-color: var(--color-status-loaded);
+}
+
+.badge[data-tone="status-loaded"] .icon {
+  color: var(--color-status-loaded);
+}
+
+.badge[data-tone="status-en-route"] {
+  border-left-color: var(--color-status-en-route);
+}
+
+.badge[data-tone="status-en-route"] .icon {
+  color: var(--color-status-en-route);
+}
+
+.badge[data-tone="status-dumped"] {
+  border-left-color: var(--color-status-dumped);
+}
+
+.badge[data-tone="status-dumped"] .icon {
+  color: var(--color-status-dumped);
+}
+
+.badge[data-tone="status-returning"] {
+  border-left-color: var(--color-status-returning);
+}
+
+.badge[data-tone="status-returning"] .icon {
+  color: var(--color-status-returning);
+}
+
+.badge[data-tone="status-arrived"] {
+  border-left-color: var(--color-status-arrived);
+}
+
+.badge[data-tone="status-arrived"] .icon {
+  color: var(--color-status-arrived);
+}
+
+.badge[data-tone="status-pour-started"] {
+  border-left-color: var(--color-status-pour-started);
+}
+
+.badge[data-tone="status-pour-started"] .icon {
+  color: var(--color-status-pour-started);
+}
+
+.badge[data-tone="status-pour-complete"] {
+  border-left-color: var(--color-status-pour-complete);
+}
+
+.badge[data-tone="status-pour-complete"] .icon {
+  color: var(--color-status-pour-complete);
+}
+
+.badge[data-tone="status-returned"] {
+  border-left-color: var(--color-status-returned);
+}
+
+.badge[data-tone="status-returned"] .icon {
+  color: var(--color-status-returned);
+}
+
+.badge[data-tone="delivery-pending"] {
+  border-left-color: var(--color-delivery-pending);
+}
+
+.badge[data-tone="delivery-pending"] .icon {
+  color: var(--color-delivery-pending);
+}
+
+.badge[data-tone="delivery-delivered"] {
+  border-left-color: var(--color-delivery-delivered);
+}
+
+.badge[data-tone="delivery-delivered"] .icon {
+  color: var(--color-delivery-delivered);
+}
+
+.badge[data-tone="delivery-undelivered"] {
+  border-left-color: var(--color-delivery-undelivered);
+}
+
+.badge[data-tone="delivery-undelivered"] .icon {
+  color: var(--color-delivery-undelivered);
+}
+
+.badge[data-tone="no-contact"] {
+  border-left-color: var(--color-no-contact);
+}
+
+.badge[data-tone="no-contact"] .icon {
+  color: var(--color-no-contact);
+}
+
+/* NO CONTACT is a dashed outline, so it differs by pattern and not only by colour. */
+.badge[data-pattern="dashed"] {
+  border-width: var(--border-2);
+  border-style: dashed;
+}
+
+.badge[data-pattern="dashed"][data-tone="no-contact"] {
+  border-color: var(--color-no-contact);
+}
+
+.icon {
+  flex: none;
+}
+
+.label {
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+}

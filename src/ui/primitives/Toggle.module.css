@@ -1,0 +1,37 @@
+﻿.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: var(--size-target);
+  min-height: var(--size-target);
+  padding: 0 var(--space-4);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-caps);
+  background: transparent;
+  border: var(--border-1) solid var(--color-border);
+  border-radius: var(--radius-2);
+  cursor: pointer;
+  transition: background var(--motion-base) var(--ease-standard);
+}
+
+.toggle:hover:not(:disabled) {
+  background: var(--color-surface-raised);
+}
+
+/* Pressed is shown by a heavier border and fill, not by colour alone. */
+.toggle[data-state="on"] {
+  background: var(--color-surface-pressed);
+  border-width: var(--border-2);
+}
+
+.toggle:focus-visible {
+  outline: var(--size-focus-width) solid var(--color-focus);
+  outline-offset: var(--size-focus-offset);
+}
+
+.toggle:disabled {
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}

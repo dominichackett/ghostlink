@@ -1,0 +1,40 @@
+﻿.trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 8rem;
+  min-height: var(--size-target);
+  padding: 0 var(--space-4);
+  color: var(--color-text);
+  font: inherit;
+  background: var(--color-surface);
+  border: var(--border-1) solid var(--color-border);
+  border-radius: var(--radius-2);
+  cursor: pointer;
+}
+
+.trigger:focus-visible {
+  outline: var(--size-focus-width) solid var(--color-focus);
+  outline-offset: var(--size-focus-offset);
+}
+
+.trigger[data-disabled] {
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+.trigger[aria-invalid="true"] {
+  border-width: var(--border-2);
+  border-color: var(--color-severity-critical);
+}
+
+.content {
+  min-width: var(--radix-select-trigger-width);
+  padding: var(--space-2);
+}
+
+.indicator {
+  display: inline-flex;
+  margin-left: auto;
+}

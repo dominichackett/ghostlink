@@ -1,0 +1,49 @@
+﻿/* Shared overlay surface: radius 3, overlay elevation only here, motion 120 ms (Req 41.6, 42.6, 42.7). */
+.surface {
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+  border: var(--border-1) solid var(--color-border);
+  border-radius: var(--radius-3);
+  box-shadow: var(--elevation-overlay-1);
+  font-family: var(--font-sans);
+  font-size: var(--text-md);
+  line-height: var(--text-md-lh);
+}
+
+.surface[data-state="open"],
+.surface[data-state="delayed-open"],
+.surface[data-state="instant-open"] {
+  animation: fade-in var(--motion-base) var(--ease-standard);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-row-max);
+  padding: var(--space-2) var(--space-4);
+  color: var(--color-text);
+  border-radius: var(--radius-2);
+  cursor: pointer;
+  outline: none;
+  user-select: none;
+}
+
+.item[data-highlighted] {
+  background: var(--color-surface-pressed);
+}
+
+.item[data-disabled] {
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+.item:focus-visible {
+  outline: var(--size-focus-width) solid var(--color-focus);
+  outline-offset: calc(var(--size-focus-width) * -1);
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

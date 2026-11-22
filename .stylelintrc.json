@@ -1,0 +1,30 @@
+{
+  "extends": ["stylelint-config-standard"],
+  "plugins": ["./stylelint-rules/index.mjs"],
+  "ignoreFiles": ["node_modules/**", ".next/**", "src/design/tokens.css"],
+  "rules": {
+    "property-no-vendor-prefix": null,
+    "no-descending-specificity": null,
+    "color-no-hex": true,
+    "function-disallowed-list": ["rgb", "rgba", "hsl", "hsla", "hwb", "lab", "lch", "oklab", "oklch"],
+    "ghostlink/token-only": true,
+    "ghostlink/no-gradient": true,
+    "ghostlink/no-background-clip-text": true,
+    "ghostlink/no-backdrop-filter": true,
+    "ghostlink/no-blur-filter": true,
+    "ghostlink/radius-tokens": true,
+    "ghostlink/shadow-tokens": true,
+    "ghostlink/font-family-tokens": true,
+    "ghostlink/no-raw-layout-units": true,
+    "ghostlink/animation-iteration-limit": true
+  },
+  "overrides": [
+    {
+      "files": ["src/design/**/*.css"],
+      "rules": {
+        "color-no-hex": null,
+        "function-disallowed-list": null
+      }
+    }
+  ]
+}
