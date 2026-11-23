@@ -573,7 +573,7 @@ The UI design system (Requirements 41 to 50) is built before any Driver App or D
     - Use sequences of ticket receipts, cancellations, `POUR_COMPLETE` confirmations, `0xD3` sends, Change Driver, and button taps
     - **Validates: Requirements 5.12, 5.14, 33.25, 33.26, 35.13**
 
-- [~] 17. Checkpoint - Driver App core complete
+- [x] 17. Checkpoint - Driver App core complete
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 22. Design tokens, themes, and self-hosted fonts
@@ -778,7 +778,7 @@ The UI design system (Requirements 41 to 50) is built before any Driver App or D
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 18. Driver App UI (built on the design system of tasks 22 to 27)
-  - [ ] 18.1 Build the Driver App shell and one-touch interface
+  - [-] 18.1 Build the Driver App shell and one-touch interface
     - Create `src/app/driver/page.tsx` and `src/driver/ui/`: call sign selection on first launch, skip it when a call sign is stored, persistent call sign display, "Change Driver", the status button set chosen by the Vehicle Class of the stored call sign through `ButtonSet` (four buttons for a dump truck, seven for ready-mix with no `DUMPED_AT_HOPPER`, each disabled only during a Status Transmission, `ARRIVED_ON_SITE`, `POUR_STARTED`, and `RETURNED_TO_PLANT` sending at once with the ticket reference from `TicketRefStore`, and `POUR_COMPLETE` opening the Pour Complete Screen of task 18.5), route selector persisting the last route, Transport Indicator, transmission progress and confirmation (no confirmation for beacons or ACKs), no-GPS-fix indicator, GPS status with fix age, Beaconing State display with one pause/resume control, Wake Lock warning and background notice, `AUDIO_FAULT` error that disables transmission, and the persistent "VHF ticket receipt is off" banner with a one-tap enable control
     - Compose every screen from the design system components (`StatusButton`, `IndicatorStrip`, `TicketCard`, `StatusBadge`, `Button`, `IconButton`, `Dialog` for the menu sheet, `ThemeToggle`) and `CallSign`, `Code`, and `Num` for codes and numbers, with CSS Modules that read only tokens, and add no hover-dependent interaction
     - Follow the Main screen wireframes of design.md: portrait 360x640 (header 48 px with call sign, theme toggle, and menu, status block 64 px, indicator strip 48 px, ticket card 64 px, two-column button grid with 64 px rows, 12 px gaps and padding, last button spanning two columns) and landscape 640x360 (summary column 252 px and button grid column 352 px), with every status button and the one-touch summary fully visible without page scrolling in both orientations

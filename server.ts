@@ -8,6 +8,7 @@ import { runMigrations } from "./src/server/db/migrate";
 import { connectWithRetry, createPool } from "./src/server/db/pool";
 import { Scheduler } from "./src/server/scheduler";
 import { defaultTilesPath, handleStaticRoutes } from "./src/server/static-tiles";
+import { defaultWorkletDir, handleWorkletRoute } from "./src/server/static-worklets";
 import { bindSocket, MAX_CLIENT_MESSAGE_BYTES } from "./src/server/sync/transport";
 
 const dev = process.env.NODE_ENV !== "production";
@@ -82,9 +83,12 @@ async function main(): Promise<void> {
   const stopDb = wireDatabase(services);
 
   const tilesPath = defaultTilesPath();
+  const workletDir = defaultWorkletDir();
   const server = createServer((req, res) => {
     // Tileset and production /styleguide 404 are answered before Next.js (Req 47.1, 47.2, 50.11).
     if (handleStaticRoutes(req, res, { production: !dev, tilesPath })) return;
+    // AFSK worklet bundles from .cache/worklets (npm run worklets).
+    if (handleWorkletRoute(req, res, workletDir)) return;
     void handle(req, res, parse(req.url ?? "/", true));
   });
 

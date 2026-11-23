@@ -1,4 +1,4 @@
-﻿.wrap {
+.wrap {
   display: flex;
   align-items: stretch;
   min-height: var(--size-target);
@@ -31,7 +31,7 @@
   font: inherit;
   background: transparent;
   border: 0;
-  border-radius: inherit;
+  border-radius: var(--radius-2);
   outline: none;
 }
 

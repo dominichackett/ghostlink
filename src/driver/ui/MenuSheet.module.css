@@ -1,0 +1,40 @@
+.sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+  min-height: var(--size-target);
+}
+
+.name {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  line-height: var(--text-lg-lh);
+}
+
+.choices {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.choice {
+  padding: 0 var(--space-4);
+}
+
+.wide {
+  width: 100%;
+}
+
+.reason {
+  width: 100%;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm-lh);
+}

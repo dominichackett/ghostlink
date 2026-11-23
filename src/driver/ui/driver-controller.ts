@@ -1,0 +1,823 @@
+// Driver App controller (task 18.1). Constructs and connects the task 16 modules, the theme and feedback services and
+// the public config, and exposes one observable view model plus actions. No React: the UI reads the snapshot through
+// `useSyncExternalStore(controller.subscribe, controller.getSnapshot, controller.getServerSnapshot)`.
+// Every browser API arrives through `DriverControllerDeps`, so the controller runs in Node tests with fakes.
+// (Req 1.6, 4.1-4.5, 5.1-5.14, 15.1, 15.3, 17.1-17.4, 22.1, 22.9, 24.1-24.10, 25.1-25.8, 33.1-33.3, 33.21, 45.3-45.12)
+
+import { StatusCode } from "../../protocol/types";
+import type { LoadedPayload, PourCompletePayload } from "../../protocol/types";
+import { TICKET_STATUS_LABEL_KEYS, type TicketStatusLabelKey } from "../../../config/config-schema";
+import { formatLocalTime } from "../../copy/format";
+import {
+  audioFaultMessage,
+  backgroundNoticeMessage,
+  configUnavailableMessage,
+  gpsNoFix,
+  statusLabelDisplay,
+  statusNotSentMessage,
+  vhfReceiptOffMessage,
+  wakeLockWarningMessage,
+} from "../../copy/terms";
+import { BeaconScheduler, type Beaconing, type TimerApi } from "../beacon-scheduler";
+import { buttonsForCallSign, type ButtonCode, type VehicleKind } from "../button-set";
+import type { Destination } from "../directions";
+import { FeedbackService, type Confirmation, type FeedbackDeps, type TransportLabel } from "../feedback-service";
+import { FrameAssembler, type AssembledFrame, type TicketRefStatus } from "../frame-assembler";
+import {
+  GeoService,
+  type GeolocationLike,
+  type GpsStatus,
+  type WakeLockLike,
+} from "../geo-service";
+import { boundsFromTons, type TonnageBoundsTenths } from "../haul-validation";
+import { Outbox, type OutboxStorage } from "../outbox";
+import { PourEntryStore } from "../pour-entry-store";
+import { pourConfigFrom } from "../pour-validation";
+import { RxController, type RxModem } from "../rx-controller";
+import { SessionStore, type KeyValueStorage, type Route } from "../session-store";
+import type { ThemeMode, ResolvedTheme } from "../theme-resolver";
+import { ThemeController, type ThemeControllerDeps } from "../theme-controller";
+import {
+  TicketReceiver,
+  type EventSourceLike,
+  type ReceivedTicket,
+} from "../ticket-receiver";
+import { TicketRefStore, type CancelNotice } from "../ticket-ref-store";
+import { TransportSelector, type FetchLike, type TransportIndicator } from "../transport-selector";
+import { TxQueue, type AudioEmitter } from "../tx-queue";
+import type { ModemResult } from "../../modem/modem-host";
+import { loadPublicConfig, type ConfigResponseLike, type PublicConfig } from "./public-config";
+
+// --- Dependencies -------------------------------------------------------------------------------------------------
+
+/** The part of `ModemHost` the controller uses. */
+export interface DriverModem extends RxModem {
+  initTx(): Promise<ModemResult>;
+  tx(bytes: Uint8Array): Promise<"done" | "aborted">;
+  abort(): void;
+}
+
+export type DriverFetch = (url: string, init?: Parameters<FetchLike>[1]) => Promise<ConfigResponseLike>;
+
+export interface OnlineSource {
+  isOnline(): boolean;
+  /** Returns an unsubscribe function. */
+  subscribe(listener: (online: boolean) => void): () => void;
+}
+
+export interface VisibilitySource {
+  isVisible(): boolean;
+  /** Returns an unsubscribe function. */
+  subscribe(listener: (visible: boolean) => void): () => void;
+}
+
+export interface DriverControllerDeps {
+  /** `localStorage`. */
+  storage: KeyValueStorage;
+  /** Opens the IndexedDB-backed Outbox storage (`IndexedDbStorage.open`). */
+  openOutboxStorage: () => Promise<OutboxStorage>;
+  modem: DriverModem;
+  geolocation: GeolocationLike | null;
+  wakeLock: WakeLockLike | null;
+  /** Relative URLs only: the GhostLink server is the only host. */
+  fetch: DriverFetch;
+  createEventSource: (url: string) => EventSourceLike;
+  online: OnlineSource;
+  visibility: VisibilitySource;
+  timers: TimerApi;
+  /** Clock in ms since the epoch. */
+  now: () => number;
+  /** Random number in `[0, 1)`. */
+  random: () => number;
+  /** Overrides for `ThemeController` side effects (root, meta, sensor, timers). */
+  theme?: Omit<ThemeControllerDeps, "cfg">;
+  /** Overrides for `FeedbackService` side effects (vibrate). */
+  feedback?: Partial<Omit<FeedbackDeps, "vibrationDefault">>;
+}
+
+// --- View model ---------------------------------------------------------------------------------------------------
+
+/** Which screen the shell shows (design.md, Driver App state machine). */
+export type DriverPhase = "LOADING" | "CONFIG_ERROR" | "AUDIO_FAULT" | "SELECT_CALL_SIGN" | "READY";
+
+export interface StatusButtonView {
+  code: ButtonCode;
+  key: TicketStatusLabelKey;
+  /** Upper-case label from `ui.statusLabels`. */
+  label: string;
+}
+
+export interface CallSignChoice {
+  callSign: string;
+  kind: VehicleKind | null;
+  vehicleClass: string;
+}
+
+export interface GpsView {
+  status: GpsStatus;
+  /** Age of the latest fix in whole seconds, null when there is none (Req 24.3). */
+  fixAgeSec: number | null;
+}
+
+export interface ConfirmationView {
+  /** Text for the `aria-live` region, e.g. `SENT: LOADED / VHF`. */
+  text: string;
+  statusLabel: string;
+  transport: TransportLabel;
+  sentAtLocal: string;
+}
+
+export interface DriverViewModel {
+  phase: DriverPhase;
+  /** Set with `phase === "CONFIG_ERROR"`. */
+  configError: string | null;
+  /** Stored call sign, or null before selection. */
+  callSign: string | null;
+  callSignChoices: CallSignChoice[];
+  /** False when the stored call sign is not in the config: no button set can be chosen. */
+  callSignProvisioned: boolean;
+  vehicle: { kind: VehicleKind; nominalTons: number | null; haulBounds: TonnageBoundsTenths } | null;
+  /** Buttons of the Vehicle Class in lifecycle order (Req 5.1, 5.11). Empty without a provisioned call sign. */
+  buttons: StatusButtonView[];
+  /** A Status Transmission is in progress: the only reason buttons are disabled besides `audioFault` (Req 5.7). */
+  statusTransmissionInProgress: boolean;
+  buttonsDisabled: boolean;
+  /** Status carried by the latest status tap, shown in the status block. Null before the first tap (Req 45.14). */
+  currentStatus: StatusButtonView | null;
+  /** Key of the button held down, for the pressed state (Req 45.10). */
+  pressedKey: string | null;
+  transport: TransportIndicator;
+  /** Shown for 5 s after a status frame. Never set by a beacon or an ACK (Req 17.3, 45.11). */
+  confirmation: ConfirmationView | null;
+  /** Local time of the last status send, shown when the confirmation expires (Req 45.11). */
+  lastSentAtLocal: string | null;
+  gps: GpsView;
+  /** Message when the last status frame went out with position 0.0, 0.0 (Req 5.4). */
+  noGpsFixIndicator: string | null;
+  beaconing: Beaconing;
+  /** Set when the Wake Lock is unavailable or rejected (Req 24.6). */
+  wakeLockWarning: string | null;
+  /** Always shown (Req 24.7). */
+  backgroundNotice: string;
+  /** Set on `AUDIO_FAULT`: transmission is disabled (Req 1.6). */
+  audioFault: string | null;
+  /** "VHF ticket receipt is off" with the Enable control, set when the microphone was refused (Req 33.3). */
+  rxOffBanner: string | null;
+  route: Route | null;
+  activeTicket: ReceivedTicket | null;
+  cancelNotice: CancelNotice | null;
+  online: boolean;
+  pageVisible: boolean;
+  settings: { themeMode: ThemeMode; theme: ResolvedTheme; vibrationEnabled: boolean };
+}
+
+const EMPTY_VIEW: DriverViewModel = {
+  phase: "LOADING",
+  configError: null,
+  callSign: null,
+  callSignChoices: [],
+  callSignProvisioned: false,
+  vehicle: null,
+  buttons: [],
+  statusTransmissionInProgress: false,
+  buttonsDisabled: true,
+  currentStatus: null,
+  pressedKey: null,
+  transport: { transport: null, inProgress: false },
+  confirmation: null,
+  lastSentAtLocal: null,
+  gps: { status: "ACQUIRING", fixAgeSec: null },
+  noGpsFixIndicator: null,
+  beaconing: "STOPPED",
+  wakeLockWarning: null,
+  backgroundNotice: backgroundNoticeMessage(),
+  audioFault: null,
+  rxOffBanner: null,
+  route: null,
+  activeTicket: null,
+  cancelNotice: null,
+  online: true,
+  pageVisible: true,
+  settings: { themeMode: "auto", theme: "night", vibrationEnabled: true },
+};
+
+// --- Actions ------------------------------------------------------------------------------------------------------
+
+export type OpenScreen = "haulEntry" | "pourEntry";
+
+export type StatusTapResult =
+  /** The frame was handed to the Transport Selector. */
+  | { kind: "sent"; frame: AssembledFrame }
+  /** The status needs an entry screen first: Haul Entry (18.2) or Pour Complete (18.5). Nothing was sent. */
+  | { kind: "open"; screen: OpenScreen }
+  | { kind: "ignored"; reason: "NO_CALL_SIGN" | "AUDIO_FAULT" | "BUSY" | "NOT_AVAILABLE" }
+  | { kind: "failed"; message: string };
+
+const STATUS_KEY_BY_CODE = new Map<number, TicketStatusLabelKey>(
+  TICKET_STATUS_LABEL_KEYS.map((k) => [StatusCode[k], k]),
+);
+
+/** Age of the GPS fix on screen is refreshed this often. Not a product setting. */
+export const VIEW_TICK_MS = 1000;
+
+interface Modules {
+  session: SessionStore;
+  geo: GeoService;
+  assembler: FrameAssembler;
+  outbox: Outbox;
+  txQueue: TxQueue;
+  rx: RxController;
+  selector: TransportSelector;
+  scheduler: BeaconScheduler;
+  receiver: TicketReceiver;
+  ticketRefs: TicketRefStore;
+  pourEntries: PourEntryStore;
+  feedback: FeedbackService;
+  theme: ThemeController;
+}
+
+export class DriverController {
+  private config: PublicConfig | null = null;
+  private m: Modules | null = null;
+  private view: DriverViewModel = EMPTY_VIEW;
+  private readonly listeners = new Set<() => void>();
+  private readonly cleanups: Array<() => void> = [];
+  private configError: string | null = null;
+  private initPromise: Promise<void> | null = null;
+  private txReady: Promise<boolean> | null = null;
+  private audioFault = false;
+  private sessionActive = false;
+  private sending = false;
+  private pageVisible: boolean;
+  private online: boolean;
+  private lastStatusNoFix = false;
+  private ageTimer: unknown = null;
+  private disposed = false;
+
+  constructor(private readonly deps: DriverControllerDeps) {
+    this.pageVisible = deps.visibility.isVisible();
+    this.online = deps.online.isOnline();
+    this.view = { ...EMPTY_VIEW, online: this.online, pageVisible: this.pageVisible };
+  }
+
+  // --- Store ------------------------------------------------------------------------------------------------------
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  };
+
+  getSnapshot = (): DriverViewModel => this.view;
+
+  /** Snapshot for server rendering: the loading state. */
+  getServerSnapshot = (): DriverViewModel => EMPTY_VIEW;
+
+  // --- Launch -----------------------------------------------------------------------------------------------------
+
+  /**
+   * Launch. Loads the public config (network, else cache), builds and connects the modules, and, when a call sign is
+   * stored, starts the session without a selection step (Req 4.3). Call again to retry after `CONFIG_ERROR`.
+   */
+  init(): Promise<void> {
+    if (this.m) return Promise.resolve();
+    this.initPromise ??= this.doInit().finally(() => {
+      this.initPromise = null;
+    });
+    return this.initPromise;
+  }
+
+  private async doInit(): Promise<void> {
+    const loaded = await loadPublicConfig({
+      fetch: (url) => this.deps.fetch(url),
+      storage: this.deps.storage,
+      timers: this.deps.timers,
+    });
+    if (this.disposed) return;
+    if (!loaded) {
+      this.configError = configUnavailableMessage();
+      this.refresh();
+      return;
+    }
+    this.configError = null;
+    this.config = loaded.config;
+    const m = await this.build();
+    if (this.disposed) return;
+    this.m = m;
+    await Promise.all([m.receiver.init(), m.ticketRefs.init()]);
+
+    this.cleanups.push(
+      m.geo.subscribe(() => this.refresh()),
+      m.rx.subscribe(() => this.refresh()),
+      m.selector.subscribeIndicator(() => this.refresh()),
+      m.selector.onStatusTransmission(() => this.refresh()),
+      m.scheduler.subscribe(() => this.refresh()),
+      m.ticketRefs.subscribe(() => this.refresh()),
+      m.feedback.subscribe(() => this.refresh()),
+      m.theme.subscribe(() => this.refresh()),
+      this.deps.online.subscribe((online) => this.onOnlineChange(online)),
+      this.deps.visibility.subscribe((visible) => this.onVisibilityChange(visible)),
+    );
+    // `txQueue` activity pauses decoding while audio plays (Req 33.2, 33.24).
+    this.cleanups.push(m.txQueue.onActivity((active) => m.rx.setTxActive(active)));
+    m.theme.start();
+    this.cleanups.push(() => m.theme.stop());
+    this.online = this.deps.online.isOnline();
+    this.pageVisible = this.deps.visibility.isVisible();
+    void this.ensureTx();
+
+    if (m.session.getCallSign()) this.startSession();
+    this.refresh();
+  }
+
+  /** Builds the modules in dependency order. Module cycles are closed with late-bound closures. */
+  private async build(): Promise<Modules> {
+    const d = this.deps;
+    const cfg = () => this.config as PublicConfig;
+    const session = new SessionStore(d.storage);
+
+    const geo = new GeoService({
+      geolocation: d.geolocation,
+      wakeLock: d.wakeLock,
+      now: d.now,
+      maxFixAgeMs: cfg().beacon.maxGpsFixAgeSec * 1000,
+    });
+    const assembler = new FrameAssembler({ session, geo, now: d.now });
+    const outbox = new Outbox({
+      storage: await d.openOutboxStorage(),
+      now: d.now,
+      staleBeaconAgeSec: () => cfg().beacon.staleAgeSec,
+    });
+
+    const emitter: AudioEmitter = {
+      tx: async (bytes) => {
+        if (!(await this.ensureTx())) throw new Error("Audio subsystem is not available.");
+        return d.modem.tx(bytes);
+      },
+      abort: () => d.modem.abort(),
+    };
+    const txQueue = new TxQueue(emitter);
+    const rx = new RxController({ modem: d.modem, onFrame: (bytes) => this.m?.receiver.onRadioBytes(bytes) });
+    const selector = new TransportSelector({
+      settings: () => cfg().transport,
+      hold: () => cfg().beacon,
+      outbox,
+      txQueue,
+      fetch: (url, init) => d.fetch(url, init),
+      isOnline: () => this.online,
+      channel: rx,
+      timers: d.timers,
+      random: d.random,
+    });
+    const scheduler = new BeaconScheduler({
+      settings: () => cfg().beacon,
+      assembler,
+      outbox,
+      session,
+      geo,
+      transport: selector,
+      channel: rx,
+      now: d.now,
+      timers: d.timers,
+      random: d.random,
+    });
+    const pourEntries = new PourEntryStore({ outbox });
+    // The Ticket Receiver owns the Active Ticket; the store reads it and owns the Last Poured Ticket.
+    let ticketRefs!: TicketRefStore;
+    const receiver = new TicketReceiver({
+      outbox,
+      assembler,
+      selector,
+      callSign: () => session.getCallSign(),
+      now: d.now,
+      timers: d.timers,
+      isOnline: () => this.online,
+      fetch: (url) => d.fetch(url),
+      createEventSource: d.createEventSource,
+      pollIntervalSec: () => cfg().tickets.pollIntervalSec,
+      reassemblyTimeoutSec: () => cfg().tickets.reassemblyTimeoutSec,
+      onDisplay: (t) => ticketRefs.onDisplay(t),
+      onCancel: (t, info) => ticketRefs.onCancel(t, info),
+    });
+    ticketRefs = new TicketRefStore({ outbox, tickets: receiver, pourEntries, assembler, selector });
+
+    const feedback = new FeedbackService({
+      vibrationDefault: cfg().ui.driverVibrationDefault,
+      storage: d.storage,
+      now: d.now,
+      setTimer: (fn, ms) => d.timers.setTimeout(fn, ms),
+      clearTimer: (h) => d.timers.clearTimeout(h),
+      ...d.feedback,
+    });
+    const ui = cfg().ui;
+    const theme = new ThemeController({
+      storage: d.storage,
+      now: d.now,
+      ...d.theme,
+      cfg: {
+        sunriseLocal: ui.sunriseLocal,
+        sunsetLocal: ui.sunsetLocal,
+        toNightBelow: ui.toNightBelowLux,
+        toDayAbove: ui.toDayAboveLux,
+        holdSec: ui.themeHoldSec,
+      },
+    });
+    return {
+      session,
+      geo,
+      assembler,
+      outbox,
+      txQueue,
+      rx,
+      selector,
+      scheduler,
+      receiver,
+      ticketRefs,
+      pourEntries,
+      feedback,
+      theme,
+    };
+  }
+
+  // --- Session ----------------------------------------------------------------------------------------------------
+
+  /** Transmitter initialisation, once. A failure is an `AUDIO_FAULT` and disables transmission (Req 1.6). */
+  private ensureTx(): Promise<boolean> {
+    this.txReady ??= this.deps.modem.initTx().then(
+      (r) => {
+        if (!r.ok) this.onAudioFault();
+        return r.ok;
+      },
+      () => {
+        this.onAudioFault();
+        return false;
+      },
+    );
+    return this.txReady;
+  }
+
+  private onAudioFault(): void {
+    if (this.audioFault) return;
+    this.audioFault = true;
+    // Beaconing stops with the fault so no frame is built that cannot be sent.
+    if (this.sessionActive) this.m?.scheduler.stop();
+    this.refresh();
+  }
+
+  /**
+   * Starts everything that depends on a call sign: `RxController`, the Beacon Scheduler (which starts `GeoService`
+   * and the Wake Lock), and Internet ticket delivery (Req 22.1, 24.1, 24.4, 25.7, 33.1, 33.4).
+   */
+  private startSession(): void {
+    const m = this.m;
+    if (!m || this.audioFault) return;
+    this.sessionActive = true;
+    void this.ensureTx();
+    void m.rx.start().then((state) => {
+      if (state === "fault") this.onAudioFault();
+    });
+    m.scheduler.start();
+    m.receiver.startInternet();
+    this.scheduleViewTick();
+    this.refresh();
+  }
+
+  /** Call sign selected on first launch (Req 4.1, 4.2). Returns false for a call sign that is not configured. */
+  selectCallSign(callSign: string): boolean {
+    const m = this.m;
+    const cfg = this.config;
+    if (!m || !cfg || this.audioFault || m.session.getCallSign()) return false;
+    if (!Object.prototype.hasOwnProperty.call(cfg.callSigns, callSign)) return false;
+    m.session.setCallSign(callSign);
+    this.lastStatusNoFix = false;
+    this.startSession();
+    return true;
+  }
+
+  /**
+   * Change Driver (Req 4.4, 25.8, 33.23): scheduler stop, `receiver.reset()`, `ticketRefStore.reset()`, `rx.stop()`,
+   * then the call sign is cleared so the selection screen shows.
+   */
+  async changeDriver(): Promise<void> {
+    const m = this.m;
+    if (!m) return;
+    this.sessionActive = false;
+    this.cancelViewTick();
+    m.scheduler.stop();
+    await m.receiver.reset();
+    await m.ticketRefs.reset();
+    m.rx.stop();
+    m.session.clearCallSign();
+    this.lastStatusNoFix = false;
+    this.refresh();
+  }
+
+  // --- Status buttons ---------------------------------------------------------------------------------------------
+
+  /**
+   * One tap on a status button (Req 5.2, 5.10, 5.12, 5.13). Dump `LOADED` and `POUR_COMPLETE` return an "open screen"
+   * intent and send nothing. `ARRIVED_ON_SITE`, `POUR_STARTED` and `RETURNED_TO_PLANT` carry the ticket reference
+   * from `TicketRefStore`. Every other status, and ready-mix `LOADED` with an empty payload, is sent at once.
+   */
+  async tapStatus(code: number): Promise<StatusTapResult> {
+    const m = this.m;
+    const cfg = this.config;
+    const callSign = m?.session.getCallSign() ?? null;
+    if (!m || !cfg || !callSign) return { kind: "ignored", reason: "NO_CALL_SIGN" };
+    if (this.audioFault) return { kind: "ignored", reason: "AUDIO_FAULT" };
+    const buttons = buttonsForCallSign(cfg, callSign);
+    if (!buttons || !(buttons as readonly number[]).includes(code)) return { kind: "ignored", reason: "NOT_AVAILABLE" };
+    if (this.sending || m.selector.statusTransmissionInProgress()) return { kind: "ignored", reason: "BUSY" };
+
+    const kind = cfg.callSigns[callSign].kind;
+    if (code === StatusCode.LOADED && kind === "DUMP") return { kind: "open", screen: "haulEntry" };
+    if (code === StatusCode.POUR_COMPLETE) return { kind: "open", screen: "pourEntry" };
+
+    switch (code) {
+      case StatusCode.ARRIVED_ON_SITE:
+      case StatusCode.POUR_STARTED:
+      case StatusCode.RETURNED_TO_PLANT:
+        return this.transmit(code, () => m.ticketRefs.sendTicketRef(code as TicketRefStatus));
+      case StatusCode.LOADED:
+        return this.transmit(code, () => this.buildAndSend(m.assembler.buildLoaded()));
+      default:
+        return this.transmit(code, () =>
+          this.buildAndSend(
+            m.assembler.buildStatus(
+              code as typeof StatusCode.EN_ROUTE | typeof StatusCode.DUMPED_AT_HOPPER | typeof StatusCode.RETURNING,
+            ),
+          ),
+        );
+    }
+  }
+
+  /** Haul Entry confirm (18.2): sends `LOADED` with the tonnage payload and the chosen source (Req 29.7-29.9). */
+  sendLoaded(payload: LoadedPayload, source?: number): Promise<StatusTapResult> {
+    const m = this.m;
+    if (!m) return Promise.resolve({ kind: "ignored", reason: "NO_CALL_SIGN" });
+    return this.transmitGuarded(StatusCode.LOADED, () => this.buildAndSend(m.assembler.buildLoaded(payload, source)));
+  }
+
+  /** Pour Complete confirm (18.5): the entry is persisted before the frame is queued (Req 35.13). */
+  sendPourComplete(entry: PourCompletePayload): Promise<StatusTapResult> {
+    const m = this.m;
+    if (!m) return Promise.resolve({ kind: "ignored", reason: "NO_CALL_SIGN" });
+    return this.transmitGuarded(StatusCode.POUR_COMPLETE, async () => {
+      const stored = await m.ticketRefs.confirmPour(entry);
+      return this.buildAndSend(m.assembler.buildPourComplete(stored));
+    });
+  }
+
+  private async buildAndSend(building: Promise<AssembledFrame>): Promise<AssembledFrame> {
+    const frame = await building;
+    await this.m!.selector.send(frame);
+    return frame;
+  }
+
+  private transmitGuarded(code: number, run: () => Promise<AssembledFrame>): Promise<StatusTapResult> {
+    if (!this.m?.session.getCallSign()) return Promise.resolve({ kind: "ignored", reason: "NO_CALL_SIGN" });
+    if (this.audioFault) return Promise.resolve({ kind: "ignored", reason: "AUDIO_FAULT" });
+    if (this.sending || this.m.selector.statusTransmissionInProgress()) {
+      return Promise.resolve({ kind: "ignored", reason: "BUSY" });
+    }
+    return this.transmit(code, run);
+  }
+
+  private async transmit(code: number, run: () => Promise<AssembledFrame>): Promise<StatusTapResult> {
+    const m = this.m as Modules;
+    const cfg = this.config as PublicConfig;
+    const key = STATUS_KEY_BY_CODE.get(code) as TicketStatusLabelKey;
+    const label = statusLabelDisplay(key, cfg.ui);
+    this.sending = true;
+    this.refresh();
+    try {
+      // The beacon schedule stays as it is; only the status carried by later beacons changes (Req 22.9).
+      m.scheduler.statusTapped(code);
+      const frame = await run();
+      this.lastStatusNoFix = frame.noFix;
+      m.feedback.confirmSent(label, m.selector.transportIndicator.transport ?? "VHF");
+      return { kind: "sent", frame };
+    } catch {
+      // The selector clears its own Status Transmission; this covers a failure before it started.
+      m.scheduler.dispatch({ type: "statusTxEnded" });
+      return { kind: "failed", message: statusNotSentMessage(label) };
+    } finally {
+      this.sending = false;
+      this.refresh();
+    }
+  }
+
+  // --- Beaconing, route, receive ----------------------------------------------------------------------------------
+
+  /** Pause beaconing and discard the pending beacon (Req 25.2). */
+  pauseBeacon(): void {
+    this.m?.scheduler.pause();
+  }
+
+  /** Resume beaconing and assemble a beacon at once (Req 25.3). */
+  resumeBeacon(): void {
+    this.m?.scheduler.resume();
+  }
+
+  /** Route selector: persists the last used route (Req 5.8). */
+  setRoute(route: Route): void {
+    this.m?.session.setRoute(route);
+    this.refresh();
+  }
+
+  /** The "Enable" control of the "VHF ticket receipt is off" banner (Req 33.3). */
+  async enableRx(): Promise<void> {
+    const m = this.m;
+    if (!m || !m.session.getCallSign()) return;
+    const state = await m.rx.start();
+    if (state === "fault") this.onAudioFault();
+  }
+
+  /** Directions destination: the Active Ticket's site, else the route destination (Req 15.4, 15.15, 33.16). */
+  directionsDestination(): Destination | null {
+    const m = this.m;
+    const cfg = this.config;
+    if (!m || !cfg) return null;
+    return m.ticketRefs.destination(m.session.getRoute(), cfg.sites);
+  }
+
+  /** Bounds and reasons the entry screens validate against (Req 29.5, 35.18). */
+  entryRules(): { haulBounds: TonnageBoundsTenths; pour: ReturnType<typeof pourConfigFrom> } | null {
+    const cfg = this.config;
+    const callSign = this.m?.session.getCallSign();
+    if (!cfg || !callSign) return null;
+    const c = cfg.callSigns[callSign];
+    return {
+      haulBounds: boundsFromTons(c?.minTons, c?.maxTons),
+      pour: pourConfigFrom(cfg.pour),
+    };
+  }
+
+  dismissCancelNotice(): void {
+    this.m?.ticketRefs.dismissCancelNotice();
+  }
+
+  // --- Feedback and theme -----------------------------------------------------------------------------------------
+
+  /** Call synchronously from `pointerdown` (Req 45.10). */
+  pointerDown(key: string): void {
+    this.m?.feedback.pointerDown(key);
+  }
+
+  pointerEnd(): void {
+    this.m?.feedback.pointerEnd();
+  }
+
+  setThemeMode(mode: ThemeMode): void {
+    this.m?.theme.setMode(mode);
+  }
+
+  toggleTheme(): void {
+    this.m?.theme.toggle();
+  }
+
+  setVibration(enabled: boolean): void {
+    this.m?.feedback.setVibrationEnabled(enabled);
+  }
+
+  // --- Environment ------------------------------------------------------------------------------------------------
+
+  /**
+   * Going online: re-send the Outbox, restart Internet ticket delivery, and refresh the config (Req 18.4, 33.4).
+   */
+  private onOnlineChange(online: boolean): void {
+    this.online = online;
+    this.refresh();
+    const m = this.m;
+    if (!m || !online) return;
+    void m.selector.resendOutbox().catch(() => undefined);
+    if (this.sessionActive) m.receiver.startInternet();
+    void this.refreshConfig();
+  }
+
+  private async refreshConfig(): Promise<void> {
+    const loaded = await loadPublicConfig({
+      fetch: (url) => this.deps.fetch(url),
+      storage: this.deps.storage,
+      timers: this.deps.timers,
+    });
+    if (this.disposed || !loaded || loaded.source !== "network") return;
+    this.config = loaded.config;
+    this.m?.scheduler.refreshSettings();
+    this.refresh();
+  }
+
+  /** Page hidden: beaconing is `SUSPENDED`. Page visible: it resumes and the Wake Lock is re-acquired (Req 24.5, 24.8, 24.9). */
+  private onVisibilityChange(visible: boolean): void {
+    this.pageVisible = visible;
+    const m = this.m;
+    if (m && this.sessionActive) {
+      if (visible) m.scheduler.pageVisible();
+      else m.scheduler.pageHidden();
+    }
+    this.refresh();
+  }
+
+  // --- View model -------------------------------------------------------------------------------------------------
+
+  private scheduleViewTick(): void {
+    if (this.ageTimer !== null || this.disposed) return;
+    this.ageTimer = this.deps.timers.setTimeout(() => {
+      this.ageTimer = null;
+      this.refresh();
+      if (this.sessionActive) this.scheduleViewTick();
+    }, VIEW_TICK_MS);
+  }
+
+  private cancelViewTick(): void {
+    if (this.ageTimer !== null) this.deps.timers.clearTimeout(this.ageTimer);
+    this.ageTimer = null;
+  }
+
+  private refresh(): void {
+    if (this.disposed) return;
+    const next = this.buildView();
+    if (JSON.stringify(next) === JSON.stringify(this.view)) return;
+    this.view = next;
+    for (const l of [...this.listeners]) l();
+  }
+
+  private buildView(): DriverViewModel {
+    const m = this.m;
+    const cfg = this.config;
+    const base = { ...EMPTY_VIEW, online: this.online, pageVisible: this.pageVisible };
+    if (!m || !cfg) {
+      return this.configError ? { ...base, phase: "CONFIG_ERROR", configError: this.configError } : base;
+    }
+    const callSign = m.session.getCallSign();
+    const entry = callSign ? cfg.callSigns[callSign] : undefined;
+    const codes = callSign ? buttonsForCallSign(cfg, callSign) : null;
+    const buttons: StatusButtonView[] = (codes ?? []).map((code) => {
+      const key = STATUS_KEY_BY_CODE.get(code) as TicketStatusLabelKey;
+      return { code, key, label: statusLabelDisplay(key, cfg.ui) };
+    });
+    const geo = m.geo.snapshot();
+    const feedback = m.feedback.getSnapshot();
+    const themeSnap = m.theme.getSnapshot();
+    const transmitting = this.sending || m.selector.statusTransmissionInProgress();
+    const audioFault = this.audioFault || m.rx.rxState === "fault";
+    const conf: Confirmation | null = feedback.confirmation;
+
+    return {
+      ...base,
+      phase: audioFault ? "AUDIO_FAULT" : callSign ? "READY" : "SELECT_CALL_SIGN",
+      callSign,
+      callSignChoices: Object.entries(cfg.callSigns)
+        .map(([name, c]) => ({ callSign: name, kind: c.kind, vehicleClass: c.vehicleClass }))
+        .sort((a, b) => (a.callSign < b.callSign ? -1 : a.callSign > b.callSign ? 1 : 0)),
+      callSignProvisioned: codes !== null,
+      vehicle:
+        entry && entry.kind
+          ? {
+              kind: entry.kind,
+              nominalTons: entry.nominalTons,
+              haulBounds: boundsFromTons(entry.minTons, entry.maxTons),
+            }
+          : null,
+      buttons,
+      statusTransmissionInProgress: transmitting,
+      buttonsDisabled: transmitting || audioFault,
+      currentStatus: buttons.find((b) => b.code === m.scheduler.snapshot().lastStatus) ?? null,
+      pressedKey: feedback.pressedKey,
+      transport: m.selector.transportIndicator,
+      confirmation: conf
+        ? { text: conf.text, statusLabel: conf.statusLabel, transport: conf.transport, sentAtLocal: conf.sentAtLocal }
+        : null,
+      lastSentAtLocal: feedback.lastSentAtMs === null ? null : formatLocalTime(feedback.lastSentAtMs),
+      gps: { status: geo.status, fixAgeSec: geo.fixAgeSec },
+      noGpsFixIndicator: this.lastStatusNoFix ? gpsNoFix() : null,
+      beaconing: m.scheduler.snapshot().beaconing,
+      wakeLockWarning: geo.wakeLockWarning ? wakeLockWarningMessage() : null,
+      audioFault: audioFault ? audioFaultMessage() : null,
+      rxOffBanner: callSign && m.rx.permissionDenied ? vhfReceiptOffMessage() : null,
+      route: m.session.getRoute(),
+      activeTicket: m.ticketRefs.activeTicket(),
+      cancelNotice: m.ticketRefs.cancelNotice(),
+      settings: {
+        themeMode: themeSnap.mode,
+        theme: themeSnap.theme,
+        vibrationEnabled: m.feedback.vibrationEnabled,
+      },
+    };
+  }
+
+  // --- Shutdown ---------------------------------------------------------------------------------------------------
+
+  /** Detaches every listener and timer. The controller is not reusable afterwards. */
+  dispose(): void {
+    this.disposed = true;
+    this.cancelViewTick();
+    for (const c of this.cleanups.splice(0)) c();
+    const m = this.m;
+    if (m) {
+      m.scheduler.stop();
+      m.receiver.stopInternet();
+      m.feedback.dispose();
+    }
+    this.listeners.clear();
+  }
+}

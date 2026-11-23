@@ -1,4 +1,4 @@
-﻿.toggle {
+.toggle {
   display: inline-flex;
   align-items: center;
   gap: var(--space-3);
@@ -13,7 +13,7 @@
   border: var(--border-1) solid var(--color-border);
   border-radius: var(--radius-2);
   cursor: pointer;
-  transition: background var(--motion-base) var(--ease-standard);
+  transition: background-color var(--motion-base) var(--ease-standard);
 }
 
 .toggle:hover:not(:disabled) {

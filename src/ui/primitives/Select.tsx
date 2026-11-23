@@ -1,6 +1,6 @@
-﻿import * as RadixSelect from "@radix-ui/react-select";
+import * as RadixSelect from "@radix-ui/react-select";
 import { Icon } from "../icons/Icon";
-import overlay from "./overlay.module.css";
+import overlay from "./OverlaySurface.module.css";
 import styles from "./Select.module.css";
 
 export interface SelectOption {
@@ -17,7 +17,6 @@ export interface SelectProps {
   /** Accessible name when no visible label is associated. */
   label?: string;
   id?: string;
-  placeholder?: string;
   disabled?: boolean;
   invalid?: boolean;
   describedBy?: string;
@@ -25,7 +24,7 @@ export interface SelectProps {
 
 /** Select on Radix Select. The chosen item is marked by a check icon as well as highlight (Req 41.4). */
 export function Select({
-  options, value, defaultValue, onValueChange, label, id, placeholder, disabled, invalid, describedBy,
+  options, value, defaultValue, onValueChange, label, id, disabled, invalid, describedBy,
 }: SelectProps) {
   return (
     <RadixSelect.Root value={value} defaultValue={defaultValue} onValueChange={onValueChange} disabled={disabled}>
@@ -36,7 +35,7 @@ export function Select({
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
       >
-        <RadixSelect.Value placeholder={placeholder} />
+        <RadixSelect.Value />
         <RadixSelect.Icon asChild>
           <Icon id="chevron-down" size="sm" />
         </RadixSelect.Icon>

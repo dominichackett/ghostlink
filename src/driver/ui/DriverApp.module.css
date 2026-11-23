@@ -1,0 +1,23 @@
+.startup {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--space-4);
+  min-height: 100dvh;
+  padding: var(--space-4);
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+.title {
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  line-height: var(--text-2xl-lh);
+  letter-spacing: var(--tracking-caps);
+}
+
+.message {
+  font-size: var(--text-lg);
+  line-height: var(--text-lg-lh);
+}

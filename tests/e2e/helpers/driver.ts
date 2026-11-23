@@ -1,0 +1,371 @@
+import { expect, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
+import { systemConfig } from "../../../config/system-config";
+import { validateConfig } from "../../../config/config-schema";
+import { toPublicConfig } from "../../../src/server/http/query-handlers";
+import { blockExternalRequests, themeFor } from "./index";
+
+// Driver App e2e helpers (task 18.1; Req 5.1-5.14, 33.3, 42.2, 42.4, 45.1, 45.2, 45.8, 50.8, 50.9).
+// The Driver App needs no MySQL: every server path it uses is stubbed with `page.route` on the relative path.
+
+export const MIN_STATUS_PX = 64;
+export const MIN_OTHER_PX = 48;
+export const MIN_GAP_PX = 12;
+
+/** Fixed clock so every time on screen is stable. 14:32:07 in Port of Spain (UTC-4). */
+export const FIXED_TIME = new Date("2025-03-12T18:32:07Z");
+
+export type MicMode = "granted" | "denied";
+
+export interface DriverOptions {
+  /** Stored call sign (`localStorage`), or null for a first launch. */
+  callSign: "DUMP-01" | "MIX-01" | null;
+  /** Active Ticket delivered by the stream and the poll. */
+  ticket?: boolean;
+  /** Microphone permission outcome. Default: granted. */
+  mic?: MicMode;
+  /** Fake GPS fix. Default: true. */
+  gps?: boolean;
+  /** The AudioContext constructor throws, so transmitter start-up fails (Req 1.6). */
+  audioFault?: boolean;
+  /** Wake Lock request outcome. Default: granted. `rejected` raises the "screen may lock" warning (Req 24.6). */
+  wakeLock?: "granted" | "rejected";
+}
+
+export const TICKET_FIXTURE = {
+  ticketId: 10482,
+  revision: 2,
+  action: "ISSUE" as const,
+  customer: "Kamal Construction",
+  jobSite: "Arima",
+  siteLat: 10.6373,
+  siteLon: -61.2819,
+  mixDesign: "C25",
+  volumeTenths: 60,
+  batchTime: "2025-03-12T17:50:00Z",
+  notes: null,
+};
+
+/** The public config the server would send: `toPublicConfig` of the validated system config. */
+export function publicConfigFixture(): unknown {
+  const v = validateConfig(structuredClone(systemConfig));
+  if (!v.valid) throw new Error(`system-config is invalid: ${v.errors.join("; ")}`);
+  return toPublicConfig(v.config);
+}
+
+/**
+ * Opens `/driver` with the server stubbed. Returns the external-request recorder: call `assertNone()` at the end.
+ * No stub points at an external host; only relative GhostLink paths are fulfilled.
+ */
+export async function openDriver(
+  page: Page,
+  context: BrowserContext,
+  testInfo: TestInfo,
+  opts: DriverOptions,
+): Promise<{ assertNone: () => void }> {
+  const theme = themeFor(testInfo);
+  const external = await blockExternalRequests(page);
+  const config = publicConfigFixture();
+  const json = (body: unknown) => ({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
+
+  // Registered after the blocker, so these run first. Unmatched local requests fall through to `continue`.
+  await page.route(/\/api\/config$/, (r) => r.fulfill(json(config)));
+  await page.route(/\/api\/health$/, (r) => r.fulfill(json({ status: "ok" })));
+  // 200 is the accepted-frame response (Req 16.7). Any other status counts as failed and sends the beacon over VHF
+  // under the floor and jitter rules, which leaves the TX indicator in a timing-dependent state.
+  await page.route(/\/api\/frames$/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
+  await page.route(/\/api\/tickets\/pending/, (r) =>
+    r.fulfill(json({ tickets: opts.ticket ? [{ ...TICKET_FIXTURE, callSign: opts.callSign }] : [] })),
+  );
+  await page.route(/\/api\/tickets\/stream/, (r) =>
+    r.fulfill({
+      status: 200,
+      contentType: "text/event-stream",
+      body: opts.ticket ? `data: ${JSON.stringify({ ...TICKET_FIXTURE, callSign: opts.callSign })}\n\n` : ": open\n\n",
+    }),
+  );
+
+  await page.clock.setFixedTime(FIXED_TIME);
+  if (opts.gps === false) {
+    await context.clearPermissions();
+  } else {
+    await context.grantPermissions(["geolocation"]);
+    await context.setGeolocation({ latitude: 10.4, longitude: -61.4, accuracy: 10 });
+  }
+
+  await page.addInitScript(
+    ({ callSign, themeMode, mic, audioFault, wakeLock }) => {
+      try {
+        if (callSign) localStorage.setItem("ghostlink_call_sign", callSign);
+        localStorage.setItem("ghostlink_theme_mode", themeMode);
+      } catch {
+        /* storage unavailable */
+      }
+      const md = navigator.mediaDevices;
+      if (md) {
+        md.getUserMedia = async () => {
+          if (mic === "denied") throw new DOMException("Permission denied", "NotAllowedError");
+          const ctx = new AudioContext();
+          return ctx.createMediaStreamDestination().stream;
+        };
+      }
+      // Headless Chromium has no Wake Lock. A fake keeps the "screen may lock" warning (Req 24.6) out of the cases
+      // that do not test it.
+      Object.defineProperty(navigator, "wakeLock", {
+        configurable: true,
+        value: {
+          request: async () => {
+            if (wakeLock === "rejected") throw new DOMException("Wake Lock rejected", "NotAllowedError");
+            return { released: false, release: async () => undefined, addEventListener: () => undefined };
+          },
+        },
+      });
+      // Headless Chromium never finishes an AFSK emission (no audio sink pulls the worklet), so a status send
+      // would stay in "SENDING OVER VHF" and keep the buttons locked. Fake only the encoder node, below the
+      // ModemHost: it answers `tx` with `started` then `done`, as the real encoder worklet does. The decoder
+      // and everything else use the real AudioWorkletNode.
+      const RealNode = (window as unknown as { AudioWorkletNode?: new (...a: unknown[]) => unknown }).AudioWorkletNode;
+      if (RealNode) {
+        (window as unknown as { AudioWorkletNode: unknown }).AudioWorkletNode = function (
+          this: unknown,
+          ctx: unknown,
+          name: string,
+          options: unknown,
+        ) {
+          if (name !== "afsk-encoder") return new RealNode(ctx, name, options);
+          const port: { onmessage: ((e: { data: unknown }) => void) | null; postMessage: (m: { type: string }) => void } = {
+            onmessage: null,
+            postMessage: (m) => {
+              if (m.type === "tx") {
+                setTimeout(() => port.onmessage?.({ data: { type: "started" } }), 5);
+                setTimeout(() => port.onmessage?.({ data: { type: "done" } }), 60);
+              } else if (m.type === "abort") {
+                setTimeout(() => port.onmessage?.({ data: { type: "aborted" } }), 0);
+              }
+            },
+          };
+          return { port, connect: () => undefined, disconnect: () => undefined };
+        };
+      }
+      if (audioFault) {
+        (window as unknown as { AudioContext: unknown }).AudioContext = function AudioContext() {
+          throw new Error("Audio output is not available.");
+        };
+      }
+    },
+    {
+      callSign: opts.callSign,
+      themeMode: theme === "driver-day" ? "day" : "night",
+      mic: opts.mic ?? "granted",
+      audioFault: opts.audioFault === true,
+      wakeLock: opts.wakeLock ?? "granted",
+    },
+  );
+
+  // The Next.js dev indicator is a fixed badge that axe counts as an obscuring element. Hide it (dev tooling only).
+  // An init script survives the dev server reloading the page during the first compile (addStyleTag does not).
+  // React hydration can drop nodes it did not render, so a MutationObserver re-adds the style when it goes missing.
+  // Passed as a string: tsx wraps named functions in a `__name` helper that does not exist in the page.
+  await page.addInitScript({
+    content: `(function () {
+      function hide() {
+        // The script runs before <html> exists; the observer calls it again once the parser adds nodes.
+        if (!document.documentElement || document.getElementById("e2e-hide-dev-overlay")) return;
+        var s = document.createElement("style");
+        s.id = "e2e-hide-dev-overlay";
+        s.textContent = "nextjs-portal { display: none !important; }";
+        (document.head || document.documentElement).appendChild(s);
+      }
+      hide();
+      new MutationObserver(hide).observe(document, { childList: true, subtree: true });
+    })();`,
+  });
+  await page.goto("/driver");
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForLoadState("load");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+  return { assertNone: () => external.assertNone() };
+}
+
+/** Waits for a screen and for hydration: the controller has built its view and the screen marker is present. */
+export async function waitForScreen(page: Page, screen: string): Promise<void> {
+  await expect(page.locator(`[data-screen="${screen}"]`).first()).toBeVisible({ timeout: 20_000 });
+  await page.evaluate(() => document.fonts.ready);
+}
+
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/**
+ * Status buttons 64 px, every other target 48 px, 12 px gaps between grid cells (Req 42.2, 42.4, 45.1).
+ * Status buttons are the buttons in `[data-part="status-buttons"]`.
+ */
+export async function expectDriverTargets(page: Page): Promise<void> {
+  const result = await page.evaluate(
+    ({ minStatus, minOther, minGap }) => {
+      const problems: string[] = [];
+      const grid = document.querySelector('[data-part="status-buttons"]');
+      const statusButtons = grid ? Array.from(grid.querySelectorAll("button")) : [];
+      const all = Array.from(
+        document.querySelectorAll<HTMLElement>(
+          'button, a[href], input:not([type="hidden"]), select, textarea, [role="button"], [role="radio"], [role="switch"]',
+        ),
+      );
+      for (const el of all) {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) continue;
+        const need = statusButtons.includes(el as HTMLButtonElement) ? minStatus : minOther;
+        if (r.width < need - 0.5 || r.height < need - 0.5) {
+          const name = el.getAttribute("aria-label") ?? el.textContent?.trim().slice(0, 20) ?? el.tagName;
+          problems.push(`${el.tagName.toLowerCase()} "${name}" ${r.width.toFixed(1)}x${r.height.toFixed(1)} < ${need}`);
+        }
+      }
+      const rects = statusButtons.map((b) => b.getBoundingClientRect());
+      for (let i = 0; i < rects.length; i += 1) {
+        for (let j = i + 1; j < rects.length; j += 1) {
+          const a = rects[i];
+          const b = rects[j];
+          const dx = Math.max(a.left - b.right, b.left - a.right);
+          const dy = Math.max(a.top - b.bottom, b.top - a.bottom);
+          // Cells that touch in one axis must be at least minGap apart in the other.
+          if (dx < 0 && dy < minGap - 0.5) problems.push(`status buttons ${i} and ${j} are ${dy.toFixed(1)} px apart vertically`);
+          if (dy < 0 && dx < minGap - 0.5) problems.push(`status buttons ${i} and ${j} are ${dx.toFixed(1)} px apart horizontally`);
+        }
+      }
+      return problems;
+    },
+    { minStatus: MIN_STATUS_PX, minOther: MIN_OTHER_PX, minGap: MIN_GAP_PX },
+  );
+  expect(result, "Driver target sizes and gaps").toEqual([]);
+}
+
+export interface MainLayout {
+  viewport: { w: number; h: number };
+  mainScroll: { scrollHeight: number; clientHeight: number };
+  summary: Rect | null;
+  strip: Rect | null;
+  grid: Rect | null;
+  /** Heights of the children of the summary: header, status block, indicator strip, ticket card. */
+  summaryParts: number[];
+  buttons: Rect[];
+  notices: { key: string; rect: Rect; clipped: boolean }[];
+  noticesBox: (Rect & { scrollHeight: number }) | null;
+}
+
+/** Geometry of the Main screen, read in the page. Used for the visibility check and the measurements. */
+export async function measureMain(page: Page): Promise<MainLayout> {
+  return page.evaluate(() => {
+    const rect = (el: Element | null): Rect | null => {
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { x: r.x, y: r.y, w: r.width, h: r.height };
+    };
+    const main = document.querySelector<HTMLElement>('[data-screen="Main"]');
+    const box = document.querySelector<HTMLElement>('[data-part="notices"]')?.parentElement ?? null;
+    return {
+      viewport: { w: window.innerWidth, h: window.innerHeight },
+      mainScroll: { scrollHeight: main?.scrollHeight ?? 0, clientHeight: main?.clientHeight ?? 0 },
+      summary: rect(document.querySelector('[data-part="summary"]')),
+      strip: rect(document.querySelector('[role="group"][aria-label="Link status"]')),
+      grid: rect(document.querySelector('[data-part="status-buttons"]')),
+      summaryParts: Array.from(document.querySelectorAll('[data-part="summary"] > *')).map((el) => Math.round(el.getBoundingClientRect().height * 10) / 10),
+      buttons: Array.from(document.querySelectorAll('[data-part="status-buttons"] button')).map((b) => rect(b) as Rect),
+      notices: Array.from(document.querySelectorAll<HTMLElement>('[data-part="notices"] > li')).map((li) => ({
+        key: li.dataset.key ?? "",
+        rect: rect(li) as Rect,
+        clipped: li.scrollHeight > li.clientHeight + 1,
+      })),
+      noticesBox: box ? { ...(rect(box) as Rect), scrollHeight: box.scrollHeight } : null,
+    };
+  });
+}
+
+/**
+ * Overlap checks that a viewport test cannot see (task 18.1 fix run):
+ * - no status button's box intersects the notice row, the indicator strip, the ticket card or the status block;
+ * - no status button extends outside its grid container;
+ * - the status label and the time in the status block do not intersect, and the label's content stays inside its box.
+ */
+export async function expectNoOverlaps(page: Page): Promise<void> {
+  const problems = await page.evaluate(() => {
+    const out: string[] = [];
+    const box = (el: Element) => el.getBoundingClientRect();
+    const hit = (a: DOMRect, b: DOMRect) =>
+      Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
+    const grid = document.querySelector('[data-part="status-buttons"]');
+    const buttons = grid ? Array.from(grid.querySelectorAll("button")) : [];
+    const noticeList = document.querySelector('[data-part="notices"]');
+    const named: [string, Element | null][] = [
+      ["notice row", noticeList?.parentElement ?? null],
+      ["indicator strip", document.querySelector('[role="group"][aria-label="Link status"]')],
+      ["status block", document.querySelector('[data-part="summary"] > [data-mode]')],
+    ];
+    // The ticket card is the summary child that is neither the header, the status block nor the strip.
+    const summary = document.querySelector('[data-part="summary"]');
+    const strip = named[1][1];
+    const ticket = summary
+      ? Array.from(summary.children).find(
+          (c) => c.tagName !== "HEADER" && !c.hasAttribute("data-mode") && c !== strip && !c.contains(strip) && !c.querySelector('[role="group"][aria-label="Link status"]'),
+        )
+      : null;
+    named.push(["ticket card", ticket ?? null]);
+    buttons.forEach((b, i) => {
+      const r = box(b);
+      for (const [name, el] of named) {
+        if (el && hit(r, box(el))) {
+          const e = box(el);
+          out.push(`status button ${i} (y ${r.top}-${r.bottom}) intersects ${name} (y ${e.top}-${e.bottom})`);
+        }
+      }
+      if (grid) {
+        const g = box(grid);
+        if (r.left < g.left - 0.5 || r.right > g.right + 0.5 || r.top < g.top - 0.5 || r.bottom > g.bottom + 0.5) {
+          out.push(`status button ${i} [${r.left},${r.top},${r.right},${r.bottom}] is outside its grid [${g.left},${g.top},${g.right},${g.bottom}]`);
+        }
+      }
+    });
+    const first = document.querySelector('[data-part="summary"] > [data-mode] [class*="first"]');
+    if (first && first.children.length >= 2) {
+      const time = first.children[first.children.length - 1];
+      const labels = Array.from(first.children).slice(0, -1);
+      for (const l of labels) {
+        const lr = box(l);
+        if (hit(lr, box(time))) out.push(`status label box intersects time box`);
+        // Content must stay inside the label box: no glyph may run into the time.
+        for (const d of Array.from(l.querySelectorAll("*"))) {
+          if (box(d).right > lr.right + 0.5) out.push(`status label content ends at ${box(d).right} past its box ${lr.right}`);
+        }
+        const text = Array.from(l.querySelectorAll("span")).pop() as HTMLElement | undefined;
+        if (text && text.scrollWidth > text.clientWidth + 1 && getComputedStyle(text).textOverflow !== "ellipsis") {
+          out.push("status label overflows without ellipsis");
+        }
+      }
+    }
+    return out;
+  });
+  expect(problems, "Main layout overlaps").toEqual([]);
+}
+
+/**
+ * Every status button, the one-touch summary and every notice are fully inside the viewport, and neither the page
+ * nor `<main>` scrolls (Req 45.1, 45.2, 45.8).
+ */
+export async function expectMainFullyVisible(page: Page, minNoticeHeightPx = 0): Promise<MainLayout> {
+  const m = await measureMain(page);
+  const inside = (r: Rect) => r.y >= -0.5 && r.y + r.h <= m.viewport.h + 0.5 && r.x >= -0.5 && r.x + r.w <= m.viewport.w + 0.5;
+  expect(m.mainScroll.scrollHeight, "<main> vertical overflow").toBeLessThanOrEqual(m.mainScroll.clientHeight);
+  expect(m.summary && inside(m.summary), `summary ${JSON.stringify(m.summary)} inside viewport`).toBe(true);
+  expect(m.buttons.length, "status buttons").toBeGreaterThan(0);
+  m.buttons.forEach((b, i) => expect(inside(b), `status button ${i} ${JSON.stringify(b)} inside viewport`).toBe(true));
+  for (const n of m.notices) {
+    expect(inside(n.rect), `notice ${n.key} ${JSON.stringify(n.rect)} inside viewport`).toBe(true);
+    expect(n.clipped, `notice ${n.key} is clipped`).toBe(false);
+    expect(n.rect.h, `notice ${n.key} height`).toBeGreaterThanOrEqual(minNoticeHeightPx);
+  }
+  if (m.noticesBox) expect(m.noticesBox.scrollHeight, "notice list is clipped").toBeLessThanOrEqual(Math.ceil(m.noticesBox.h) + 1);
+  await expectNoOverlaps(page);
+  return m;
+}

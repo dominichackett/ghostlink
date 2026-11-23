@@ -72,3 +72,96 @@ export function callSignRequired(): string {
 export function tonnageOutOfRange(callSign: string, minText: string, maxText: string): string {
   return `Net tonnage for ${formatCode(callSign)} is outside ${minText} to ${maxText}. Check the scale ticket and enter the weight again.`;
 }
+
+// Driver App messages (Req 5.4, 24.6, 24.7, 33.3, 1.6).
+export function audioFaultMessage(): string {
+  return "Audio subsystem failed to start. Transmission is disabled. Reload the app and allow audio.";
+}
+
+export function vhfReceiptOffMessage(): string {
+  return "VHF ticket receipt is off because the microphone is blocked. Tap Enable to receive tickets by radio.";
+}
+
+/** Short form for the one-row notice on the Main screen. The full text is in `vhfReceiptOffMessage` (menu sheet). */
+export function vhfReceiptOffShortMessage(): string {
+  return "VHF ticket receipt is off. Tap Enable to allow the microphone.";
+}
+
+export function wakeLockWarningMessage(): string {
+  return "Screen lock cannot be held. The screen may lock and stop beaconing. Keep the screen on while driving.";
+}
+
+export function backgroundNoticeMessage(): string {
+  return "Beaconing pauses while the app is in the background or the screen is locked. Keep the app open.";
+}
+
+export function configUnavailableMessage(): string {
+  return "Configuration is unavailable. The server was not reached and nothing is cached. Connect to the GhostLink network and retry.";
+}
+
+export function statusNotSentMessage(statusLabel: string): string {
+  return `Status ${formatCode(statusLabel)} was not sent. The frame could not be prepared. Tap the status again.`;
+}
+
+// Driver App screens (task 18.1). Button labels are upper case; messages follow object, condition, action.
+export const driverLabels = {
+  /** Compact strip cell labels (Req 5.4, 24.6). Must fit a 336 px strip without wrapping. */
+  stripNoFix: "NO FIX",
+  stripMayLock: "MAY LOCK",
+  callSignSelectTitle: "SELECT CALL SIGN",
+  menu: "Menu",
+  menuTitle: "Menu",
+  menuClose: "Close menu",
+  noticesTitle: "Notices",
+  directions: "DIRECTIONS",
+  theme: "Theme",
+  themeAuto: "AUTO",
+  themeDay: "DAY",
+  themeNight: "NIGHT",
+  vibration: "Vibration",
+  changeDriver: "CHANGE DRIVER",
+  pause: "PAUSE",
+  resume: "RESUME",
+  enable: "ENABLE",
+  retry: "RETRY",
+  reload: "RELOAD",
+  routeTitle: "Route",
+  routeFrom: "From",
+  routeTo: "To",
+  routeDone: "DONE",
+  routeUnset: "ROUTE NOT SET",
+  routeChange: "Change route",
+  statusNone: "NO STATUS SENT",
+  lastSent: "LAST SENT",
+  audioFaultTitle: "AUDIO FAULT",
+  configErrorTitle: "CONFIGURATION UNAVAILABLE",
+  loadingTitle: "STARTING",
+  dismiss: "DISMISS",
+} as const;
+export function driverLoadingMessage(): string {
+  return "Driver App is loading the configuration. Wait a moment.";
+}
+export function callSignSelectHint(): string {
+  return "Tap your vehicle call sign. The app keeps it until you tap Change Driver.";
+}
+export function noCallSignsMessage(): string {
+  return "No call signs are configured. Ask the dispatcher to add your vehicle, then retry.";
+}
+export function callSignNotProvisionedMessage(callSign: string): string {
+  return `Call sign ${formatCode(callSign)} has no vehicle class in the configuration. Tap Change Driver and select another call sign.`;
+}
+export function sendingMessage(transport: "INTERNET" | "VHF"): string {
+  return `SENDING OVER ${transport}`;
+}
+export function entryUnavailableMessage(statusLabel: string): string {
+  return `Status ${formatCode(statusLabel)} needs an entry screen that this app version does not include. Update the app, then tap the status again.`;
+}
+export function directionsUnavailableMessage(): string {
+  return "Directions is not available in this app version. Use the route shown on the main screen.";
+}
+export function routeSummary(sourceName: string, destinationName: string): string {
+  return `${formatCode(sourceName)} > ${formatCode(destinationName)}`;
+}
+export function vibrationOnOffText(): { on: string; off: string } {
+  return { on: "ON", off: "OFF" };
+}

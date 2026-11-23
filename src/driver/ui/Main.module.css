@@ -1,0 +1,111 @@
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  height: 100dvh;
+  padding: var(--space-4);
+  overflow-y: auto;
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+.summary {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: var(--size-target);
+}
+
+.call-sign {
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  line-height: var(--text-2xl-lh);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-4);
+}
+
+.grid {
+  display: grid;
+  flex: 1 0 auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(var(--size-status-button), 1fr);
+  gap: var(--space-4);
+}
+
+.cell {
+  display: flex;
+  min-width: 0;
+}
+
+/* 162 px columns: border 2 + icon 32 leave 126 px, so the widest word (RETURNING, 117 px at 20 px bold) fits whole. */
+.cell .status {
+  gap: var(--space-2);
+  padding-inline: var(--space-1);
+}
+
+.cell[data-wide="true"] {
+  grid-column: 1 / -1;
+}
+
+.unprovisioned {
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-lg);
+  line-height: var(--text-lg-lh);
+  border-left: var(--border-3) solid var(--color-severity-critical);
+}
+
+/* The notice row sits 4 px under the grid (the 12 px row gap minus 8 px): with 7 buttons and an Active Ticket only 52 px
+   remain at 360x640 (design.md, Main screen), enough for one 48 px row. */
+.notices {
+  flex: none;
+  margin-top: calc(var(--space-2) - var(--space-4));
+}
+
+/* The summary rows are 64 / 48 / 64 px in the wireframe. The shared card is 70 px with its default padding. */
+.summary .ticket {
+  padding-block: var(--space-2);
+}
+
+@media (orientation: landscape) {
+  .main {
+    display: grid;
+
+    /* The summary needs the full height of the left column. The grid and the one notice row share the right column:
+       4 x 64 + 3 x 12 = 292 px for 7 buttons, then the notice row in the remaining 44 px. */
+    grid-template:
+      "summary grid" minmax(0, 1fr)
+      "summary notices" auto / minmax(0, 5fr) minmax(0, 7fr);
+    row-gap: var(--space-2);
+
+    /* 360 px high: 8 + 4 x 64 + 3 x 12 + 4 + 48 + 8 = 360. The 12 px page padding would leave 336 px, 8 px short. */
+    padding-block: var(--space-3);
+  }
+
+  .summary {
+    grid-area: summary;
+    gap: var(--space-4);
+  }
+
+  .grid,
+  .unprovisioned {
+    grid-area: grid;
+  }
+
+  .notices {
+    grid-area: notices;
+    margin-top: 0;
+  }
+}

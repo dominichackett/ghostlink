@@ -58,6 +58,10 @@
   --size-row-max: 32px;
   --size-focus-width: 3px;
   --size-focus-offset: 2px;
+  --size-dialog-width: 512px;
+  --size-menu-min: 160px;
+  --size-select-min: 128px;
+  --size-tooltip-max: 320px;
   --icon-sm: 16px;
   --icon-md: 20px;
   --icon-lg: 24px;

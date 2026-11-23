@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import styles from "./Icon.module.css";
 import {
   CUSTOM_ICONS, ICON_GRID, ICON_LINECAP, ICON_LINEJOIN, ICON_STROKE_WIDTH, LUCIDE_ICONS,
   type CustomIconId, type IconId, type LucideIconId,
@@ -15,10 +15,9 @@ export interface IconProps {
 
 /** Decorative icon. Pair it with visible text or wrap it in `IconButton`, which supplies the label. */
 export function Icon({ id, size = "md", className }: IconProps) {
-  const style: CSSProperties = { width: `var(--icon-${size})`, height: `var(--icon-${size})` };
+  const cls = [styles[size], className].filter(Boolean).join(" ");
   const common = {
-    className,
-    style,
+    className: cls,
     "aria-hidden": true as const,
     focusable: false as const,
     stroke: "currentColor",
@@ -30,8 +29,7 @@ export function Icon({ id, size = "md", className }: IconProps) {
     const Lucide = LUCIDE_ICONS[id as LucideIconId];
     return (
       <Lucide
-        className={className}
-        style={style}
+        className={cls}
         aria-hidden
         strokeWidth={ICON_STROKE_WIDTH}
         strokeLinecap={ICON_LINECAP}

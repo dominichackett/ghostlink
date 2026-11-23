@@ -28,7 +28,7 @@ export function SiteMarker({ view }: SiteMarkerProps) {
       >
         {SITE_OUTLINE[view.shape]}
         <g
-          className={styles.siteGlyph}
+          className={styles["site-glyph"]}
           transform={`translate(${GLYPH_OFFSET} ${GLYPH_OFFSET - (view.shape === "pin" ? 2 : 0)}) scale(${GLYPH_SCALE})`}
           strokeWidth={ICON_STROKE_WIDTH}
           strokeLinecap={ICON_LINECAP}

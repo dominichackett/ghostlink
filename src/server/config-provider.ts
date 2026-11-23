@@ -22,7 +22,7 @@ export interface ConfigProviderOptions {
 
 async function defaultLoader(filePath: string): Promise<SystemConfig> {
   const url = `${pathToFileURL(filePath).href}?t=${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  const mod = await import(/* @vite-ignore */ url);
+  const mod = await import(/* @vite-ignore */ /* webpackIgnore: true */ /* turbopackIgnore: true */ url);
   return (mod.systemConfig ?? mod.default) as SystemConfig;
 }
 

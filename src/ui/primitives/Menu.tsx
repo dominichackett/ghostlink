@@ -1,6 +1,6 @@
-﻿import type { ReactNode } from "react";
+import type { ReactNode } from "react";
 import * as DropdownMenu from "@radix-ui/react-dropdown-menu";
-import overlay from "./overlay.module.css";
+import overlay from "./OverlaySurface.module.css";
 import styles from "./Menu.module.css";
 
 export interface MenuItemSpec {

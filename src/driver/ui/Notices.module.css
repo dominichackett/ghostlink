@@ -1,0 +1,60 @@
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.item {
+  list-style: none;
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-text);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs-lh);
+}
+
+.notice[data-tone="bad"],
+.notice[data-tone="warn"] {
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  border-left: var(--border-3) solid var(--color-severity-warning);
+}
+
+.notice[data-tone="bad"] {
+  border-left-color: var(--color-severity-critical);
+}
+
+.notice[data-tone="info"] {
+  color: var(--color-text-muted);
+}
+
+.icon {
+  flex: none;
+}
+
+.notice[data-tone="bad"] .icon {
+  color: var(--color-severity-critical);
+}
+
+.notice[data-tone="warn"] .icon {
+  color: var(--color-severity-warning);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}
+
+.action {
+  flex: none;
+}
+
+/* Main screen: one row of at most 48 px (the Enable button), so padding is left to the row itself. */
+.list[data-mode="primary"] .notice {
+  padding-block: 0;
+  min-height: var(--size-row-max);
+}

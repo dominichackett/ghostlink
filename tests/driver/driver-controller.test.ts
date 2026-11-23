@@ -1,0 +1,601 @@
+import { describe, expect, it, vi } from "vitest";
+import systemConfig from "../../config/system-config";
+import { parseFrame } from "../../src/protocol/frame";
+import { StatusCode } from "../../src/protocol/types";
+import { MemoryStorage, STORE } from "../../src/driver/outbox";
+import { CALL_SIGN_KEY, ROUTE_KEY } from "../../src/driver/session-store";
+import { CONFIRMATION_MS } from "../../src/driver/feedback-service";
+import type { GeoPositionLike, GeolocationLike } from "../../src/driver/geo-service";
+import type { EventSourceLike } from "../../src/driver/ticket-receiver";
+import {
+  DriverController,
+  type DriverControllerDeps,
+  type DriverFetch,
+  type DriverModem,
+} from "../../src/driver/ui/driver-controller";
+import { PUBLIC_CONFIG_CACHE_KEY, type PublicConfig } from "../../src/driver/ui/public-config";
+import type { ModemHostListeners, ModemResult } from "../../src/modem/modem-host";
+import { memoryStorage } from "./memory-storage";
+
+const T0 = 1_760_000_000_000;
+
+function publicConfig(autoResend = false): PublicConfig {
+  const callSigns = Object.fromEntries(
+    Object.entries(systemConfig.callSigns).map(([cs, c]) => {
+      const cls = (systemConfig.vehicleClasses as Record<string, Record<string, unknown>>)[c.vehicleClass];
+      return [
+        cs,
+        {
+          vehicleClass: c.vehicleClass,
+          kind: cls.kind,
+          nominalTons: cls.nominalTons,
+          minTons: cls.minTons ?? null,
+          maxTons: cls.maxTons ?? null,
+        },
+      ];
+    }),
+  );
+  const { vehicleClasses, sites, transport, beacon, tickets, pour, ui } = systemConfig;
+  return structuredClone({
+    callSigns,
+    vehicleClasses,
+    sites,
+    transport: { ...transport, autoResendOutbox: autoResend },
+    beacon,
+    tickets,
+    pour,
+    ui,
+  }) as unknown as PublicConfig;
+}
+
+const flush = async () => {
+  for (let i = 0; i < 12; i++) await new Promise<void>((r) => setImmediate(r));
+};
+
+interface Posted {
+  url: string;
+  method: string;
+  body?: Uint8Array;
+}
+
+function setup(opts: { callSign?: string; online?: boolean; modemTx?: ModemResult; rx?: ModemResult; cached?: boolean; autoResend?: boolean } = {}) {
+  const clock = { t: T0 };
+  const storage = memoryStorage();
+  if (opts.callSign) storage.setItem(CALL_SIGN_KEY, opts.callSign);
+  if (opts.cached) storage.setItem(PUBLIC_CONFIG_CACHE_KEY, JSON.stringify(publicConfig()));
+  const outboxStore = new MemoryStorage();
+  const log: string[] = [];
+
+  // Timers
+  let timerId = 0;
+  const queue = new Map<number, { at: number; fn: () => void }>();
+  const timers = {
+    setTimeout: (fn: () => void, ms: number) => {
+      queue.set(++timerId, { at: clock.t + ms, fn });
+      return timerId;
+    },
+    clearTimeout: (h: unknown) => void queue.delete(h as number),
+  };
+  const advance = async (ms: number) => {
+    const end = clock.t + ms;
+    for (;;) {
+      let next: [number, { at: number; fn: () => void }] | undefined;
+      for (const e of queue) if (e[1].at <= end && (!next || e[1].at < next[1].at)) next = e;
+      if (!next) break;
+      queue.delete(next[0]);
+      clock.t = Math.max(clock.t, next[1].at);
+      next[1].fn();
+      await flush();
+    }
+    clock.t = end;
+    await flush();
+  };
+
+  // Modem
+  let listeners: ModemHostListeners = {};
+  const txBytes: Uint8Array[] = [];
+  const modem: DriverModem = {
+    initTx: vi.fn(async (): Promise<ModemResult> => opts.modemTx ?? { ok: true }),
+    startRx: vi.fn(async (): Promise<ModemResult> => opts.rx ?? { ok: true }),
+    stopRx: vi.fn(() => void log.push("stopRx")),
+    setListeners: (l) => (listeners = l),
+    tx: vi.fn(async (b: Uint8Array) => {
+      txBytes.push(b);
+      return "done" as const;
+    }),
+    abort: vi.fn(),
+  };
+
+  // Geolocation
+  const geo = { watching: false, fail: false, onFix: null as ((p: GeoPositionLike) => void) | null };
+  const position = (): GeoPositionLike => ({
+    coords: { latitude: 10.6, longitude: -61.4, speed: null, heading: null },
+    timestamp: clock.t,
+  });
+  const geolocation: GeolocationLike = {
+    watchPosition: (ok) => {
+      geo.watching = true;
+      geo.onFix = ok;
+      return 7;
+    },
+    clearWatch: () => {
+      geo.watching = false;
+      log.push("clearWatch");
+    },
+    getCurrentPosition: (ok, err) => (geo.fail ? err(new Error("no fix")) : ok(position())),
+  };
+  const sentinel = { released: false, release: vi.fn(async () => undefined) };
+  const wakeLock = { request: vi.fn(async () => sentinel) };
+
+  // Network
+  const net = { internet: true, frameGate: null as Promise<void> | null };
+  const posts: Posted[] = [];
+  const urls: string[] = [];
+  const json = (body: unknown) => ({ ok: true, status: 200, json: async () => body });
+  const fetchFake: DriverFetch = async (url, init) => {
+    urls.push(url);
+    if (!net.internet) throw new Error("offline");
+    if (url === "/api/config") return json(publicConfig(opts.autoResend));
+    if (url === "/api/health") return json({});
+    if (url === "/api/frames") {
+      posts.push({ url, method: init?.method ?? "GET", body: init?.body });
+      if (net.frameGate) await net.frameGate;
+      return json({});
+    }
+    if (url.startsWith("/api/tickets/pending")) return json({ tickets: [] });
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+  const sources: Array<EventSourceLike & { url: string; closed: boolean }> = [];
+  const createEventSource = (url: string) => {
+    const es = {
+      url,
+      closed: false,
+      readyState: 1,
+      onopen: null,
+      onmessage: null,
+      onerror: null,
+      close() {
+        es.closed = true;
+        log.push("esClose");
+      },
+    } as EventSourceLike & { url: string; closed: boolean };
+    sources.push(es);
+    return es;
+  };
+
+  // Environment
+  const env = { online: opts.online ?? true, visible: true };
+  const onlineL = new Set<(o: boolean) => void>();
+  const visibleL = new Set<(v: boolean) => void>();
+
+  const deps: DriverControllerDeps = {
+    storage,
+    openOutboxStorage: async () => outboxStore,
+    modem,
+    geolocation,
+    wakeLock,
+    fetch: fetchFake,
+    createEventSource,
+    online: {
+      isOnline: () => env.online,
+      subscribe: (l) => {
+        onlineL.add(l);
+        return () => onlineL.delete(l);
+      },
+    },
+    visibility: {
+      isVisible: () => env.visible,
+      subscribe: (l) => {
+        visibleL.add(l);
+        return () => visibleL.delete(l);
+      },
+    },
+    timers,
+    now: () => clock.t,
+    random: () => 0.5,
+    theme: { root: null, meta: null, createSensor: null, onVisible: null, setInterval: () => 0, clearInterval: () => undefined },
+    feedback: { vibrate: null },
+  };
+  const c = new DriverController(deps);
+  return {
+    c,
+    clock,
+    storage,
+    outboxStore,
+    modem,
+    txBytes,
+    geo,
+    sentinel,
+    wakeLock,
+    net,
+    posts,
+    urls,
+    sources,
+    log,
+    advance,
+    hearRadio: (b: Uint8Array) => listeners.onFrame?.(b),
+    setOnline: async (o: boolean) => {
+      env.online = o;
+      for (const l of onlineL) l(o);
+      await flush();
+    },
+    setVisible: async (v: boolean) => {
+      env.visible = v;
+      for (const l of visibleL) l(v);
+      await flush();
+    },
+    emitFix: () => geo.onFix?.(position()),
+    start: async () => {
+      await c.init();
+      await flush();
+    },
+  };
+}
+
+type Harness = ReturnType<typeof setup>;
+const view = (h: Harness) => h.c.getSnapshot();
+const codes = (h: Harness) => view(h).buttons.map((b) => b.code);
+const statusOf = (p: Posted) => {
+  const r = parseFrame(p.body as Uint8Array, { mode: "decode" });
+  if (!r.ok) throw new Error("posted frame does not parse");
+  return r;
+};
+
+const ticket = (over: Record<string, unknown> = {}) => ({
+  ticketId: 10482,
+  revision: 1,
+  action: "ISSUE",
+  callSign: "MIX-01",
+  customer: "Acme Builders",
+  jobSite: "Arima Site A",
+  siteLat: 10.63,
+  siteLon: -61.28,
+  mixDesign: "C25",
+  volumeTenths: 60,
+  batchTime: "2025-10-09T14:00:00Z",
+  notes: "",
+  ...over,
+});
+const deliver = async (h: Harness, t: Record<string, unknown> = ticket()) => {
+  h.sources.at(-1)?.onmessage?.({ data: JSON.stringify(t) });
+  await flush();
+};
+
+describe("DriverController launch (Req 4.1-4.3)", () => {
+  it("shows call sign selection on first launch and starts everything once a call sign is selected", async () => {
+    const h = setup();
+    await h.start();
+    expect(view(h).phase).toBe("SELECT_CALL_SIGN");
+    expect(view(h).callSignChoices.map((x) => x.callSign)).toContain("DUMP-01");
+    expect(h.modem.startRx).not.toHaveBeenCalled();
+    expect(h.geo.watching).toBe(false);
+    expect(h.sources).toHaveLength(0);
+    expect(view(h).beaconing).toBe("STOPPED");
+
+    expect(h.c.selectCallSign("NOPE-99")).toBe(false);
+    expect(h.c.selectCallSign("DUMP-01")).toBe(true);
+    await flush();
+
+    expect(h.storage.getItem(CALL_SIGN_KEY)).toBe("DUMP-01");
+    expect(view(h).phase).toBe("READY");
+    expect(view(h).callSign).toBe("DUMP-01");
+    expect(h.modem.startRx).toHaveBeenCalledTimes(1);
+    expect(h.geo.watching).toBe(true);
+    expect(h.wakeLock.request).toHaveBeenCalledTimes(1);
+    expect(view(h).beaconing).toBe("ACTIVE");
+    expect(h.sources.map((s) => s.url)).toEqual(["/api/tickets/stream?callSign=DUMP-01"]);
+  });
+
+  it("skips selection when a call sign is stored and starts in the persisted beaconing state (Req 25.7)", async () => {
+    const h = setup({ callSign: "MIX-01" });
+    h.storage.setItem("ghostlink_beacon_paused", "true");
+    await h.start();
+    expect(view(h).phase).toBe("READY");
+    expect(view(h).callSign).toBe("MIX-01");
+    expect(view(h).beaconing).toBe("PAUSED");
+    expect(h.modem.startRx).toHaveBeenCalledTimes(1);
+    expect(h.geo.watching).toBe(true);
+  });
+
+  it("contacts only relative URLs and falls back to the cached config offline", async () => {
+    const h = setup({ callSign: "DUMP-01" });
+    await h.start();
+    expect(h.urls.length).toBeGreaterThan(0);
+    expect(h.urls.every((u) => u.startsWith("/"))).toBe(true);
+
+    const offline = setup({ callSign: "DUMP-01", cached: true });
+    offline.net.internet = false;
+    await offline.start();
+    expect(view(offline).phase).toBe("READY");
+
+    const none = setup();
+    none.net.internet = false;
+    await none.start();
+    expect(view(none).phase).toBe("CONFIG_ERROR");
+    expect(view(none).configError).toMatch(/Configuration is unavailable/);
+  });
+});
+
+describe("button sets and tap routing (Req 5.1, 5.2, 5.10-5.13)", () => {
+  it("dump truck: four buttons. ready-mix: seven, without DUMPED_AT_HOPPER", async () => {
+    const dump = setup({ callSign: "DUMP-01" });
+    await dump.start();
+    expect(codes(dump)).toEqual([0xa0, 0xa1, 0xa2, 0xa3]);
+    expect(view(dump).vehicle?.kind).toBe("DUMP");
+
+    const mix = setup({ callSign: "MIX-01" });
+    await mix.start();
+    expect(codes(mix)).toEqual([0xa0, 0xa1, 0xd0, 0xd1, 0xd2, 0xa3, 0xd3]);
+    expect(codes(mix)).not.toContain(StatusCode.DUMPED_AT_HOPPER);
+  });
+
+  it("dump truck: LOADED opens Haul Entry and sends nothing, other statuses send at once", async () => {
+    const h = setup({ callSign: "DUMP-01" });
+    await h.start();
+    expect(await h.c.tapStatus(StatusCode.LOADED)).toEqual({ kind: "open", screen: "haulEntry" });
+    expect(h.posts).toHaveLength(0);
+    for (const code of [StatusCode.EN_ROUTE, StatusCode.DUMPED_AT_HOPPER, StatusCode.RETURNING]) {
+      const r = await h.c.tapStatus(code);
+      expect(r.kind).toBe("sent");
+    }
+    expect(h.posts.map((p) => statusOf(p).body.status)).toEqual([0xa1, 0xa2, 0xa3]);
+    expect(await h.c.tapStatus(StatusCode.ARRIVED_ON_SITE)).toEqual({ kind: "ignored", reason: "NOT_AVAILABLE" });
+  });
+
+  it("ready-mix: LOADED sends an empty payload, POUR_COMPLETE opens Pour Entry, ticket-ref statuses carry the reference", async () => {
+    const h = setup({ callSign: "MIX-01" });
+    await h.start();
+    await h.c.tapStatus(StatusCode.LOADED);
+    const loaded = statusOf(h.posts[0]).body;
+    expect(loaded.status).toBe(StatusCode.LOADED);
+    expect(loaded.payload).toBeNull();
+
+    expect(await h.c.tapStatus(StatusCode.POUR_COMPLETE)).toEqual({ kind: "open", screen: "pourEntry" });
+    expect(await h.c.tapStatus(StatusCode.DUMPED_AT_HOPPER)).toEqual({ kind: "ignored", reason: "NOT_AVAILABLE" });
+
+    // No ticket yet: 0/0.
+    await h.c.tapStatus(StatusCode.ARRIVED_ON_SITE);
+    expect(statusOf(h.posts.at(-1)!).body.payload).toEqual({ ticketId: 0, revision: 0 });
+
+    // Active Ticket: ARRIVED_ON_SITE and POUR_STARTED carry it.
+    await deliver(h);
+    expect(view(h).activeTicket?.ticketId).toBe(10482);
+    await h.c.tapStatus(StatusCode.ARRIVED_ON_SITE);
+    expect(statusOf(h.posts.at(-1)!).body.payload).toEqual({ ticketId: 10482, revision: 1 });
+    await h.c.tapStatus(StatusCode.POUR_STARTED);
+    expect(statusOf(h.posts.at(-1)!).body.payload).toEqual({ ticketId: 10482, revision: 1 });
+
+    // Pour confirmed: the ticket becomes the Last Poured Ticket, RETURNED_TO_PLANT carries it once.
+    await h.c.sendPourComplete({ ticketId: 10482, revision: 1, pouredTenths: 60, returnedTenths: 0, reasonCode: 0, signee: "" });
+    expect(view(h).activeTicket).toBeNull();
+    await h.c.tapStatus(StatusCode.RETURNED_TO_PLANT);
+    expect(statusOf(h.posts.at(-1)!).body.payload).toEqual({ ticketId: 10482, revision: 1 });
+    await h.c.tapStatus(StatusCode.RETURNED_TO_PLANT);
+    expect(statusOf(h.posts.at(-1)!).body.payload).toEqual({ ticketId: 0, revision: 0 });
+  });
+
+  it("persists the route (Req 5.8)", async () => {
+    const h = setup({ callSign: "DUMP-01" });
+    await h.start();
+    h.c.setRoute({ source: 1, destination: 2 });
+    expect(view(h).route).toEqual({ source: 1, destination: 2 });
+    expect(JSON.parse(h.storage.getItem(ROUTE_KEY) as string)).toEqual({ source: 1, destination: 2 });
+  });
+});
+
+describe("Status Transmission and confirmation (Req 5.6, 5.7, 17.3, 25.4, 45.11)", () => {
+  it("disables the buttons only while a Status Transmission is in progress", async () => {
+    const h = setup({ callSign: "DUMP-01" });
+    await h.start();
+    expect(view(h).buttonsDisabled).toBe(false);
+    h.c.pauseBeacon();
+    expect(view(h).beaconing).toBe("PAUSED");
+    expect(view(h).buttonsDisabled).toBe(false); // PAUSED keeps the buttons available (Req 25.4)
+
+    let release!: () => void;
+    h.net.frameGate = new Promise<void>((r) => (release = r));
+    const pending = h.c.tapStatus(StatusCode.EN_ROUTE);
+    await flush();
+    expect(view(h).statusTransmissionInProgress).toBe(true);
+    expect(view(h).buttonsDisabled).toBe(true);
+    expect(await h.c.tapStatus(StatusCode.RETURNING)).toEqual({ kind: "ignored", reason: "BUSY" });
+
+    release();
+    expect((await pending).kind).toBe("sent");
+    expect(view(h).buttonsDisabled).toBe(false);
+    expect(h.posts).toHaveLength(1);
+  });
+
+  it("shows the confirmation for 5 s with the transport, then the time of the last send", async () => {
+    const h = setup({ callSign: "DUMP-01" });
+    await h.start();
+    await h.c.tapStatus(StatusCode.EN_ROUTE);
+    const conf = view(h).confirmation;
+    expect(conf?.transport).toBe("INTERNET");
+    expect(conf?.text).toMatch(/^SENT: .+ \/ INTERNET$/);
+    expect(view(h).transport).toEqual({ transport: "INTERNET", inProgress: false });
+
+    await h.advance(CONFIRMATION_MS - 1);
+    expect(view(h).confirmation).not.toBeNull();
+    await h.advance(1);
+    expect(view(h).confirmation).toBeNull();
+    expect(view(h).lastSentAtLocal).toMatch(/^\d\d:\d\d:\d\d$/);
+  });
+
+  it("sends over VHF when the browser is offline and names VHF in the confirmation", async () => {
+    const h = setup({ callSign: "DUMP-01" });
+    await h.start();
+    await h.setOnline(false);
+    await h.c.tapStatus(StatusCode.EN_ROUTE);
+    expect(h.posts).toHaveLength(0);
+    expect(h.txBytes).toHaveLength(1);
+    expect(view(h).confirmation?.text).toMatch(/\/ VHF$/);
+  });
+
+  it("shows no confirmation for a beacon or a Ticket ACK", async () => {
+    const h = setup({ callSign: "MIX-01" });
+    await h.start();
+    await h.advance(50_000);
+    h.emitFix();
+    await h.advance(10_000); // the Moving Beacon Interval is 60 s
+    const beacons = h.posts.filter((p) => statusOf(p).body.status === StatusCode.POSITION_BEACON);
+    expect(beacons.length).toBeGreaterThan(0);
+    expect(view(h).confirmation).toBeNull();
+
+    await deliver(h);
+    expect(h.posts.some((p) => statusOf(p).body.status === StatusCode.TICKET_ACK)).toBe(true);
+    expect(view(h).confirmation).toBeNull();
+    expect(view(h).lastSentAtLocal).toBeNull();
+  });
+
+  it("flags a status frame sent without a GPS fix (Req 5.4)", async () => {
+    const h = setup({ callSign: "DUMP-01" });
+    await h.start();
+    h.geo.fail = true;
+    await h.c.tapStatus(StatusCode.EN_ROUTE);
+    expect(view(h).noGpsFixIndicator).toMatch(/GPS has no fix/);
+    expect(view(h).gps.status).toBe("NO FIX");
+  });
+
+  it("reports GPS status and the age of the fix (Req 24.3)", async () => {
+    const h = setup({ callSign: "DUMP-01" });
+    await h.start();
+    expect(view(h).gps).toEqual({ status: "ACQUIRING", fixAgeSec: null });
+    h.emitFix();
+    await h.advance(3000);
+    expect(view(h).gps).toEqual({ status: "FIX", fixAgeSec: 3 });
+  });
+});
+
+describe("AUDIO_FAULT (Req 1.6)", () => {
+  it("shows the error, disables the buttons and sends nothing", async () => {
+    const h = setup({ callSign: "DUMP-01", modemTx: { ok: false, reason: "AUDIO_FAULT", detail: "no worklet" } });
+    await h.start();
+    expect(view(h).phase).toBe("AUDIO_FAULT");
+    expect(view(h).audioFault).toMatch(/Transmission is disabled/);
+    expect(view(h).buttonsDisabled).toBe(true);
+    expect(await h.c.tapStatus(StatusCode.EN_ROUTE)).toEqual({ kind: "ignored", reason: "AUDIO_FAULT" });
+    expect(h.posts).toHaveLength(0);
+    expect(view(h).beaconing).toBe("STOPPED");
+  });
+
+  it("does not accept a call sign selection", async () => {
+    const h = setup({ modemTx: { ok: false, reason: "AUDIO_FAULT", detail: "no worklet" } });
+    await h.start();
+    expect(h.c.selectCallSign("DUMP-01")).toBe(false);
+  });
+});
+
+describe("microphone denial (Req 33.3)", () => {
+  it("shows the banner, keeps Internet tickets working, and enableRx clears it", async () => {
+    const h = setup({ callSign: "MIX-01", rx: { ok: false, reason: "PERMISSION_DENIED", detail: "denied" } });
+    await h.start();
+    expect(view(h).rxOffBanner).toMatch(/^VHF ticket receipt is off/);
+    expect(h.sources).toHaveLength(1);
+
+    vi.mocked(h.modem.startRx).mockResolvedValueOnce({ ok: true });
+    await h.c.enableRx();
+    expect(view(h).rxOffBanner).toBeNull();
+    expect(h.modem.startRx).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("connectivity and page visibility (Req 18.4, 24.5, 24.8, 24.9, 33.4)", () => {
+  it("going online re-sends the Outbox and starts the ticket stream", async () => {
+    const h = setup({ callSign: "MIX-01", online: false, autoResend: true });
+    await h.start();
+    expect(h.sources).toHaveLength(0);
+    await h.c.tapStatus(StatusCode.EN_ROUTE);
+    expect(h.txBytes).toHaveLength(1);
+    expect(await h.outboxStore.getAll(STORE.outbox)).toHaveLength(1);
+
+    await h.setOnline(true);
+    await h.advance(10);
+    expect(h.posts.some((p) => statusOf(p).body.status === StatusCode.EN_ROUTE)).toBe(true);
+    expect(await h.outboxStore.getAll(STORE.outbox)).toHaveLength(0);
+    expect(h.sources.map((s) => s.url)).toEqual(["/api/tickets/stream?callSign=MIX-01"]);
+  });
+
+  it("suspends beaconing when the page is hidden and resumes it when visible", async () => {
+    const h = setup({ callSign: "DUMP-01" });
+    await h.start();
+    expect(view(h).beaconing).toBe("ACTIVE");
+    await h.setVisible(false);
+    expect(view(h).beaconing).toBe("SUSPENDED");
+    expect(view(h).pageVisible).toBe(false);
+
+    h.sentinel.released = true; // the browser released the Wake Lock while hidden
+    await h.setVisible(true);
+    expect(view(h).beaconing).toBe("ACTIVE");
+    expect(h.wakeLock.request).toHaveBeenCalledTimes(2);
+  });
+
+  it("shows the Wake Lock warning and always shows the background notice (Req 24.6, 24.7)", async () => {
+    const h = setup({ callSign: "DUMP-01" });
+    h.wakeLock.request.mockRejectedValue(new Error("rejected"));
+    await h.start();
+    expect(view(h).wakeLockWarning).toMatch(/may lock/);
+    expect(view(h).backgroundNotice).toMatch(/background/);
+  });
+});
+
+describe("Change Driver (Req 4.4, 25.8, 33.23)", () => {
+  it("stops everything and clears the driver data in order", async () => {
+    const h = setup({ callSign: "MIX-01" });
+    await h.start();
+    await deliver(h);
+    await h.c.sendPourComplete({ ticketId: 10482, revision: 1, pouredTenths: 60, returnedTenths: 0, reasonCode: 0, signee: "" });
+    await deliver(h, ticket({ ticketId: 10483 }));
+    expect(view(h).activeTicket?.ticketId).toBe(10483);
+    expect(await h.outboxStore.getAll(STORE.tickets)).not.toHaveLength(0);
+    expect(await h.outboxStore.getAll(STORE.pourEntries)).toHaveLength(1);
+    expect(await h.outboxStore.getAll(STORE.lastPoured)).toHaveLength(1);
+
+    h.log.length = 0;
+    await h.c.changeDriver();
+    await flush();
+
+    expect(h.log.indexOf("clearWatch")).toBeGreaterThanOrEqual(0);
+    expect(h.log.indexOf("clearWatch")).toBeLessThan(h.log.indexOf("esClose"));
+    expect(h.log.indexOf("esClose")).toBeLessThan(h.log.indexOf("stopRx"));
+    expect(h.storage.getItem(CALL_SIGN_KEY)).toBeNull();
+    expect(view(h).phase).toBe("SELECT_CALL_SIGN");
+    expect(view(h).beaconing).toBe("STOPPED");
+    expect(view(h).activeTicket).toBeNull();
+    expect(view(h).buttons).toEqual([]);
+    for (const store of [STORE.tickets, STORE.partials, STORE.pourEntries, STORE.lastPoured, STORE.beaconSlot]) {
+      expect(await h.outboxStore.getAll(store)).toHaveLength(0);
+    }
+
+    // A new driver can sign in and everything starts again.
+    expect(h.c.selectCallSign("DUMP-01")).toBe(true);
+    await flush();
+    expect(view(h).beaconing).toBe("ACTIVE");
+    expect(codes(h)).toEqual([0xa0, 0xa1, 0xa2, 0xa3]);
+  });
+});
+
+describe("settings", () => {
+  it("applies and stores the theme mode and the vibration switch (Req 45.3, 45.12)", async () => {
+    const h = setup({ callSign: "DUMP-01" });
+    await h.start();
+    h.c.setThemeMode("day");
+    expect(view(h).settings.themeMode).toBe("day");
+    expect(view(h).settings.theme).toBe("day");
+    h.c.setVibration(false);
+    expect(view(h).settings.vibrationEnabled).toBe(false);
+  });
+
+  it("notifies subscribers with a stable snapshot between changes", async () => {
+    const h = setup({ callSign: "DUMP-01" });
+    await h.start();
+    const listener = vi.fn();
+    const off = h.c.subscribe(listener);
+    const a = h.c.getSnapshot();
+    expect(h.c.getSnapshot()).toBe(a);
+    h.c.setRoute({ source: 1, destination: 3 });
+    expect(listener).toHaveBeenCalled();
+    expect(h.c.getSnapshot()).not.toBe(a);
+    off();
+  });
+});

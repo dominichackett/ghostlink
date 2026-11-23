@@ -163,7 +163,7 @@ export const scale = {
   /** ms, 200 is the maximum (Req 45.13). */
   motion: { instant: 0, fast: 80, base: 120, slow: 200 },
   easing: "cubic-bezier(0.2, 0, 0, 1)",
-  size: { statusButton: 64, target: 48, keypadKey: 56, gap: 12, rowCompact: 28, rowMax: 32, focusWidth: 3, focusOffset: 2 },
+  size: { statusButton: 64, target: 48, keypadKey: 56, gap: 12, rowCompact: 28, rowMax: 32, focusWidth: 3, focusOffset: 2, dialogWidth: 512, menuMin: 160, selectMin: 128, tooltipMax: 320 },
   icon: { sm: 16, md: 20, lg: 24, xl: 32, xxl: 40 },
   weight: { regular: 400, medium: 500, semibold: 600, bold: 700 },
   tracking: { caps: "0.04em" },
@@ -287,6 +287,8 @@ function rootDeclarations(): [string, string][] {
     ["--size-keypad-key", px(s.keypadKey)], ["--gap-target", px(s.gap)],
     ["--size-row-compact", px(s.rowCompact)], ["--size-row-max", px(s.rowMax)],
     ["--size-focus-width", px(s.focusWidth)], ["--size-focus-offset", px(s.focusOffset)],
+    ["--size-dialog-width", px(s.dialogWidth)], ["--size-menu-min", px(s.menuMin)],
+    ["--size-select-min", px(s.selectMin)], ["--size-tooltip-max", px(s.tooltipMax)],
   );
   for (const [k, v] of Object.entries(scale.icon)) d.push([`--icon-${k}`, px(v)]);
   for (const [k, v] of Object.entries(layout.wide)) d.push([`--layout-${k}`, v]);

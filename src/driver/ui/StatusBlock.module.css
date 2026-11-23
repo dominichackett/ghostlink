@@ -1,0 +1,99 @@
+.block {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: var(--size-status-button);
+  padding: var(--space-1) var(--space-4);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: var(--border-1) solid var(--color-border-subtle);
+  border-radius: var(--radius-1);
+}
+
+.block[data-mode="confirmed"] {
+  border-left: var(--border-3) solid var(--color-accent);
+}
+
+.block[data-mode="idle"] {
+  padding: 0;
+}
+
+.open {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+
+  /* The block is 64 px with its 1 px borders (design.md): the button inside leaves room for them. */
+  min-height: calc(var(--size-status-button) - 2 * var(--border-1));
+  padding: var(--space-1) var(--space-3);
+  color: inherit;
+  text-align: left;
+  touch-action: manipulation;
+}
+
+.open:active {
+  background: var(--color-surface-pressed);
+}
+
+.first {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.status-text {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  line-height: var(--text-2xl-lh);
+  overflow-wrap: anywhere;
+}
+
+.check-icon {
+  flex: none;
+  color: var(--color-accent);
+}
+
+/* The badge is a flexible column: the label truncates with an ellipsis and never reaches the time. Only the status-colour
+   left edge stays; the other three borders were drawn as a stray tick where the label overflowed the badge. */
+.block .badge {
+  flex: 1;
+  min-width: 0;
+  padding-block: 0;
+  overflow: hidden;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  line-height: var(--text-2xl-lh);
+  border-block: 0;
+  border-right: 0;
+  gap: var(--space-2);
+  padding-inline: var(--space-3);
+}
+
+.block .badge > :last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.time {
+  flex: none;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm-lh);
+}
+
+.second {
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: var(--text-lg);
+  line-height: var(--text-lg-lh);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

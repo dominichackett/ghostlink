@@ -1,7 +1,7 @@
-﻿import type { ReactNode } from "react";
+import type { ReactNode } from "react";
 import * as RadixDialog from "@radix-ui/react-dialog";
 import { IconButton } from "../icons/IconButton";
-import overlay from "./overlay.module.css";
+import overlay from "./OverlaySurface.module.css";
 import styles from "./Dialog.module.css";
 
 export interface DialogProps {

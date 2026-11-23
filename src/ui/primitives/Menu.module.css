@@ -1,5 +1,5 @@
-﻿.content {
-  min-width: 10rem;
+.content {
+  min-width: var(--size-menu-min);
   padding: var(--space-2);
 }
 

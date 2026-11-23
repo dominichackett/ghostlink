@@ -8,9 +8,13 @@ const BASE_URL = `http://127.0.0.1:${PORT}`;
 type Theme = "driver-day" | "driver-night" | "dash-dark" | "dash-light";
 
 function project(name: string, theme: Theme, width: number, height: number): Project {
+  const driver = theme.startsWith("driver");
   return {
     name,
     metadata: { theme },
+    // Driver specs run only on Driver projects, Dashboard specs only on Dashboard projects.
+    // Shared specs (smoke, styleguide) run on all projects.
+    testIgnore: driver ? "**/dashboard/**" : "**/driver/**",
     use: {
       viewport: { width, height },
       colorScheme: theme === "driver-day" || theme === "dash-light" ? "light" : "dark",

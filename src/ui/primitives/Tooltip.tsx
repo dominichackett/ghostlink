@@ -1,6 +1,6 @@
-﻿import type { ReactNode } from "react";
+import type { ReactNode } from "react";
 import * as RadixTooltip from "@radix-ui/react-tooltip";
-import overlay from "./overlay.module.css";
+import overlay from "./OverlaySurface.module.css";
 import styles from "./Tooltip.module.css";
 
 export interface TooltipProps {

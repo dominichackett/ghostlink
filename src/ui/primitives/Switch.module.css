@@ -1,4 +1,4 @@
-﻿.root {
+.root {
   display: inline-flex;
   align-items: center;
   gap: var(--space-3);
@@ -20,7 +20,7 @@
   background: var(--color-surface);
   border: var(--border-2) solid var(--color-border);
   border-radius: var(--radius-2);
-  transition: background var(--motion-base) var(--ease-standard);
+  transition: background-color var(--motion-base) var(--ease-standard);
 }
 
 .root[data-state="checked"] .track {

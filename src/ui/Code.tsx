@@ -1,4 +1,4 @@
-﻿import { formatCode } from "../copy/format";
+import { formatCode } from "../copy/format";
 import { cx } from "./cx";
 import styles from "./Code.module.css";
 
@@ -14,5 +14,5 @@ export function Code({ children, className }: CodeProps) {
 
 /** Monospace upper-case call sign (Req 43.5). */
 export function CallSign({ children, className }: CodeProps) {
-  return <span className={cx(styles.code, styles.callSign, className)}>{formatCode(children)}</span>;
+  return <span className={cx(styles.code, styles["call-sign"], className)}>{formatCode(children)}</span>;
 }

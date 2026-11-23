@@ -1,9 +1,9 @@
-﻿.trigger {
+.trigger {
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  min-width: 8rem;
+  min-width: var(--size-select-min);
   min-height: var(--size-target);
   padding: 0 var(--space-4);
   color: var(--color-text);
