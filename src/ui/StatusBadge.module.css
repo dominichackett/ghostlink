@@ -131,6 +131,11 @@
   flex: none;
 }
 
+/* Load status and NO CONTACT are codes (Req 43.5). Delivery states are words. */
+.badge:not([data-tone^="delivery-"]) .label {
+  font-family: var(--font-mono);
+}
+
 .label {
   font-weight: var(--weight-medium);
   white-space: nowrap;

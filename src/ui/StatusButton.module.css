@@ -33,6 +33,7 @@
 
 .label {
   min-width: 0;
+  font-family: var(--font-mono);
   overflow-wrap: anywhere;
 }
 

@@ -41,6 +41,7 @@
 
 
 .label {
+  font-family: var(--font-mono);
   font-size: var(--text-sm);
   line-height: var(--text-sm-lh);
 }

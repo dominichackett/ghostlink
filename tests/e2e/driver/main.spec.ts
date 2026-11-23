@@ -24,6 +24,22 @@ async function commonChecks(page: Page, external: { assertNone: () => void }): P
   external.assertNone();
 }
 
+/** Computed font-family of each element must equal what `var(--font-mono)` resolves to (IBM Plex Mono; Req 43.4, 43.5). */
+async function expectMono(page: Page, selector: string, what: string): Promise<void> {
+  const r = await page.evaluate((sel) => {
+    const probe = document.createElement("span");
+    probe.style.fontFamily = "var(--font-mono)";
+    document.body.appendChild(probe);
+    const mono = getComputedStyle(probe).fontFamily;
+    probe.remove();
+    const els = Array.from(document.querySelectorAll(sel));
+    return { mono, count: els.length, families: els.map((e) => getComputedStyle(e).fontFamily) };
+  }, selector);
+  expect(r.mono, "mono token resolves to IBM Plex Mono").toMatch(/plex.?mono/i);
+  expect(r.count, `${what}: elements found`).toBeGreaterThan(0);
+  for (const f of r.families) expect(f, `${what} font-family`).toBe(r.mono);
+}
+
 async function open(page: Page, testInfo: TestInfo, opts: DriverOptions, screen: string) {
   const external = await openDriver(page, page.context(), testInfo, opts);
   await waitForScreen(page, screen);
@@ -83,6 +99,11 @@ test.describe("driver app", () => {
     const external = await open(page, testInfo, { callSign: "DUMP-01", ticket: true }, "Main");
     await expect(page.getByText("10482").first()).toBeVisible({ timeout: 15_000 });
     await expectMainFullyVisible(page);
+    // Req 43.4, 43.5: ticket number, volume, status labels and strip values are monospace.
+    await expectMono(page, 'section[aria-label^="Active"] p:first-child span:nth-of-type(2)', "ticket number");
+    await expectMono(page, 'section[aria-label^="Active"] .num', "volume");
+    await expectMono(page, '[data-part="status-buttons"] button span:last-child', "status button labels");
+    await expectMono(page, '[role="group"][aria-label="Link status"] [data-tone] > span:last-child', "strip values");
     await snap(page, "main-active-ticket");
     await commonChecks(page, external);
   });
@@ -145,6 +166,7 @@ test.describe("driver app", () => {
     await expect(page.locator('[data-part="notices"] [data-key="rx-off"]')).toBeVisible();
     await expect(page.locator('[data-part="gps"]').getByText("NO FIX", { exact: true })).toBeVisible();
     await expect(page.locator('[data-part="beaconing"]').getByText("MAY LOCK", { exact: true })).toBeVisible();
+    await expectMono(page, 'div[data-mode="idle"] [data-tone] > span:last-child', "status block label (EN ROUTE)");
     const m = await measureMain(page);
     testInfo.annotations.push({
       type: "layout",
