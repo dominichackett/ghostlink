@@ -3,7 +3,7 @@
 // Composed from the design system: StatusButton, IndicatorStrip, TicketCard, ThemeToggle, IconButton (menu) and CallSign.
 // Portrait stacks header, summary and the button grid. Landscape puts the summary left and the grid right.
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { callSignNotProvisionedMessage, driverLabels } from "../../copy/terms";
 import { CallSign } from "../../ui/CallSign";
 import { IndicatorStrip } from "../../ui/IndicatorStrip";
@@ -29,6 +29,7 @@ export interface MainProps {
 
 export function Main({ controller, view, router, notice, onTapStatus }: MainProps) {
   const [routeOpen, setRouteOpen] = useState(false);
+  const routeOpener = useRef<HTMLElement | null>(null);
   const count = view.buttons.length;
   const ticket = view.activeTicket;
   const canDirections = router.has("directions");
@@ -49,7 +50,13 @@ export function Main({ controller, view, router, notice, onTapStatus }: MainProp
           </div>
         </header>
 
-        <StatusBlock view={view} onOpenRoute={() => setRouteOpen(true)} />
+        <StatusBlock
+          view={view}
+          onOpenRoute={() => {
+            routeOpener.current = document.activeElement as HTMLElement | null;
+            setRouteOpen(true);
+          }}
+        />
 
         <IndicatorStrip
           variant="compact"
@@ -114,6 +121,7 @@ export function Main({ controller, view, router, notice, onTapStatus }: MainProp
         onOpenChange={setRouteOpen}
         route={view.route}
         onChange={(r) => controller.setRoute(r)}
+        returnFocusTo={routeOpener}
       />
     </main>
   );

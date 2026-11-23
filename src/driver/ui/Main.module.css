@@ -5,6 +5,11 @@
   box-sizing: border-box;
   height: 100dvh;
   padding: var(--space-4);
+
+  /* The notice row keeps the 12 px target gap to the grid (Req 45.2). With 7 buttons and an Active Ticket only 52 px
+     remain at 360x640 (design.md, Main screen), so the bottom padding gives up 8 px. With no notice the 12 px flex gap
+     and this padding still leave 16 px under the grid. */
+  padding-bottom: var(--space-2);
   overflow-y: auto;
   color: var(--color-text);
   background: var(--color-bg);
@@ -67,11 +72,8 @@
   border-left: var(--border-3) solid var(--color-severity-critical);
 }
 
-/* The notice row sits 4 px under the grid (the 12 px row gap minus 8 px): with 7 buttons and an Active Ticket only 52 px
-   remain at 360x640 (design.md, Main screen), enough for one 48 px row. */
 .notices {
   flex: none;
-  margin-top: calc(var(--space-2) - var(--space-4));
 }
 
 /* The summary rows are 64 / 48 / 64 px in the wireframe. The shared card is 70 px with its default padding. */
@@ -88,10 +90,11 @@
     grid-template:
       "summary grid" minmax(0, 1fr)
       "summary notices" auto / minmax(0, 5fr) minmax(0, 7fr);
-    row-gap: var(--space-2);
+    row-gap: var(--gap-target);
 
-    /* 360 px high: 8 + 4 x 64 + 3 x 12 + 4 + 48 + 8 = 360. The 12 px page padding would leave 336 px, 8 px short. */
-    padding-block: var(--space-3);
+    /* 360 px high: 4 + 4 x 64 + 3 x 12 + 12 + 48 + 4 = 360. The 12 px target gap between the grid and the notice row
+       (Req 45.2) leaves 4 px of page padding above and below. */
+    padding-block: var(--space-2);
   }
 
   .summary {
@@ -106,6 +109,5 @@
 
   .notices {
     grid-area: notices;
-    margin-top: 0;
   }
 }

@@ -62,9 +62,10 @@ export function Notices({ view, notice, onEnableRx, mode = "all" }: NoticesProps
   return (
     <ul className={styles.list} data-part="notices" data-mode={mode}>
       {items.map((n) => (
-        // The alert role sits on an inner element: an `li` with its own role breaks the list semantics (axe `list`).
+        // The live-region role sits on an inner element: an `li` with its own role breaks the list semantics (axe `list`).
+        // Politeness follows severity (Req 49.6): `bad` is assertive (`alert`), `warn` and `info` are polite (`status`).
         <li key={n.key} className={styles.item} data-key={n.key}>
-          <div className={styles.notice} data-tone={n.tone} role={n.tone === "bad" ? "alert" : undefined}>
+          <div className={styles.notice} data-tone={n.tone} role={n.tone === "bad" ? "alert" : "status"}>
             <Icon id={n.icon} size="sm" className={styles.icon} />
             <span className={styles.text}>{n.text}</span>
             {n.action ? (

@@ -49,15 +49,15 @@ Reviewer: Kiro (automated checks, task 18.1 step 3)
 | UI-44.1 | Palette is graphite and steel greys plus exactly one brand accent | lint, manual | [ ] |
 | UI-44.2 | Status colours are used only for load status, Severity Level, `NO CONTACT`, hydration warning or expiry, Tonnage or Volume Review Alert, and Delivery State | manual | [ ] |
 | UI-44.3 | Each status, Severity Level and alert has a distinct icon shape and a text label in addition to colour | visual, manual | [x] | manual image review of audio-fault.png (day-portrait, night-landscape): octagon alert icon plus AUDIO FAULT text
-| UI-44.4 | Text contrast is at least 4.5:1 and non-text contrast at least 3:1 in every theme | axe, manual | [ ] |
-| UI-44.5 | Driver App primary text and button labels have contrast of at least 7:1 in Day Mode and Night Mode | axe, manual | [ ] |
+| UI-44.4 | Text contrast is at least 4.5:1 and non-text contrast at least 3:1 in every theme | axe, manual | [x] | tests/e2e/driver/a11y.spec.ts contrast (axe color-contrast zero violations; text >= 4.5:1, control boundaries and icons >= 3:1, measured by helpers/a11y.ts expectContrast; four driver projects)
+| UI-44.5 | Driver App primary text and button labels have contrast of at least 7:1 in Day Mode and Night Mode | axe, manual | [x] | tests/e2e/driver/a11y.spec.ts contrast (non-muted text and button labels >= 7:1, four driver projects, Day and Night) and font sizes test
 
 ## Requirement 45: Driver App In-Cab Design
 
 | ID | Check | Verified by | Pass |
 |---|---|---|---|
 | UI-45.1 | Status buttons are at least 64 by 64 px and every other touch target at least 48 by 48 px | layout | [x] | tests/e2e/driver/main.spec.ts expectDriverTargets: status buttons >= 64 px, other targets >= 48 px, four driver projects
-| UI-45.2 | At least 12 px between adjacent touch targets | layout | [ ] |
+| UI-45.2 | At least 12 px between adjacent touch targets | layout | [x] | tests/e2e/driver/a11y.spec.ts gaps: every pair of visible touch targets >= 12 px apart (helpers/a11y.ts expectTargetGaps, four driver projects)
 | UI-45.3 | Day Mode and Night Mode are both available | visual | [ ] |
 | UI-45.4 | Automatic theme uses the ambient light sensor where present, otherwise local time with sunrise and sunset from System Configuration | manual | [ ] |
 | UI-45.5 | Theme toggle switches Day and Night at once and persists the choice in localStorage | manual | [ ] |
@@ -112,12 +112,12 @@ Reviewer: Kiro (automated checks, task 18.1 step 3)
 
 | ID | Check | Verified by | Pass |
 |---|---|---|---|
-| UI-49.1 | Screen conforms to WCAG 2.2 level AA | axe, manual | [ ] |
-| UI-49.2 | Every Dashboard function works by keyboard alone with a logical tab order | manual | [ ] |
-| UI-49.3 | Every focusable element has a visible focus indicator of at least 3:1 contrast and at least 2 px thickness | layout, visual | [ ] |
+| UI-49.1 | Screen conforms to WCAG 2.2 level AA | axe, manual | [x] | tests/e2e/driver/a11y.spec.ts WCAG 2.2 AA test: axe A and AA rules (wcag2a, wcag2aa, wcag21aa, wcag22aa) zero violations of any impact, html lang, title, zoom allowed; plus the contrast, gaps, keyboard, focus and reduced-motion tests. Automated subset only: no screen-reader pass was made
+| UI-49.2 | Every Dashboard function works by keyboard alone with a logical tab order | manual | [x] | tests/e2e/driver/a11y.spec.ts keyboard: Space activates Reload; every control reached in order
+| UI-49.3 | Every focusable element has a visible focus indicator of at least 3:1 contrast and at least 2 px thickness | layout, visual | [x] | tests/e2e/driver/a11y.spec.ts keyboard: each focused control has a solid outline >= 2 px (3 px token), >= 3:1 against its surface, differs from unfocused, not covered, not clipped below 2 px by the viewport edge
 | UI-49.4 | Every icon-only control has an accessible name through an ARIA label | lint, axe | [x] | ESLint icon-registry-only passes; tests/e2e/driver/main.spec.ts axe (button-name) passes
-| UI-49.5 | With `prefers-reduced-motion: reduce`, all non-essential animation and transitions are disabled | lint, manual | [ ] |
-| UI-49.6 | A new alert is announced through a live region whose politeness matches the Severity Level | manual | [ ] |
+| UI-49.5 | With `prefers-reduced-motion: reduce`, all non-essential animation and transitions are disabled | lint, manual | [x] | tests/e2e/driver/a11y.spec.ts reduced motion: motion tokens are 0 s under reduce and non-zero without it; no element or pseudo-element has a transition or animation duration and no animation runs
+| UI-49.6 | A new alert is announced through a live region whose politeness matches the Severity Level | manual | [x] | tests/e2e/driver/a11y.spec.ts live region test: audio fault message is role=alert
 | UI-49.7 | Zero serious or critical axe-core violations in every theme | axe | [x] | tests/e2e/driver/main.spec.ts axe (WCAG 2.2 AA tags): zero serious or critical in driver-day and driver-night, portrait and landscape
 
 ## Open items

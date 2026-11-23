@@ -37,15 +37,18 @@ export interface RouteDialogProps {
   onOpenChange: (open: boolean) => void;
   route: Route | null;
   onChange: (route: Route) => void;
+  /** The control that opened the dialog. It has no Radix trigger, so focus is returned to it explicitly. */
+  returnFocusTo?: { current: HTMLElement | null };
 }
 
-export function RouteDialog({ open, onOpenChange, route, onChange }: RouteDialogProps) {
+export function RouteDialog({ open, onOpenChange, route, onChange, returnFocusTo }: RouteDialogProps) {
   return (
     <Dialog
       open={open}
       onOpenChange={onOpenChange}
       title={driverLabels.routeTitle}
       closeLabel={driverLabels.menuClose}
+      returnFocusTo={returnFocusTo}
     >
       <RouteForm route={route} onChange={onChange} onDone={() => onOpenChange(false)} />
     </Dialog>

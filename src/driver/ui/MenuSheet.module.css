@@ -21,7 +21,7 @@
 
 .choices {
   display: flex;
-  gap: var(--space-3);
+  gap: var(--gap-target);
 }
 
 .choice {
