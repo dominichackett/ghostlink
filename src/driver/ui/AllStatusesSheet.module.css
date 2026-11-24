@@ -4,7 +4,11 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: var(--size-status-button);
-  gap: var(--space-3);
+  gap: var(--space-4);
+
+  /* The grid reaches 12 px into the dialog padding, so a column is 158 px wide at 360 px and 160 px at 640 px, as wide
+     as a Main column. RETURNING then keeps its line; the label wraps anywhere, so a narrower cell cuts it mid-word. */
+  margin-inline: calc(-1 * var(--space-4));
 }
 
 .cell {
@@ -17,8 +21,8 @@
 }
 
 .cell .status {
-  gap: var(--space-2);
-  padding-inline: var(--space-1);
+  gap: var(--space-1);
+  padding-inline: 0;
 }
 
 @media (orientation: landscape) {

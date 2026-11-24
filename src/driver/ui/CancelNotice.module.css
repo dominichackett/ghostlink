@@ -39,8 +39,9 @@
   margin: 0;
   padding: var(--space-3) var(--space-4);
   overflow-y: auto;
-  font-size: var(--text-xl);
-  line-height: var(--text-xl-lh);
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl-lh);
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
   background: var(--color-surface);
   border-left: var(--border-3) solid var(--color-severity-warning);
@@ -63,7 +64,7 @@
   .screen {
     grid-template:
       "title dismiss" auto
-      "message dock" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
+      "message dock" minmax(0, 1fr) / minmax(0, 1fr) 340px;
     padding-block: var(--space-2);
   }
 

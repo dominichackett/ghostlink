@@ -1,7 +1,6 @@
 import { formatCode, formatQuantity } from "../copy/format";
 import { terms } from "../copy/terms";
-import { Button } from "./Button";
-import { Icon } from "./icons/Icon";
+import { IconButton } from "./icons/IconButton";
 import { Code } from "./Code";
 import { Num } from "./Num";
 import { cx } from "./cx";
@@ -21,7 +20,7 @@ export interface TicketCardProps {
   className?: string;
 }
 
-/** Active Ticket summary with a 48 px Directions button (Req 45.14). */
+/** Active Ticket summary with a 48 px icon Directions button, so the ticket text keeps its width (Req 45.14). */
 export function TicketCard({ ticketId, revision, customer, jobSite, volumeTenths, onDirections, onOpen, className }: TicketCardProps) {
   const text = (
     <>
@@ -45,10 +44,7 @@ export function TicketCard({ ticketId, revision, customer, jobSite, volumeTenths
         <div className={styles.text}>{text}</div>
       )}
       {onDirections ? (
-        <Button className={styles.directions} onClick={onDirections}>
-          <Icon id="navigation" size="md" />
-          <span>DIRECTIONS</span>
-        </Button>
+        <IconButton className={styles.directions} icon="navigation" label="DIRECTIONS" onClick={onDirections} />
       ) : null}
     </section>
   );

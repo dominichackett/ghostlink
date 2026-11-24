@@ -24,7 +24,7 @@ export function CancelNotice({ controller, view, onClose, onTapStatus, notice }:
 
   return (
     <main className={styles.screen} data-screen="CancelNotice" {...guard}>
-      <h1 className={styles.title}>
+      <h1 className={styles.title} data-severity="warning">
         <Icon id="severity-warning" size="lg" className={styles.icon} />
         <span>{cancelNoticeLabels.title}</span>
       </h1>

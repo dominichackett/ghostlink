@@ -1,4 +1,5 @@
 import { expect, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
+import { DestinationCode, SourceCode } from "../../../src/protocol/types";
 import { systemConfig } from "../../../config/system-config";
 import { validateConfig } from "../../../config/config-schema";
 import { toPublicConfig } from "../../../src/server/http/query-handlers";
@@ -40,12 +41,32 @@ export interface DriverOptions {
   clock?: "fixed" | "running";
   /** Installs a stub `AmbientLightSensor` whose reading is `window.__lux` (Req 45.4). */
   lightSensor?: boolean;
+  /** Fields of the Active Ticket fixture to replace, for example `notes` or a site without coordinates (task 18.3). */
+  ticketOverrides?: Partial<TicketFixture>;
+  /** Stored route (`ghostlink_route`), as the Route dialog saves it. Default: none. */
+  route?: { source: number; destination: number };
+  /** Takes the browser offline once the screen is open (`navigator.onLine` is false). `openDriverScreen` only. */
+  offline?: boolean;
 }
 
-export const TICKET_FIXTURE = {
+export interface TicketFixture {
+  ticketId: number;
+  revision: number;
+  action: "ISSUE" | "CANCEL";
+  customer: string;
+  jobSite: string;
+  siteLat: number;
+  siteLon: number;
+  mixDesign: string;
+  volumeTenths: number;
+  batchTime: string;
+  notes: string | null;
+}
+
+export const TICKET_FIXTURE: TicketFixture = {
   ticketId: 10482,
   revision: 2,
-  action: "ISSUE" as const,
+  action: "ISSUE",
   customer: "Kamal Construction",
   jobSite: "Arima",
   siteLat: 10.6373,
@@ -85,13 +106,13 @@ export async function openDriver(
   // under the floor and jitter rules, which leaves the TX indicator in a timing-dependent state.
   await page.route(/\/api\/frames$/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: "{}" }));
   await page.route(/\/api\/tickets\/pending/, (r) =>
-    r.fulfill(json({ tickets: opts.ticket ? [{ ...TICKET_FIXTURE, callSign: opts.callSign }] : [] })),
+    r.fulfill(json({ tickets: opts.ticket ? [{ ...TICKET_FIXTURE, ...opts.ticketOverrides, callSign: opts.callSign }] : [] })),
   );
   await page.route(/\/api\/tickets\/stream/, (r) =>
     r.fulfill({
       status: 200,
       contentType: "text/event-stream",
-      body: opts.ticket ? `data: ${JSON.stringify({ ...TICKET_FIXTURE, callSign: opts.callSign })}\n\n` : ": open\n\n",
+      body: opts.ticket ? `data: ${JSON.stringify({ ...TICKET_FIXTURE, ...opts.ticketOverrides, callSign: opts.callSign })}\n\n` : ": open\n\n",
     }),
   );
 
@@ -105,9 +126,13 @@ export async function openDriver(
   }
 
   await page.addInitScript(
-    ({ callSign, themeMode, mic, audioFault, wakeLock, lightSensor }) => {
+    ({ callSign, themeMode, mic, audioFault, wakeLock, lightSensor, route }) => {
       try {
         if (callSign) localStorage.setItem("ghostlink_call_sign", callSign);
+        if (route && !sessionStorage.getItem("e2e-route-seeded")) {
+          sessionStorage.setItem("e2e-route-seeded", "1");
+          localStorage.setItem("ghostlink_route", JSON.stringify(route));
+        }
         if (themeMode.startsWith("project:")) {
           localStorage.setItem("ghostlink_theme_mode", themeMode.slice(8));
         } else if (!sessionStorage.getItem("e2e-theme-seeded")) {
@@ -200,6 +225,7 @@ export async function openDriver(
       mic: opts.mic ?? "granted",
       audioFault: opts.audioFault === true,
       wakeLock: opts.wakeLock ?? "granted",
+      route: opts.route ?? null,
     },
   );
 
@@ -415,10 +441,27 @@ export async function expectMainFullyVisible(page: Page, minNoticeHeightPx = 0):
 // ---------------------------------------------------------------------------------------------------------------
 // Screen opening for the UI review checks (task 18.1 step 6b)
 
-export type DriverScreenId = "CallSignSelect" | "Main" | "MenuSheet" | "AudioFault";
+export type DriverScreenId = "CallSignSelect" | "Main" | "MenuSheet" | "AudioFault" | "TicketView" | "Directions" | "CancelNotice";
 
 /** Main with every optional element on screen: ready-mix, Active Ticket, receipt-off notice, no fix, Wake Lock warning. */
 export const MAIN_RICH: DriverOptions = { callSign: "MIX-01", ticket: true, mic: "denied", gps: false, wakeLock: "rejected" };
+
+/** Notes on the ticket of the ticket-screen checks. Two sentences, so the notes line wraps on a 360 px screen. */
+export const TICKET_NOTES = "Gate B. Call the site foreman 30 min before arrival.";
+
+/**
+ * Base of the ticket screens (task 18.3): a ready-mix truck with an Active Ticket that has notes, a GPS fix and a stored
+ * route. MIX-01 has seven statuses, so the status dock shows three next statuses and ALL STATUSES.
+ */
+export const TICKET_SCREEN_BASE: DriverOptions = {
+  callSign: "MIX-01",
+  ticket: true,
+  gps: true,
+  mic: "granted",
+  wakeLock: "granted",
+  ticketOverrides: { notes: TICKET_NOTES },
+  route: { source: SourceCode.TAPANA_QTZ, destination: DestinationCode.CONCRETE_PLANT_1 },
+};
 
 /** Region each screen's checks measure. A modal dialog hides the page behind it. */
 export const SCREEN_SCOPE: Record<DriverScreenId, string> = {
@@ -426,9 +469,33 @@ export const SCREEN_SCOPE: Record<DriverScreenId, string> = {
   Main: "body",
   MenuSheet: '[role="dialog"]',
   AudioFault: "body",
+  TicketView: "body",
+  Directions: "body",
+  CancelNotice: "body",
 };
 
+/**
+ * Screens the shared review checks of `ui-review.spec.ts` loop over. The ticket screens (task 18.3) run their own full
+ * set of review checks in `ticket-directions.spec.ts`, as `HaulEntry` does in `haul-entry.spec.ts`.
+ */
 export const DRIVER_SCREEN_IDS: readonly DriverScreenId[] = ["CallSignSelect", "Main", "MenuSheet", "AudioFault"];
+
+/** Cancellation revision of the fixture ticket, as `/api/tickets/pending` and the stream send it. */
+export const CANCEL_FIXTURE: TicketFixture = { ...TICKET_FIXTURE, revision: 3, action: "CANCEL" };
+
+/**
+ * Delivers a cancellation revision of the Active Ticket through the stubbed poll and stream. Routes added later run
+ * first, so these replace the stubs of `openDriver`. The stream reconnects after at most 5 s (`SSE_RETRY_MS`).
+ */
+export async function deliverCancel(page: Page, callSign: string, overrides: Partial<TicketFixture> = {}): Promise<void> {
+  const body = { ...CANCEL_FIXTURE, ...overrides, callSign };
+  await page.route(/\/api\/tickets\/pending/, (r) =>
+    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ tickets: [body] }) }),
+  );
+  await page.route(/\/api\/tickets\/stream/, (r) =>
+    r.fulfill({ status: 200, contentType: "text/event-stream", body: `data: ${JSON.stringify(body)}\n\n` }),
+  );
+}
 
 /** Opens one Driver screen with the server stubbed. `extra` overrides the stub options. */
 export async function openDriverScreen(
@@ -437,20 +504,38 @@ export async function openDriverScreen(
   screen: DriverScreenId,
   extra: Partial<DriverOptions> = {},
 ): Promise<{ assertNone: () => void }> {
+  const ticketScreen = screen === "TicketView" || screen === "Directions" || screen === "CancelNotice";
   const base: DriverOptions =
     screen === "CallSignSelect"
       ? { callSign: null }
       : screen === "AudioFault"
         ? { callSign: "DUMP-01", audioFault: true }
-        : MAIN_RICH;
-  const external = await openDriver(page, page.context(), testInfo, { ...base, ...extra });
-  if (screen === "Main" || screen === "MenuSheet") {
+        : ticketScreen
+          ? TICKET_SCREEN_BASE
+          : MAIN_RICH;
+  const opts = { ...base, ...extra };
+  const external = await openDriver(page, page.context(), testInfo, opts);
+  if (screen === "Main" || screen === "MenuSheet" || ticketScreen) {
     await waitForScreen(page, "Main");
-    if ((extra.ticket ?? base.ticket) === true) await expect(page.getByText("10482").first()).toBeVisible({ timeout: 15_000 });
+    if (opts.ticket === true) await expect(page.getByText("10482").first()).toBeVisible({ timeout: 15_000 });
     if (screen === "MenuSheet") {
       await page.getByRole("button", { name: "Menu", exact: true }).tap();
       await waitForScreen(page, "MenuSheet");
       await expect(page.getByRole("dialog")).toBeVisible();
+    } else if (screen === "TicketView") {
+      await page.locator('section[aria-label^="Active"] button').first().tap();
+      await waitForScreen(page, "TicketView");
+    } else if (screen === "Directions") {
+      if (opts.offline) await page.context().setOffline(true);
+      if (opts.ticket === true) await page.getByRole("button", { name: "DIRECTIONS", exact: true }).tap();
+      else {
+        await page.getByRole("button", { name: "Menu", exact: true }).tap();
+        await page.getByRole("dialog").getByRole("button", { name: "DIRECTIONS", exact: true }).tap();
+      }
+      await waitForScreen(page, "Directions");
+    } else if (screen === "CancelNotice") {
+      await deliverCancel(page, opts.callSign ?? "MIX-01");
+      await waitForScreen(page, "CancelNotice");
     }
   } else {
     await waitForScreen(page, screen);

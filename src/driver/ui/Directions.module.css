@@ -1,6 +1,6 @@
 /* Portrait 360x640 budget: 8 + 48 (header) + 12 + 60 (destination, two lines at most) + 12 + body (flex) + 12 + 170 (dock)
    + 8 = 330 px, which leaves 310 px for the body. The offline body is the arrow (80 px) beside three stats of 50 px with 4 px
-   gaps (158 px). Landscape 640x360: header, destination and body on the left, the dock on the right. */
+   gaps (158 px). Landscape 640x360: header, destination and body on the left, the dock on the right in a 340 px column, so a label such as DUMPED AT HOPPER keeps two lines like the 162 px columns of portrait. */
 .screen {
   display: grid;
   grid-template:
@@ -202,7 +202,7 @@
     grid-template:
       "header dock" auto
       "destination dock" auto
-      "body dock" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
+      "body dock" minmax(0, 1fr) / minmax(0, 1fr) 340px;
     padding-block: var(--space-2);
   }
 

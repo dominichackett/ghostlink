@@ -37,6 +37,7 @@
 
 .rev {
   color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .close {
@@ -99,6 +100,7 @@
 }
 
 .notes {
+  font-variant-numeric: tabular-nums;
   white-space: pre-wrap;
 }
 
@@ -126,7 +128,7 @@
   .screen {
     grid-template:
       "header directions" auto
-      "details dock" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
+      "details dock" minmax(0, 1fr) / minmax(0, 1fr) 340px;
     padding-block: var(--space-2);
   }
 
