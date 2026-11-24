@@ -59,6 +59,7 @@
   --size-focus-width: 3px;
   --size-focus-offset: 2px;
   --size-dialog-width: 512px;
+  --size-stack-panel: 320px;
   --size-menu-min: 160px;
   --size-select-min: 128px;
   --size-tooltip-max: 320px;
@@ -76,6 +77,9 @@
   --layout-rows-a: 62fr 38fr;
   --layout-rows-b: 54fr 46fr;
   --layout-rows-c: 56fr 44fr;
+  --layout-top-a: calc((100% - var(--layout-gap)) * 0.62);
+  --layout-top-b: calc((100% - var(--layout-gap)) * 0.54);
+  --layout-top-c: calc((100% - var(--layout-gap)) * 0.56);
 }
 
 @media (max-width: 1599px) {
@@ -89,6 +93,9 @@
     --layout-rows-a: 400px 1fr;
     --layout-rows-b: 300px 1fr;
     --layout-rows-c: 400px 1fr;
+    --layout-top-a: 400px;
+    --layout-top-b: 300px;
+    --layout-top-c: 400px;
   }
 }
 

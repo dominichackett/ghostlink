@@ -198,3 +198,17 @@ export const tonnageMessages = {
 export function haulSourceMissingMessage(): string {
   return "Source is not selected. Select the source quarry, then tap Confirm.";
 }
+
+// Dispatch Dashboard console shell (task 20.12; Req 46.1, 46.3, 46.5, 46.8, 49.2, 49.3).
+export const dashboardLabels = {
+  title: "GHOSTLINK DISPATCH",
+  skipToAlerts: "Skip to Alert Area",
+  skipToFleet: "Skip to fleet table",
+  consoleMain: "Dispatch console",
+  logsTabs: "Logs",
+  inventoryVolumesTabs: "Inventory and volumes",
+  shortcutHelp: "Keyboard shortcuts",
+  lastSync: "LAST SYNC",
+  radio: { off: "RADIO OFF", starting: "RADIO STARTING", listening: "RADIO LISTENING", denied: "RADIO BLOCKED", fault: "RADIO FAULT" },
+  txStation: { none: "TX STATION: NONE", thisBrowser: "TX STATION: THIS BROWSER", otherBrowser: "TX STATION: OTHER BROWSER" },
+} as const;

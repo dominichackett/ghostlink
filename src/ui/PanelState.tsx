@@ -41,7 +41,6 @@ export function PanelState({
     <div
       className={cx(styles.state, className)}
       data-state={state}
-      data-panel={panel}
       role={state === "error" ? "alert" : "status"}
     >
       {state === "loading" ? (

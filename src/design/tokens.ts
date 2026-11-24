@@ -139,13 +139,18 @@ export const themes: Record<ThemeName, ThemeTokens> = {
 /** Layout tokens for the dashboard grid (wide 1600 px and wider, compact below). */
 export const layout = {
   breakpoint: 1600,
+  /** Below this viewport width the panels stack in one column (WCAG 1.4.10 reflow, Req 49.7). CSS media queries cannot read variables, so `console.module.css` repeats the number. */
+  stackBelow: 800,
   wide: {
     "col-a": "720px", "col-b": "1fr", "col-c": "440px", header: "40px", footer: "24px", gap: "8px",
     "rows-a": "62fr 38fr", "rows-b": "54fr 46fr", "rows-c": "56fr 44fr",
+    /** Height of the top panel of each column. The bottom panel takes the rest after one gap. */
+    "top-a": "calc((100% - var(--layout-gap)) * 0.62)", "top-b": "calc((100% - var(--layout-gap)) * 0.54)", "top-c": "calc((100% - var(--layout-gap)) * 0.56)",
   },
   compact: {
     "col-a": "500px", "col-b": "1fr", "col-c": "304px", header: "40px", footer: "24px", gap: "8px",
     "rows-a": "400px 1fr", "rows-b": "300px 1fr", "rows-c": "400px 1fr",
+    "top-a": "400px", "top-b": "300px", "top-c": "400px",
   },
 } as const;
 
@@ -163,7 +168,7 @@ export const scale = {
   /** ms, 200 is the maximum (Req 45.13). */
   motion: { instant: 0, fast: 80, base: 120, slow: 200 },
   easing: "cubic-bezier(0.2, 0, 0, 1)",
-  size: { statusButton: 64, target: 48, keypadKey: 56, gap: 12, rowCompact: 28, rowMax: 32, focusWidth: 3, focusOffset: 2, dialogWidth: 512, menuMin: 160, selectMin: 128, tooltipMax: 320 },
+  size: { statusButton: 64, target: 48, keypadKey: 56, gap: 12, rowCompact: 28, rowMax: 32, focusWidth: 3, focusOffset: 2, dialogWidth: 512, stackPanel: 320, menuMin: 160, selectMin: 128, tooltipMax: 320 },
   icon: { sm: 16, md: 20, lg: 24, xl: 32, xxl: 40 },
   weight: { regular: 400, medium: 500, semibold: 600, bold: 700 },
   tracking: { caps: "0.04em" },
@@ -287,7 +292,7 @@ function rootDeclarations(): [string, string][] {
     ["--size-keypad-key", px(s.keypadKey)], ["--gap-target", px(s.gap)],
     ["--size-row-compact", px(s.rowCompact)], ["--size-row-max", px(s.rowMax)],
     ["--size-focus-width", px(s.focusWidth)], ["--size-focus-offset", px(s.focusOffset)],
-    ["--size-dialog-width", px(s.dialogWidth)], ["--size-menu-min", px(s.menuMin)],
+    ["--size-dialog-width", px(s.dialogWidth)], ["--size-stack-panel", px(s.stackPanel)], ["--size-menu-min", px(s.menuMin)],
     ["--size-select-min", px(s.selectMin)], ["--size-tooltip-max", px(s.tooltipMax)],
   );
   for (const [k, v] of Object.entries(scale.icon)) d.push([`--icon-${k}`, px(v)]);

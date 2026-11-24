@@ -1,6 +1,8 @@
 // Operational formatting (Req 43.5, 48.4, 48.5). Pure functions, no locale surprises.
 
 export const TIME_ZONE = "America/Port_of_Spain";
+/** Zone label shown beside the dashboard clock (Req 46.1, 48.5). */
+export const TIME_ZONE_LABEL = "AST (UTC-4)";
 const NBSP = "\u00A0";
 
 /** Tonnage and volume are integer tenths: 185 -> `18.5 t`, 60 -> `6.0 m³` (Req 48.4). */
@@ -34,6 +36,11 @@ export function formatLocalTime(utcMs: number): string {
   return `${p.hour}:${p.minute}:${p.second}`;
 }
 
+/** `14:32:07 AST (UTC-4)`: the header clock, 24-hour with the time zone (Req 46.1, 48.5). */
+export function formatClockWithZone(utcMs: number): string {
+  return `${formatLocalTime(utcMs)} ${TIME_ZONE_LABEL}`;
+}
+
 /** `YYYY-MM-DD` in America/Port_of_Spain. */
 export function formatLocalDate(utcMs: number): string {
   const p = partsOf(utcMs);
@@ -57,3 +64,4 @@ export function formatMoney(cents: number): string {
 export function reportTimeZoneHeader(): string {
   return `Time zone: ${TIME_ZONE} (UTC-04:00)`;
 }
+

@@ -42,6 +42,11 @@ export interface PanelProps {
   stateAction?: ReactNode;
   placeholderRows?: number;
   placeholderColumns?: number;
+  /**
+   * Shows the offline line above the data while offline. Default true. A panel that renders its own designed states
+   * inside its content (for example the logs tabs) turns it off, so the message appears once.
+   */
+  offlineLine?: boolean;
   className?: string;
   children?: ReactNode;
 }
@@ -53,7 +58,7 @@ export interface PanelProps {
  */
 export function Panel({
   panel, tab, status, offline = false, lastUpdateMs, retrySeconds, actions, stateAction,
-  placeholderRows, placeholderColumns, className, children,
+  placeholderRows, placeholderColumns, offlineLine = true, className, children,
 }: PanelProps) {
   const titleId = useId();
   const showData = status === "ready";
@@ -63,7 +68,7 @@ export function Panel({
     <section className={cx(styles.panel, className)} aria-labelledby={titleId} data-status={status} data-offline={offline || undefined}>
       <PanelHeader id={titleId} title={panelName(panel, tab)} lastUpdateMs={lastUpdateMs} offline={offline} actions={actions} />
       <div className={styles.content}>
-        {showData && offline ? <PanelState {...stateProps} state="offline" /> : null}
+        {showData && offline && offlineLine ? <PanelState {...stateProps} state="offline" /> : null}
         {stateOnly ? <PanelState {...stateProps} state={stateOnly} action={stateAction} /> : children}
       </div>
     </section>
