@@ -788,14 +788,14 @@ The UI design system (Requirements 41 to 50) is built before any Driver App or D
     - Wire the modules from task 16 and start `RxController` on call sign selection
     - _Requirements: 1.6, 4.1, 4.2, 4.3, 4.4, 4.5, 5.1, 5.11, 5.12, 5.13, 5.14, 5.2, 5.6, 5.7, 5.8, 15.1, 15.3, 17.1, 17.3, 17.4, 22.1, 23.8, 23.10, 24.3, 24.6, 24.7, 25.1, 25.4, 25.5, 33.1, 33.3, 33.21, 41.2, 42.10, 43.5, 44.2, 45.1, 45.2, 45.3, 45.4, 45.5, 45.7, 45.8, 45.9, 45.10, 45.11, 45.12, 45.13, 45.14, 48.3, 48.4, 48.5, 48.6, 49.1, 49.3, 49.4, 49.7, 50.2, 50.3, 50.8_
 
-  - [ ] 18.2 Build the Haul Entry Screen
+  - [~] 18.2 Build the Haul Entry Screen
     - Open only when a dump truck taps `LOADED` (ready-mix `LOADED` and all other statuses go straight to assembly with an empty `LOADED` payload for ready-mix), withhold the frame until confirmed, numeric keypad with touch targets of at least 56 CSS px, source selector with material names preselected from the stored route, optional Scale Ticket Number field, prefill from `ghostlink_last_tonnage` or the nominal tonnage, one-tap confirm for a valid prefill, validation messages showing the entered value and permitted range, no transmission on invalid entry, confirm requests a GPS fix and sends the `LOADED` frame through the Transport Selector, persists the tonnage and a changed source, and cancel changes nothing
     - Keep beacons running while the screen is open
     - Build the screen from `Keypad` (56 px keys, 12 px gaps, `--text-4xl` entry value through `Num` with the unit `t`), `Field`, `Select`, `Button` (confirm 64 px high, cancel 48 px high at the bottom edge), and `Code` for the source names, stacked in portrait and split into context on the left and values with keypad on the right in landscape, with validation messages in the object, condition, action pattern
     - Completion criteria: `docs/ui-review/HaulEntry.md` ticked, `tests/e2e/driver/haul-entry.spec.ts` runs axe with zero serious or critical violations, passes the target size and no-scroll layout checks at 360x640 and 640x360, and visual regression snapshots match in Day and Night in portrait and landscape for the prefilled, invalid-entry, and confirmed states
     - _Requirements: 5.10, 29.1, 29.2, 29.3, 29.4, 29.5, 29.6, 29.7, 29.8, 29.9, 29.10, 29.11, 29.12, 29.13, 29.14, 29.15, 43.4, 45.1, 45.2, 45.8, 45.14, 48.4, 48.6, 49.3, 49.7, 50.2, 50.3, 50.8_
 
-  - [ ] 18.3 Build the ticket view, cancellation notice, and Directions Screen
+  - [~] 18.3 Build the ticket view, cancellation notice, and Directions Screen
     - Show the Active Ticket (cleared when a `POUR_COMPLETE` entry is confirmed or a cancellation arrives, restoring the route destination of the Directions Screen) and keep the Last Poured Ticket out of the ticket view, used only for the `RETURNED_TO_PLANT` reference
     - Active Ticket view with customer, job site, mix design, volume in mÂ³, batch time in local time, and notes in text at least 24 CSS px high, no typing, cancellation notice naming customer and job site with a one-tap dismiss, "Directions" button, Directions Screen opened only by the driver with deep links when online and offline distance, rotating bearing arrow (bearing minus device heading), and ETA when offline, "no coordinates" message, one-tap dismiss, and status buttons available throughout
     - Build the ticket view with `TicketCard` (text at `--text-xl` or `--text-2xl`, never below 24 px for the ticket view body), the cancellation notice as a full-width notice with a 48 px dismiss `Button`, and the Directions Screen from `Num`, `Code`, `Icon` (rotating bearing arrow), and `Button`, with no emoji and no placeholder copy
@@ -803,11 +803,11 @@ The UI design system (Requirements 41 to 50) is built before any Driver App or D
     - Completion criteria: UI Review Checklist records ticked, `tests/e2e/driver/ticket-directions.spec.ts` runs axe with zero serious or critical violations, passes the target size and no-scroll layout checks at 360x640 and 640x360, and visual regression snapshots match in Day and Night in portrait and landscape for the ticket view, the cancellation notice, and the Directions Screen (online and offline variants)
     - _Requirements: 15.1, 15.2, 15.3, 15.4, 15.6, 15.7, 15.8, 15.10, 15.11, 15.12, 15.13, 33.15, 33.16, 33.17, 33.18, 33.21, 33.25, 42.4, 42.8, 43.4, 45.1, 45.2, 45.8, 45.9, 48.4, 48.6, 49.3, 49.7, 50.2, 50.3, 50.8_
 
-  - [ ] 18.4 Write Driver App UI unit tests
+  - [~] 18.4 Write Driver App UI unit tests
     - Call sign login and persistence, Change Driver clears tickets, Haul Entry flow with prefill and invalid entries, Directions rendering and deep link URLs, indicator text, GPS status strings, Wake Lock fallback warning, microphone denial banner, ticket view font size, cancellation notice dismiss
     - _Requirements: 4.2, 4.3, 4.4, 15.6, 15.11, 24.6, 29.6, 29.10, 33.3, 33.15, 33.18_
 
-  - [ ] 18.5 Build the Pour Complete Entry Screen
+  - [~] 18.5 Build the Pour Complete Entry Screen
     - Open only when a ready-mix driver taps `POUR_COMPLETE`, withhold the frame until confirmed, show the ticket volume of the Active Ticket (or the Last Poured Ticket target and persisted entry), a numeric keypad with touch targets of at least 56 CSS px for the Volume Poured, the Volume Returned with an override control, return reason buttons from the config list (none preselected, required while the Volume Returned is above zero, `NONE` at zero), and an optional Signee Name, confirm, and cancel controls
     - Prefill the Volume Poured with the ticket volume and the Volume Returned with `0.0` (or the persisted entry for the ticket), recompute the Volume Returned within 100 ms of a Volume Poured change until the driver overrides it, complete a valid prefill with one tap, and on invalid values keep the screen open with a message stating the entered values, the ticket volume, and the permitted maximum total, without transmitting
     - On confirm request a GPS fix, assemble the `POUR_COMPLETE` frame with the Active Ticket reference, send it through the Transport Selector as a Status Transmission, persist the entry in `PourEntryStore`, clear the Active Ticket, and set the Last Poured Ticket
@@ -817,21 +817,21 @@ The UI design system (Requirements 41 to 50) is built before any Driver App or D
     - Completion criteria: UI Review Checklist records ticked, `tests/e2e/driver/pour-entry.spec.ts` runs axe with zero serious or critical violations, passes the target size and no-scroll layout checks at 360x640 and 640x360, and visual regression snapshots match in Day and Night in portrait and landscape for the prefilled, override, invalid-entry, and no-ticket states
     - _Requirements: 5.13, 35.1, 35.2, 35.3, 35.4, 35.5, 35.6, 35.7, 35.8, 35.9, 35.10, 35.11, 35.12, 35.13, 35.14, 35.15, 35.16, 35.17, 35.18, 43.4, 45.1, 45.2, 45.8, 45.14, 48.4, 48.6, 49.3, 49.7, 50.2, 50.3, 50.8_
 
-  - [ ] 18.6 Write Driver App unit tests for the ready-mix flow
+  - [~] 18.6 Write Driver App unit tests for the ready-mix flow
     - Button set per Vehicle Class (four versus seven buttons), Pour Complete Screen prefill and one-tap confirm, override keeps the Volume Returned, reason buttons required above zero, invalid entry message and no transmission, no-ticket notice and the ticket `0` frame, persisted entry re-sent with a new Sequence Number, Last Poured Ticket used by `RETURNED_TO_PLANT` and cleared afterwards
     - _Requirements: 5.11, 5.12, 5.14, 35.3, 35.7, 35.9, 35.10, 35.14, 35.15_
 
-- [ ] 19. Checkpoint - Driver App complete
+- [~] 19. Checkpoint - Driver App complete
   - Run the Driver App Playwright projects (Day and Night, portrait and landscape): axe with zero serious or critical violations, layout checks, and visual regression, and run `npm run check:ui-review` for every Driver App screen
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 20. Dispatch Dashboard (built on the design system of tasks 22 to 27)
-  - [ ] 20.1 Implement the dashboard client modules
+  - [~] 20.1 Implement the dashboard client modules
     - Create `src/dashboard/sync-client.ts` (WebSocket `/ws` with SSE `/api/events` fallback, snapshot first, disconnected indicator, reconnect every 5 s), `radio-receiver.ts` (decoder worklet, POST valid `0xA*`, `0xB0`, `0xC1`, and `0xD*` frames to `/api/frames/radio`, report `0xC0` frames over the WebSocket with `decoder.downlinkSeen` and do not submit them, report discards over the WebSocket, show a microphone permission error with a retry prompt), and `fleet-state.ts` (client state from the snapshot and events including `pour`, `returned`, and `demurrage` messages and the daily volume summary, per-Channel counts, deduplication by Frame ID, `NO CONTACT` flags)
     - Expose from `fleet-state.ts` and `sync-client.ts` the connection state (`online` or `offline`), the time of the last update for each panel, the data load state of each panel (`loading`, `ready`, `error`), and the alert store of task 25.5, so that panels can render the `empty`, `loading`, `error`, and `offline` states and the offline indicator with the time of the last update
     - _Requirements: 2.1, 2.5, 2.6, 6.2, 6.8, 6.9, 7.1, 7.3, 7.4, 19.5, 27.9, 32.22, 46.7, 46.9, 46.11_
 
-  - [ ] 20.2 Build the fleet, map, frame list, counters, and channel display
+  - [~] 20.2 Build the fleet, map, frame list, counters, and channel display
     - Create the components (the page, grid, and slots come from task 20.12): `FleetPanel` (color-coded status: green `LOADED`, blue `EN_ROUTE`, yellow `DUMPED_AT_HOPPER`, grey `RETURNING`, orange `ARRIVED_ON_SITE`, purple `POUR_STARTED`, teal `POUR_COMPLETE`, brown `RETURNED_TO_PLANT`, last-seen, `NO CONTACT`), `MapPanel` (last positions, beacons move markers without changing status color), `FrameList` (timestamp descending with call sign, source, destination, status, coordinates, received time, Channel), `CountersBar` (valid and discarded frames, per-Channel counts for status frames, beacons, and ACKs kept separate), `ChannelDisplay` (first-arrival Channel per frame, Transmit Station state, dispatch radio busy state)
     - Mount each panel in a `Panel` with `data-panel` of `map`, `fleet`, or `logs` and render its `empty`, `loading`, `error`, and `offline` states through `PanelState` with the messages of design.md
     - Build `FleetPanel` on `DataTable` (default sort by status urgency then call sign, code columns for call sign and status, right-aligned number columns with units, 24-hour times, `/` focuses the fleet filter) with `StatusBadge` for every load status taken from `LOAD_STATUS_VISUALS` (colour token, icon, and configured label, never a literal colour), and the `NO CONTACT` indicator as the dashed signal-off pattern
@@ -895,7 +895,7 @@ The UI design system (Requirements 41 to 50) is built before any Driver App or D
     - New status colors, Volume Review alert fields and link, the correction dialog reuses its Correction ID and rejects invalid volumes, ticket detail shows audit entries in ascending order, a `PENDING` returned concrete record is highlighted and a Disposition submit updates the row, summaries group missing Batching Plants as `UNASSIGNED`, and Site Demurrage rows show the Ticket ID
     - _Requirements: 6.3, 36.7, 37.4, 38.4, 38.8, 39.2, 39.6_
 
-  - [ ] 20.12 Build the Dashboard console shell and layout
+  - [~] 20.12 Build the Dashboard console shell and layout
     - Create `src/app/dashboard/page.tsx` structure and `src/dashboard/console/` with the multi-panel CSS grid from the layout tokens: the wide profile (1600 px and wider, columns 720, `1fr`, 440 px, row ratios 62:38, 54:46, and 56:44) and the compact profile (columns 500, `1fr`, 304 px), a 40 px header with the title, the clock with the time zone, `ConnectionIndicator`, the radio and Transmit Station state, `ThemeToggle` (`DARK`/`LIGHT`, persisted per browser through `theme-store.ts`), and the shortcut help button, a 24 px footer for the counters bar, and 8 px gaps
     - Place the panels as in the wireframes: map, fleet, and Alert Area in the top row, inventory and volumes (side by side in the wide profile and as tabs in the compact profile), tickets, and the logs tabs `FRAMES`, `BILLING`, `TONNAGE`, `RETURNED`, and `HYDRATION` in the bottom row, each with the `data-panel` values `map`, `fleet`, `alerts`, `tickets`, `inventory`, `volumes`, and `logs`, with scrolling confined to individual panels and the panels stacked in one column below 800 px for 400% zoom reflow
     - Create `src/dashboard/console/slots.ts` through which later tasks register their panel components, render each slot as a `PanelState` loading placeholder until a component is registered, and show the offline indicator and the time of the last update on every panel header when the Sync Server connection is lost
