@@ -257,6 +257,63 @@ export function directionsArrowLabel(distance: string, bearing: string): string 
   return `Destination is ${distance} away. Turn to bearing ${bearing} relative to your heading.`;
 }
 
+// Dispatch Dashboard fleet, frame list, counters and channel display (task 20.2; Req 6.1, 6.3, 6.6, 6.7, 27.4, 28.8, 32.21).
+export const fleetLabels = {
+  table: "Fleet",
+  callSign: "CALL SIGN",
+  status: "STATUS",
+  lastSeen: "LAST SEEN",
+  age: "AGE",
+  load: "LOAD",
+  noStatus: "NO STATUS",
+  filterLabel: "FILTER /",
+} as const;
+
+export function fleetNoMatchMessage(query: string): string {
+  return `No call sign or status matches "${query}". Clear the filter to see the whole fleet.`;
+}
+
+export const frameLabels = {
+  table: "Frames",
+  time: "TIME",
+  callSign: "CALL SIGN",
+  source: "SOURCE",
+  destination: "DEST",
+  status: "STATUS",
+  coordinates: "POSITION",
+  received: "RECEIVED",
+  channel: "CHANNEL",
+  ack: "ACK",
+  beacon: "BEACON",
+} as const;
+
+export const counterLabels = {
+  group: "Session counters",
+  framesOk: "FRAMES OK",
+  discarded: "DISCARDED",
+  status: "STATUS",
+  beacons: "BEACONS",
+  acks: "ACKS",
+  radio: "RADIO",
+  internet: "INTERNET",
+} as const;
+
+export const channelLabels = {
+  table: "Channels",
+  channel: "CHANNEL",
+  frames: "FRAMES",
+  lastCallSign: "CALL SIGN",
+  lastAt: "LAST AT",
+  txStation: "TX STATION",
+  radio: "DISPATCH RADIO",
+  radioBusy: "BUSY",
+  radioClear: "CLEAR",
+  radioOff: "NOT LISTENING",
+  txNone: "NONE",
+  txThisBrowser: "THIS BROWSER",
+  txOtherBrowser: "OTHER BROWSER",
+} as const;
+
 // Dispatch Dashboard console shell (task 20.12; Req 46.1, 46.3, 46.5, 46.8, 49.2, 49.3).
 export const dashboardLabels = {
   title: "GHOSTLINK DISPATCH",

@@ -1,0 +1,31 @@
+/* One line in the 24 px footer. Groups are separated by a rule, not by colour. */
+.bar {
+  display: flex;
+  gap: var(--space-5);
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+  white-space: nowrap;
+}
+
+.group {
+  display: inline-flex;
+  gap: var(--space-3);
+  align-items: baseline;
+}
+
+.group + .group {
+  padding-inline-start: var(--space-5);
+  border-inline-start: var(--border-1) solid var(--color-border);
+}
+
+.name {
+  color: var(--color-text);
+  font-weight: var(--weight-semibold);
+}
+
+.channel {
+  color: var(--color-text-muted);
+}

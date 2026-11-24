@@ -86,6 +86,12 @@ export function formatMoney(cents: number): string {
   return `${sign}TTD ${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, "0")}`;
 }
 
+/** Whole count with a comma every three digits: `1204` -> `1,204` (Req 43.5). */
+export function formatCount(n: number): string {
+  const v = Math.max(0, Math.trunc(Number.isFinite(n) ? n : 0));
+  return String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
 /** Header line of every report and export (Req 48.5). */
 export function reportTimeZoneHeader(): string {
   return `Time zone: ${TIME_ZONE} (UTC-04:00)`;

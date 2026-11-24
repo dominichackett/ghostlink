@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { formatLocalTime } from "../../copy/format";
 import { type PanelId } from "../../copy/panel-states";
 import { dashboardLabels } from "../../copy/terms";
@@ -10,6 +10,8 @@ import { PanelState } from "../../ui/PanelState";
 import { Tabs } from "../../ui/primitives/Tabs";
 import type { ReceiverState } from "../radio-receiver";
 import type { SyncClient } from "../sync-client";
+import "../panels/register";
+import { channelStatusStore } from "../panels/channel-status";
 import { ConsoleHeader } from "./ConsoleHeader";
 import { radioLamp, txStationLamp, type TxStationState } from "./header-status";
 import { useDashboardTheme, useLayoutProfile, useNow, useSyncState } from "./hooks";
@@ -49,6 +51,8 @@ export function Console({ client: externalClient, slots = consoleSlots, radio = 
   const nowMs = useNow();
   const [theme, setTheme] = useDashboardTheme();
   const [helpOpen, setHelpOpen] = useState(false);
+  // The channel display reads the radio and Transmit Station state from this store (Req 32.10).
+  useEffect(() => { channelStatusStore.set({ radio, txStation }); }, [radio, txStation]);
   const online = snapshot.connection === "online";
   const ctx: SlotContext = { client, snapshot, offline: !online, nowMs };
 
