@@ -99,7 +99,6 @@ export function MenuSheet({ controller, view, notice = null, onDirections }: Men
         </section>
 
         <Button
-          variant="danger"
           className={styles.wide}
           onClick={() => {
             setOpen(false);

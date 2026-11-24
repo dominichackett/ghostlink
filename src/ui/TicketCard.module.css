@@ -43,3 +43,10 @@
   flex: none;
   min-height: var(--size-target);
 }
+
+/* Customer and job site are the primary labels of the Active Ticket: at least 24 px (Req 45.14). */
+.customer,
+.site {
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl-lh);
+}

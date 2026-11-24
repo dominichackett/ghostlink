@@ -28,8 +28,8 @@
 
 .message {
   padding: var(--space-3) var(--space-4);
-  font-size: var(--text-lg);
-  line-height: var(--text-lg-lh);
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl-lh);
   border-left: var(--border-3) solid var(--color-severity-critical);
 }
 

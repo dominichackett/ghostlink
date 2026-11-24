@@ -76,9 +76,10 @@
   flex: none;
 }
 
-/* The summary rows are 64 / 48 / 64 px in the wireframe. The shared card is 70 px with its default padding. */
+/* The summary rows are 64 / 48 / 64 px in the wireframe. Two 30 px lines (24 px primary labels) and the 2 px borders
+   fill the 64 px card, so it takes no block padding. */
 .summary .ticket {
-  padding-block: var(--space-2);
+  padding-block: 0;
 }
 
 @media (orientation: landscape) {

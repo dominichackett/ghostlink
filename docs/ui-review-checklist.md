@@ -71,6 +71,14 @@ Reviewer: <name>
 | UI-45.13 | Animation is limited to state changes of 200 ms or less with no looping decorative animation | lint, manual | [ ] |
 | UI-45.14 | Primary labels are at least 24 px and status button labels at least 20 px bold | lint, layout | [ ] |
 
+Note on UI-45.14. A primary label is the text a driver reads first to identify the screen's subject or state. Captions, units, hints and secondary lines may be smaller. Status button labels are at least 20 px bold. The Driver App primary labels are:
+
+- Main: the call sign in the header, the current load status in the status block, and the Active Ticket customer and job site.
+- CallSignSelect: the call sign choices.
+- AudioFault: the fault message.
+
+Each later screen record must name its own primary labels in its UI-45.14 row.
+
 ## Requirement 46: Dispatch Dashboard Operations Console
 
 | ID | Check | Verified by | Pass |

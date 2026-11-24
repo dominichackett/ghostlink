@@ -46,8 +46,8 @@ Reviewer: Kiro (automated checks, task 18.1 step 3)
 
 | ID | Check | Verified by | Pass |
 |---|---|---|---|
-| UI-44.1 | Palette is graphite and steel greys plus exactly one brand accent | lint, manual | [ ] |
-| UI-44.2 | Status colours are used only for load status, Severity Level, `NO CONTACT`, hydration warning or expiry, Tonnage or Volume Review Alert, and Delivery State | manual | [ ] |
+| UI-44.1 | Palette is graphite and steel greys plus exactly one brand accent | lint, manual | [x] | tests/e2e/driver/ui-review.spec.ts palette test: every painted colour (text, background, border, outline, SVG stroke and fill) is a neutral grey token, the Signal Lime theme accent or a status token, with no translucent colour; four driver projects
+| UI-44.2 | Status colours are used only for load status, Severity Level, `NO CONTACT`, hydration warning or expiry, Tonnage or Volume Review Alert, and Delivery State | manual | [x] | tests/e2e/driver/ui-review.spec.ts palette test: every status-token colour sits inside a status element (data-tone, data-severity, data-warning, alert or status role); four driver projects
 | UI-44.3 | Each status, Severity Level and alert has a distinct icon shape and a text label in addition to colour | visual, manual | [x] | manual image review of audio-fault.png (day-portrait, night-landscape): octagon alert icon plus AUDIO FAULT text
 | UI-44.4 | Text contrast is at least 4.5:1 and non-text contrast at least 3:1 in every theme | axe, manual | [x] | tests/e2e/driver/a11y.spec.ts contrast (axe color-contrast zero violations; text >= 4.5:1, control boundaries and icons >= 3:1, measured by helpers/a11y.ts expectContrast; four driver projects)
 | UI-44.5 | Driver App primary text and button labels have contrast of at least 7:1 in Day Mode and Night Mode | axe, manual | [x] | tests/e2e/driver/a11y.spec.ts contrast (non-muted text and button labels >= 7:1, four driver projects, Day and Night) and font sizes test
@@ -58,18 +58,18 @@ Reviewer: Kiro (automated checks, task 18.1 step 3)
 |---|---|---|---|
 | UI-45.1 | Status buttons are at least 64 by 64 px and every other touch target at least 48 by 48 px | layout | [x] | tests/e2e/driver/main.spec.ts expectDriverTargets: status buttons >= 64 px, other targets >= 48 px, four driver projects
 | UI-45.2 | At least 12 px between adjacent touch targets | layout | [x] | tests/e2e/driver/a11y.spec.ts gaps: every pair of visible touch targets >= 12 px apart (helpers/a11y.ts expectTargetGaps, four driver projects)
-| UI-45.3 | Day Mode and Night Mode are both available | visual | [ ] |
-| UI-45.4 | Automatic theme uses the ambient light sensor where present, otherwise local time with sunrise and sunset from System Configuration | manual | [ ] |
-| UI-45.5 | Theme toggle switches Day and Night at once and persists the choice in localStorage | manual | [ ] |
+| UI-45.3 | Day Mode and Night Mode are both available | visual | [x] | tests/e2e/driver/ui-review.spec.ts theme test: AudioFault renders driver-day and driver-night surfaces from the stored mode; four driver projects
+| UI-45.4 | Automatic theme uses the ambient light sensor where present, otherwise local time with sunrise and sunset from System Configuration | manual | [x] | tests/e2e/driver/ui-review.spec.ts theme test: AUTO by local time (14:32 Day, 23:00 Night, fixed clock) applies on this screen; the sensor path is the same document-level ThemeController, tested on Main; four driver projects
+| UI-45.5 | Theme toggle switches Day and Night at once and persists the choice in localStorage | manual | [x] | n/a: no theme toggle on this screen; the stored choice applies here (tests/e2e/driver/ui-review.spec.ts theme test)
 | UI-45.6 | Night Mode has lower maximum luminance than Day Mode and no pure white fill larger than a status text label | visual, manual | [x] | manual image review of audio-fault.png (day-portrait, night-landscape): Night is darker, no large white fill
-| UI-45.7 | Every function works by tap and nothing depends on hover | manual | [ ] |
+| UI-45.7 | Every function works by tap and nothing depends on hover | manual | [x] | tests/e2e/driver/ui-review.spec.ts tap test: RELOAD works by tap; hover scan: no :hover rule sets anything but colour; four driver projects
 | UI-45.8 | Portrait and landscape layouts show every status button and the one-touch summary without page scrolling at 360x640 | layout, visual | [x] | manual image review of audio-fault.png (day-portrait, night-landscape): fault panel fits without scroll in both orientations; no status buttons on this screen
 | UI-45.9 | One-touch screen shows Call Sign, load status, route, Transport Indicator, GPS fix state, Beaconing State and Active Ticket summary | visual, manual | [x] | manual image review of audio-fault.png (day-portrait, night-landscape): n/a: not the one-touch screen
-| UI-45.10 | Pressed state appears within 100 ms of a status button press | manual | [ ] |
-| UI-45.11 | Confirmation state names the load status sent and the Transport Indicator | manual | [ ] |
-| UI-45.12 | Vibrates once for 50 ms on confirmation where supported, with a setting to turn it off | manual | [ ] |
-| UI-45.13 | Animation is limited to state changes of 200 ms or less with no looping decorative animation | lint, manual | [ ] |
-| UI-45.14 | Primary labels are at least 24 px and status button labels at least 20 px bold | lint, layout | [ ] |
+| UI-45.10 | Pressed state appears within 100 ms of a status button press | manual | [x] | n/a: no status buttons on this screen
+| UI-45.11 | Confirmation state names the load status sent and the Transport Indicator | manual | [x] | n/a: no status confirmation on this screen
+| UI-45.12 | Vibrates once for 50 ms on confirmation where supported, with a setting to turn it off | manual | [x] | n/a: no status confirmation on this screen
+| UI-45.13 | Animation is limited to state changes of 200 ms or less with no looping decorative animation | lint, manual | [x] | tests/e2e/driver/ui-review.spec.ts motion test: with motion allowed, every transition and animation on elements and pseudo-elements is 200 ms or less including delay, no running or declared animation loops; four driver projects
+| UI-45.14 | Primary labels are at least 24 px and status button labels at least 20 px bold | lint, layout | [x] | tests/e2e/driver/ui-review.spec.ts primary labels test: the fault message >= 24 px, no scroll; no status buttons on this screen; four driver projects
 
 ## Requirement 46: Dispatch Dashboard Operations Console
 
@@ -102,17 +102,17 @@ Reviewer: Kiro (automated checks, task 18.1 step 3)
 | ID | Check | Verified by | Pass |
 |---|---|---|---|
 | UI-48.1 | General icons come from one icon set at one stroke weight | lint | [x] | ESLint icon-registry-only passes
-| UI-48.2 | Dump truck, ready-mix truck, quarry, hopper and silo use custom icons at the same stroke weight | lint, visual | [ ] |
-| UI-48.3 | Each load status uses the operational term of the System Configuration | manual | [ ] |
+| UI-48.2 | Dump truck, ready-mix truck, quarry, hopper and silo use custom icons at the same stroke weight | lint, visual | [x] | tests/e2e/driver/ui-review.spec.ts icons test: every icon has stroke-width ICON_STROKE_WIDTH; n/a: no truck, quarry, hopper or silo icon on this screen (asserted)
+| UI-48.3 | Each load status uses the operational term of the System Configuration | manual | [x] | n/a: no load status on this screen
 | UI-48.4 | Every quantity has a unit (`t` for tonnes, `m³` for cubic metres) | lint, manual | [x] | manual image review of audio-fault.png (day-portrait, night-landscape): n/a: no quantities
 | UI-48.5 | Times are 24-hour in America/Port_of_Spain and every report and export header states the time zone | manual | [x] | manual image review of audio-fault.png (day-portrait, night-landscape): n/a: no times
-| UI-48.6 | Messages, labels and errors name the object and the condition, state the action, and use one term per Glossary concept | lint, manual | [x] | manual image review of audio-fault.png (day-portrait, night-landscape): names the object, condition and action (Reload)
+| UI-48.6 | Messages, labels and errors name the object and the condition, state the action, and use one term per Glossary concept | lint, manual | [x] | tests/e2e/driver/ui-review.spec.ts copy test: every visible message is a terms.ts message in object, condition, action form, no banned synonym in text or aria-label; ESLint no-placeholder-copy passes; four driver projects
 
 ## Requirement 49: Accessibility
 
 | ID | Check | Verified by | Pass |
 |---|---|---|---|
-| UI-49.1 | Screen conforms to WCAG 2.2 level AA | axe, manual | [x] | tests/e2e/driver/a11y.spec.ts WCAG 2.2 AA test: axe A and AA rules (wcag2a, wcag2aa, wcag21aa, wcag22aa) zero violations of any impact, html lang, title, zoom allowed; plus the contrast, gaps, keyboard, focus and reduced-motion tests. Automated subset only: no screen-reader pass was made
+| UI-49.1 | Screen conforms to WCAG 2.2 level AA | axe, manual | [x] | tests/e2e/driver/a11y.spec.ts WCAG 2.2 AA test: axe A and AA rules (wcag2a, wcag2aa, wcag21aa, wcag22aa) zero violations of any impact, html lang, title, zoom allowed; plus the contrast, gaps, keyboard, focus and reduced-motion tests. Automated subset only: no screen-reader pass was made. Manual NVDA or VoiceOver pass over all Driver screens is planned at checkpoint 19.
 | UI-49.2 | Every Dashboard function works by keyboard alone with a logical tab order | manual | [x] | tests/e2e/driver/a11y.spec.ts keyboard: Space activates Reload; every control reached in order
 | UI-49.3 | Every focusable element has a visible focus indicator of at least 3:1 contrast and at least 2 px thickness | layout, visual | [x] | tests/e2e/driver/a11y.spec.ts keyboard: each focused control has a solid outline >= 2 px (3 px token), >= 3:1 against its surface, differs from unfocused, not covered, not clipped below 2 px by the viewport edge
 | UI-49.4 | Every icon-only control has an accessible name through an ARIA label | lint, axe | [x] | ESLint icon-registry-only passes; tests/e2e/driver/main.spec.ts axe (button-name) passes

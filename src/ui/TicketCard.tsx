@@ -27,10 +27,10 @@ export function TicketCard({ ticketId, revision, customer, jobSite, volumeTenths
         <p className={styles.line}>
           <span className={styles.name}>{formatCode(terms.ticket)}</span>{" "}
           <Code>{String(ticketId)}</Code> <span className={styles.rev}>r{revision}</span>{" "}
-          <span className={styles.customer}>{formatCode(customer)}</span>
+          <span className={styles.customer} data-label="customer">{formatCode(customer)}</span>
         </p>
         <p className={styles.line}>
-          <Num value={formatQuantity(volumeTenths, "m³")} /> <span>{formatCode(jobSite)}</span>
+          <Num value={formatQuantity(volumeTenths, "m³")} /> <span className={styles.site} data-label="job-site">{formatCode(jobSite)}</span>
         </p>
       </div>
       {onDirections ? (

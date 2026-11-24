@@ -29,6 +29,17 @@ export interface DriverOptions {
   audioFault?: boolean;
   /** Wake Lock request outcome. Default: granted. `rejected` raises the "screen may lock" warning (Req 24.6). */
   wakeLock?: "granted" | "rejected";
+  /**
+   * Stored theme mode. `project` (default) forces the project theme on every load. `auto`, `day` and `night` seed the
+   * mode once per tab (sessionStorage guard), so a reload keeps what the app stored (Req 45.5).
+   */
+  themeMode?: "project" | "auto" | "day" | "night";
+  /** Clock. Default `FIXED_TIME`, frozen. */
+  time?: Date;
+  /** `running` sets the system time and lets it advance, so the ambient light hold time can elapse (Req 45.4). */
+  clock?: "fixed" | "running";
+  /** Installs a stub `AmbientLightSensor` whose reading is `window.__lux` (Req 45.4). */
+  lightSensor?: boolean;
 }
 
 export const TICKET_FIXTURE = {
@@ -84,7 +95,8 @@ export async function openDriver(
     }),
   );
 
-  await page.clock.setFixedTime(FIXED_TIME);
+  if (opts.clock === "running") await page.clock.setSystemTime(opts.time ?? FIXED_TIME);
+  else await page.clock.setFixedTime(opts.time ?? FIXED_TIME);
   if (opts.gps === false) {
     await context.clearPermissions();
   } else {
@@ -93,12 +105,38 @@ export async function openDriver(
   }
 
   await page.addInitScript(
-    ({ callSign, themeMode, mic, audioFault, wakeLock }) => {
+    ({ callSign, themeMode, mic, audioFault, wakeLock, lightSensor }) => {
       try {
         if (callSign) localStorage.setItem("ghostlink_call_sign", callSign);
-        localStorage.setItem("ghostlink_theme_mode", themeMode);
+        if (themeMode.startsWith("project:")) {
+          localStorage.setItem("ghostlink_theme_mode", themeMode.slice(8));
+        } else if (!sessionStorage.getItem("e2e-theme-seeded")) {
+          sessionStorage.setItem("e2e-theme-seeded", "1");
+          if (themeMode === "auto") localStorage.removeItem("ghostlink_theme_mode");
+          else localStorage.setItem("ghostlink_theme_mode", themeMode);
+        }
       } catch {
         /* storage unavailable */
+      }
+      // Records every vibration request (Req 45.12). Chromium headless may not implement it.
+      const w = window as unknown as { __vibrations: unknown[]; __lux?: number; AmbientLightSensor?: unknown };
+      w.__vibrations = [];
+      Object.defineProperty(navigator, "vibrate", {
+        configurable: true,
+        value: (p: unknown) => {
+          w.__vibrations.push(p);
+          return true;
+        },
+      });
+      if (lightSensor) {
+        w.AmbientLightSensor = class {
+          get illuminance() {
+            return w.__lux;
+          }
+          start() {}
+          stop() {}
+          addEventListener() {}
+        };
       }
       const md = navigator.mediaDevices;
       if (md) {
@@ -154,7 +192,11 @@ export async function openDriver(
     },
     {
       callSign: opts.callSign,
-      themeMode: theme === "driver-day" ? "day" : "night",
+      themeMode:
+        (opts.themeMode ?? "project") === "project"
+          ? `project:${theme === "driver-day" ? "day" : "night"}`
+          : (opts.themeMode as string),
+      lightSensor: opts.lightSensor === true,
       mic: opts.mic ?? "granted",
       audioFault: opts.audioFault === true,
       wakeLock: opts.wakeLock ?? "granted",
@@ -182,7 +224,7 @@ export async function openDriver(
   await page.goto("/driver");
   await page.evaluate(() => document.fonts.ready);
   await page.waitForLoadState("load");
-  await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+  if ((opts.themeMode ?? "project") === "project") await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
   return { assertNone: () => external.assertNone() };
 }
 
@@ -368,4 +410,50 @@ export async function expectMainFullyVisible(page: Page, minNoticeHeightPx = 0):
   if (m.noticesBox) expect(m.noticesBox.scrollHeight, "notice list is clipped").toBeLessThanOrEqual(Math.ceil(m.noticesBox.h) + 1);
   await expectNoOverlaps(page);
   return m;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Screen opening for the UI review checks (task 18.1 step 6b)
+
+export type DriverScreenId = "CallSignSelect" | "Main" | "MenuSheet" | "AudioFault";
+
+/** Main with every optional element on screen: ready-mix, Active Ticket, receipt-off notice, no fix, Wake Lock warning. */
+export const MAIN_RICH: DriverOptions = { callSign: "MIX-01", ticket: true, mic: "denied", gps: false, wakeLock: "rejected" };
+
+/** Region each screen's checks measure. A modal dialog hides the page behind it. */
+export const SCREEN_SCOPE: Record<DriverScreenId, string> = {
+  CallSignSelect: "body",
+  Main: "body",
+  MenuSheet: '[role="dialog"]',
+  AudioFault: "body",
+};
+
+export const DRIVER_SCREEN_IDS: readonly DriverScreenId[] = ["CallSignSelect", "Main", "MenuSheet", "AudioFault"];
+
+/** Opens one Driver screen with the server stubbed. `extra` overrides the stub options. */
+export async function openDriverScreen(
+  page: Page,
+  testInfo: TestInfo,
+  screen: DriverScreenId,
+  extra: Partial<DriverOptions> = {},
+): Promise<{ assertNone: () => void }> {
+  const base: DriverOptions =
+    screen === "CallSignSelect"
+      ? { callSign: null }
+      : screen === "AudioFault"
+        ? { callSign: "DUMP-01", audioFault: true }
+        : MAIN_RICH;
+  const external = await openDriver(page, page.context(), testInfo, { ...base, ...extra });
+  if (screen === "Main" || screen === "MenuSheet") {
+    await waitForScreen(page, "Main");
+    if ((extra.ticket ?? base.ticket) === true) await expect(page.getByText("10482").first()).toBeVisible({ timeout: 15_000 });
+    if (screen === "MenuSheet") {
+      await page.getByRole("button", { name: "Menu", exact: true }).tap();
+      await waitForScreen(page, "MenuSheet");
+      await expect(page.getByRole("dialog")).toBeVisible();
+    }
+  } else {
+    await waitForScreen(page, screen);
+  }
+  return external;
 }

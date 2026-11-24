@@ -39,15 +39,15 @@ Reviewer: Kiro (automated checks, task 18.1 step 3)
 | UI-43.2 | Text font is IBM Plex Sans and monospace font is IBM Plex Mono, taken from the tokens | lint | [x] | ESLint and Stylelint token rules pass (no raw font families)
 | UI-43.3 | Only the named sizes of the type scale are used | lint | [x] | Stylelint token rules pass (type scale tokens only)
 | UI-43.4 | Every number (tonnage, volume, time, coordinate, speed, countdown, Ticket ID) uses a monospace or tabular-figure setting | lint, visual | [x] | manual image review of menu-sheet-open.png (day-portrait, night-landscape): n/a: no numbers on sheet
-| UI-43.5 | Every Call Sign and every source, destination and load status code is monospace and uppercase | lint, visual | [ ] |
+| UI-43.5 | Every Call Sign and every source, destination and load status code is monospace and uppercase | lint, visual | [x] | n/a: the sheet shows no call sign, load status, source or destination code (tests/e2e/driver/ui-review.spec.ts MenuSheet monospace test asserts none appears); four driver projects
 | UI-43.6 | Numbers in table columns are right-aligned | visual, manual | [x] | n/a: no tables on this screen
 
 ## Requirement 44: Color and Status Semantics
 
 | ID | Check | Verified by | Pass |
 |---|---|---|---|
-| UI-44.1 | Palette is graphite and steel greys plus exactly one brand accent | lint, manual | [ ] |
-| UI-44.2 | Status colours are used only for load status, Severity Level, `NO CONTACT`, hydration warning or expiry, Tonnage or Volume Review Alert, and Delivery State | manual | [ ] |
+| UI-44.1 | Palette is graphite and steel greys plus exactly one brand accent | lint, manual | [x] | tests/e2e/driver/ui-review.spec.ts palette test: every painted colour (text, background, border, outline, SVG stroke and fill) is a neutral grey token, the Signal Lime theme accent or a status token, with no translucent colour; four driver projects
+| UI-44.2 | Status colours are used only for load status, Severity Level, `NO CONTACT`, hydration warning or expiry, Tonnage or Volume Review Alert, and Delivery State | manual | [x] | tests/e2e/driver/ui-review.spec.ts palette test: every status-token colour sits inside a status element (data-tone, data-severity, data-warning, alert or status role); four driver projects
 | UI-44.3 | Each status, Severity Level and alert has a distinct icon shape and a text label in addition to colour | visual, manual | [x] | manual image review of menu-sheet-open.png (day-portrait, night-landscape): notice has icon plus text
 | UI-44.4 | Text contrast is at least 4.5:1 and non-text contrast at least 3:1 in every theme | axe, manual | [x] | tests/e2e/driver/a11y.spec.ts contrast (axe color-contrast zero violations; text >= 4.5:1, control boundaries and icons >= 3:1, measured by helpers/a11y.ts expectContrast; four driver projects)
 | UI-44.5 | Driver App primary text and button labels have contrast of at least 7:1 in Day Mode and Night Mode | axe, manual | [x] | tests/e2e/driver/a11y.spec.ts contrast (non-muted text and button labels >= 7:1, four driver projects, Day and Night) and font sizes test
@@ -59,17 +59,17 @@ Reviewer: Kiro (automated checks, task 18.1 step 3)
 | UI-45.1 | Status buttons are at least 64 by 64 px and every other touch target at least 48 by 48 px | layout | [x] | tests/e2e/driver/main.spec.ts expectDriverTargets: status buttons >= 64 px, other targets >= 48 px, four driver projects
 | UI-45.2 | At least 12 px between adjacent touch targets | layout | [x] | tests/e2e/driver/a11y.spec.ts gaps: every pair of visible touch targets >= 12 px apart (helpers/a11y.ts expectTargetGaps, four driver projects)
 | UI-45.3 | Day Mode and Night Mode are both available | visual | [x] | manual image review of menu-sheet-open.png (day-portrait, night-landscape): Theme control offers AUTO, DAY and NIGHT
-| UI-45.4 | Automatic theme uses the ambient light sensor where present, otherwise local time with sunrise and sunset from System Configuration | manual | [ ] |
-| UI-45.5 | Theme toggle switches Day and Night at once and persists the choice in localStorage | manual | [ ] |
+| UI-45.4 | Automatic theme uses the ambient light sensor where present, otherwise local time with sunrise and sunset from System Configuration | manual | [x] | tests/e2e/driver/ui-review.spec.ts theme tests: menu AUTO follows local time from System Configuration and the ambient light sensor where present (ThemeController, fixed clock); four driver projects
+| UI-45.5 | Theme toggle switches Day and Night at once and persists the choice in localStorage | manual | [x] | tests/e2e/driver/ui-review.spec.ts theme test: menu AUTO/DAY/NIGHT radios switch data-theme within 500 ms, set aria-checked and store ghostlink_theme_mode; the choice survives reload; four driver projects
 | UI-45.6 | Night Mode has lower maximum luminance than Day Mode and no pure white fill larger than a status text label | visual, manual | [x] | manual image review of menu-sheet-open.png (day-portrait, night-landscape): Night sheet is dark, no large white fill
-| UI-45.7 | Every function works by tap and nothing depends on hover | manual | [ ] |
-| UI-45.8 | Portrait and landscape layouts show every status button and the one-touch summary without page scrolling at 360x640 | layout, visual | [ ] |
+| UI-45.7 | Every function works by tap and nothing depends on hover | manual | [x] | tests/e2e/driver/ui-review.spec.ts tap test: AUTO radio, vibration switch and Change Driver work by tap; hover scan of the open sheet: no :hover rule sets anything but colour; four driver projects
+| UI-45.8 | Portrait and landscape layouts show every status button and the one-touch summary without page scrolling at 360x640 | layout, visual | [x] | n/a: item covers the main screen. MenuSheet is a dialog with its own scroll area; tests/e2e/driver/main.spec.ts MenuSheet test asserts the dialog stays in the viewport, Change Driver is reachable by scroll and Tab keeps focus in the dialog; four driver projects
 | UI-45.9 | One-touch screen shows Call Sign, load status, route, Transport Indicator, GPS fix state, Beaconing State and Active Ticket summary | visual, manual | [x] | manual image review of menu-sheet-open.png (day-portrait, night-landscape): n/a: not the one-touch screen
-| UI-45.10 | Pressed state appears within 100 ms of a status button press | manual | [ ] |
-| UI-45.11 | Confirmation state names the load status sent and the Transport Indicator | manual | [ ] |
-| UI-45.12 | Vibrates once for 50 ms on confirmation where supported, with a setting to turn it off | manual | [ ] |
-| UI-45.13 | Animation is limited to state changes of 200 ms or less with no looping decorative animation | lint, manual | [ ] |
-| UI-45.14 | Primary labels are at least 24 px and status button labels at least 20 px bold | lint, layout | [ ] |
+| UI-45.10 | Pressed state appears within 100 ms of a status button press | manual | [x] | n/a: no status buttons on the sheet (pressed state tested on Main)
+| UI-45.11 | Confirmation state names the load status sent and the Transport Indicator | manual | [x] | n/a: the confirmation appears on Main (tested there)
+| UI-45.12 | Vibrates once for 50 ms on confirmation where supported, with a setting to turn it off | manual | [x] | tests/e2e/driver/ui-review.spec.ts vibration test: the menu switch turns vibration off (no navigator.vibrate call after a send) and the setting persists across reload; four driver projects
+| UI-45.13 | Animation is limited to state changes of 200 ms or less with no looping decorative animation | lint, manual | [x] | tests/e2e/driver/ui-review.spec.ts motion test: with motion allowed, every transition and animation on elements and pseudo-elements is 200 ms or less including delay, no running or declared animation loops; four driver projects
+| UI-45.14 | Primary labels are at least 24 px and status button labels at least 20 px bold | lint, layout | [x] | n/a: the sheet has no Driver primary label (note under UI-45.14 in docs/ui-review-checklist.md) and no status buttons
 
 ## Requirement 46: Dispatch Dashboard Operations Console
 
@@ -102,17 +102,17 @@ Reviewer: Kiro (automated checks, task 18.1 step 3)
 | ID | Check | Verified by | Pass |
 |---|---|---|---|
 | UI-48.1 | General icons come from one icon set at one stroke weight | lint | [x] | ESLint icon-registry-only passes
-| UI-48.2 | Dump truck, ready-mix truck, quarry, hopper and silo use custom icons at the same stroke weight | lint, visual | [ ] |
-| UI-48.3 | Each load status uses the operational term of the System Configuration | manual | [ ] |
+| UI-48.2 | Dump truck, ready-mix truck, quarry, hopper and silo use custom icons at the same stroke weight | lint, visual | [x] | tests/e2e/driver/ui-review.spec.ts icons test: every icon has stroke-width ICON_STROKE_WIDTH; n/a: no truck, quarry, hopper or silo icon on the sheet (asserted)
+| UI-48.3 | Each load status uses the operational term of the System Configuration | manual | [x] | n/a: the sheet shows no load status (tests/e2e/driver/ui-review.spec.ts MenuSheet monospace test asserts no status label appears)
 | UI-48.4 | Every quantity has a unit (`t` for tonnes, `m³` for cubic metres) | lint, manual | [x] | manual image review of menu-sheet-open.png (day-portrait, night-landscape): n/a: no quantities
 | UI-48.5 | Times are 24-hour in America/Port_of_Spain and every report and export header states the time zone | manual | [x] | manual image review of menu-sheet-open.png (day-portrait, night-landscape): n/a: no times
-| UI-48.6 | Messages, labels and errors name the object and the condition, state the action, and use one term per Glossary concept | lint, manual | [x] | manual image review of menu-sheet-open.png (day-portrait, night-landscape): Directions and notice messages name the object, condition and action
+| UI-48.6 | Messages, labels and errors name the object and the condition, state the action, and use one term per Glossary concept | lint, manual | [x] | tests/e2e/driver/ui-review.spec.ts copy test: every visible message is a terms.ts message in object, condition, action form, no banned synonym in text or aria-label; ESLint no-placeholder-copy passes; four driver projects
 
 ## Requirement 49: Accessibility
 
 | ID | Check | Verified by | Pass |
 |---|---|---|---|
-| UI-49.1 | Screen conforms to WCAG 2.2 level AA | axe, manual | [x] | tests/e2e/driver/a11y.spec.ts WCAG 2.2 AA test: axe A and AA rules (wcag2a, wcag2aa, wcag21aa, wcag22aa) zero violations of any impact, html lang, title, zoom allowed; plus the contrast, gaps, keyboard, focus and reduced-motion tests. Automated subset only: no screen-reader pass was made
+| UI-49.1 | Screen conforms to WCAG 2.2 level AA | axe, manual | [x] | tests/e2e/driver/a11y.spec.ts WCAG 2.2 AA test: axe A and AA rules (wcag2a, wcag2aa, wcag21aa, wcag22aa) zero violations of any impact, html lang, title, zoom allowed; plus the contrast, gaps, keyboard, focus and reduced-motion tests. Automated subset only: no screen-reader pass was made. Manual NVDA or VoiceOver pass over all Driver screens is planned at checkpoint 19.
 | UI-49.2 | Every Dashboard function works by keyboard alone with a logical tab order | manual | [x] | tests/e2e/driver/a11y.spec.ts keyboard: MenuSheet opens by Enter, focus stays in the dialog forwards and backwards, Enter selects a theme, Space toggles vibration, Escape closes and returns focus to the Menu button
 | UI-49.3 | Every focusable element has a visible focus indicator of at least 3:1 contrast and at least 2 px thickness | layout, visual | [x] | tests/e2e/driver/a11y.spec.ts keyboard: each focused control has a solid outline >= 2 px (3 px token), >= 3:1 against its surface, differs from unfocused, not covered, not clipped below 2 px by the viewport edge
 | UI-49.4 | Every icon-only control has an accessible name through an ARIA label | lint, axe | [x] | ESLint icon-registry-only passes; tests/e2e/driver/main.spec.ts axe (button-name) passes

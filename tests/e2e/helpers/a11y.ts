@@ -562,3 +562,182 @@ export async function liveRegionOf(page: Page, selector: string): Promise<{ desc
     }));
   }, selector);
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// UI review checks (task 18.1 step 6b): colour use, hover rules, motion budget, label sizes
+
+export interface ColorUse {
+  hex: string;
+  alpha: number;
+  prop: string;
+  el: string;
+  /** Nearest ancestor (or self) that marks a status context: data-tone, data-severity, data-warning, alert or status role. */
+  ctx: string | null;
+}
+
+/** Every colour painted by a visible element under `scope`: text, background, borders, outline, SVG stroke and fill. */
+export async function scanColorUse(page: Page, scope = "body"): Promise<ColorUse[]> {
+  return page.evaluate((sel) => {
+    const out: { hex: string; alpha: number; prop: string; el: string; ctx: string | null }[] = [];
+    const root = document.querySelector(sel);
+    if (!root) return out;
+    const hex2 = (n: number) => Math.round(n).toString(16).padStart(2, "0");
+    const parse = (v: string): { hex: string; alpha: number } | null => {
+      const m = /^rgba?\(([^)]+)\)$/.exec(v.trim());
+      if (!m) return null;
+      const p = m[1].split(/[\s,/]+/).filter(Boolean).map(Number);
+      return { hex: `#${hex2(p[0])}${hex2(p[1])}${hex2(p[2])}`.toUpperCase(), alpha: p.length > 3 ? p[3] : 1 };
+    };
+    const describe = (el: Element) => {
+      const h = el as HTMLElement;
+      const d = h.dataset ?? {};
+      const bits = Object.entries(d).slice(0, 2).map(([k, v]) => `[data-${k}=${v}]`).join("");
+      const txt = (el.textContent ?? "").trim().slice(0, 18);
+      return `${el.tagName.toLowerCase()}${bits}${txt ? ` "${txt}"` : ""}`;
+    };
+    const ctxOf = (el: Element) => {
+      const c = el.closest('[data-tone],[data-severity],[data-warning="true"],[role="alert"],[role="status"]');
+      if (!c) return null;
+      const d = (c as HTMLElement).dataset;
+      return `${c.tagName.toLowerCase()}[${d.tone ? `tone=${d.tone}` : d.severity ? `severity=${d.severity}` : d.warning ? "warning" : `role=${c.getAttribute("role")}`}]`;
+    };
+    const push = (el: Element, prop: string, value: string) => {
+      if (value === "none" || value === "transparent") return;
+      const c = parse(value);
+      if (!c) {
+        out.push({ hex: `unparsed:${value}`, alpha: 1, prop, el: describe(el), ctx: ctxOf(el) });
+        return;
+      }
+      if (c.alpha === 0) return;
+      out.push({ hex: c.hex, alpha: c.alpha, prop, el: describe(el), ctx: ctxOf(el) });
+    };
+    const els = [root, ...Array.from(root.querySelectorAll("*"))];
+    for (const el of els) {
+      if (el.closest("nextjs-portal, script, style")) continue;
+      const cs = getComputedStyle(el);
+      if (cs.display === "none" || cs.visibility === "hidden") continue;
+      const isSvgShape = el instanceof SVGElement && !(el instanceof SVGSVGElement);
+      if (!isSvgShape && el.getClientRects().length === 0) continue;
+      const ownText = Array.from(el.childNodes).some((n) => n.nodeType === 3 && (n.textContent ?? "").trim() !== "");
+      if (ownText) push(el, "color", cs.color);
+      if (!isSvgShape) push(el, "background-color", cs.backgroundColor);
+      for (const side of ["top", "right", "bottom", "left"] as const) {
+        const w = parseFloat(cs.getPropertyValue(`border-${side}-width`));
+        const s = cs.getPropertyValue(`border-${side}-style`);
+        if (w > 0 && s !== "none") push(el, `border-${side}-color`, cs.getPropertyValue(`border-${side}-color`));
+      }
+      if (cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0) push(el, "outline-color", cs.outlineColor);
+      if (isSvgShape) {
+        push(el, "stroke", cs.stroke);
+        push(el, "fill", cs.fill);
+      }
+    }
+    return out;
+  }, scope);
+}
+
+export interface HoverRule {
+  selector: string;
+  props: string[];
+}
+
+/** Every `:hover` rule in the loaded style sheets, with the properties it sets. */
+export async function listHoverRules(page: Page): Promise<HoverRule[]> {
+  return page.evaluate(() => {
+    const out: { selector: string; props: string[] }[] = [];
+    const visit = (rules: CSSRuleList) => {
+      for (const r of Array.from(rules)) {
+        if (r instanceof CSSStyleRule) {
+          if (/:hover/.test(r.selectorText)) out.push({ selector: r.selectorText, props: Array.from(r.style) });
+        } else if ("cssRules" in r) {
+          visit((r as CSSGroupingRule).cssRules);
+        }
+      }
+    };
+    for (const s of Array.from(document.styleSheets)) {
+      try {
+        visit(s.cssRules);
+      } catch {
+        // Cross-origin sheet: the apps load none.
+      }
+    }
+    return out;
+  });
+}
+
+/**
+ * Motion budget (Req 45.13): with motion allowed, every transition and animation, on elements and on `::before` and
+ * `::after`, lasts at most `maxMs` including delay, nothing loops, and no loaded rule loops.
+ */
+export async function expectMotionBudget(page: Page, maxMs = 200): Promise<{ longestMs: number }> {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const r = await page.evaluate((max) => {
+    const ms = (v: string) => v.split(",").map((x) => (x.trim().endsWith("ms") ? parseFloat(x) : parseFloat(x) * 1000) || 0);
+    const problems: string[] = [];
+    let longest = 0;
+    const check = (el: Element, pseudo: string | null) => {
+      const cs = getComputedStyle(el, pseudo);
+      const td = ms(cs.transitionDuration);
+      const tl = ms(cs.transitionDelay);
+      td.forEach((d, i) => {
+        const total = d + tl[i % tl.length];
+        longest = Math.max(longest, total);
+        if (total > max) problems.push(`${el.tagName.toLowerCase()}${pseudo ?? ""}: transition ${total} ms`);
+      });
+      if (cs.animationName !== "none") {
+        const ad = ms(cs.animationDuration);
+        const al = ms(cs.animationDelay);
+        ad.forEach((d, i) => {
+          const total = d + al[i % al.length];
+          longest = Math.max(longest, total);
+          if (total > max) problems.push(`${el.tagName.toLowerCase()}${pseudo ?? ""}: animation ${cs.animationName} ${total} ms`);
+        });
+        if (cs.animationIterationCount.split(",").some((c) => c.trim() === "infinite")) {
+          problems.push(`${el.tagName.toLowerCase()}${pseudo ?? ""}: animation ${cs.animationName} loops`);
+        }
+      }
+    };
+    document.querySelectorAll("*").forEach((el) => {
+      check(el, null);
+      check(el, "::before");
+      check(el, "::after");
+    });
+    const loops = document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations === Infinity).length;
+    const rules: string[] = [];
+    const visit = (list: CSSRuleList) => {
+      for (const rule of Array.from(list)) {
+        if (rule instanceof CSSStyleRule && /infinite/.test(rule.style.animationIterationCount)) rules.push(rule.selectorText);
+        else if ("cssRules" in rule) visit((rule as CSSGroupingRule).cssRules);
+      }
+    };
+    for (const s of Array.from(document.styleSheets)) {
+      try {
+        visit(s.cssRules);
+      } catch {
+        // Cross-origin sheet: the apps load none.
+      }
+    }
+    return { problems, loops, rules, longest };
+  }, maxMs);
+  expect(r.problems, `transitions and animations over ${maxMs} ms`).toEqual([]);
+  expect(r.loops, "running animations that loop forever").toBe(0);
+  expect(r.rules, "rules with animation-iteration-count: infinite").toEqual([]);
+  return { longestMs: r.longest };
+}
+
+/** Computed font size and weight of every element matching each selector. Fails when a selector matches nothing. */
+export async function measureLabels(
+  page: Page,
+  selectors: Record<string, string>,
+): Promise<Record<string, { px: number; weight: number; text: string }[]>> {
+  return page.evaluate((sels) => {
+    const out: Record<string, { px: number; weight: number; text: string }[]> = {};
+    for (const [name, sel] of Object.entries(sels)) {
+      out[name] = Array.from(document.querySelectorAll(sel)).map((el) => {
+        const cs = getComputedStyle(el);
+        return { px: parseFloat(cs.fontSize), weight: Number(cs.fontWeight), text: (el.textContent ?? "").trim().slice(0, 30) };
+      });
+    }
+    return out;
+  }, selectors);
+}

@@ -40,6 +40,12 @@ export function StatusButton({ status, label, state = "idle", onActivate, wide, 
 
   const onPointerDown = (e: PointerEvent<HTMLButtonElement>) => {
     if (disabled || e.button > 0) return;
+    // A mouse or pen released outside the button would otherwise leave it pressed. Touch captures implicitly.
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Not an active pointer (synthetic event): the pressed state still applies.
+    }
     setDown(true);
   };
   const onPointerUp = (e: PointerEvent<HTMLButtonElement>) => {

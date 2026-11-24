@@ -65,9 +65,9 @@
 }
 
 .name {
-  font-size: var(--text-xl);
+  font-size: var(--text-2xl);
   font-weight: var(--weight-bold);
-  line-height: var(--text-xl-lh);
+  line-height: var(--text-2xl-lh);
 }
 
 .vehicle {
