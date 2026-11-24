@@ -11,6 +11,7 @@ import { AudioFault } from "./AudioFault";
 import { CallSignSelect } from "./CallSignSelect";
 import { createBrowserDriverDeps } from "./browser-deps";
 import { DriverController, type DriverViewModel } from "./driver-controller";
+import { resolveScreen } from "../ticket-screens";
 import { Main } from "./Main";
 import { SCREEN_RENDERERS, type DriverScreenId, type ScreenRouter } from "./screen-router";
 import { DECODER_MODULE_URL, ENCODER_MODULE_URL } from "./worklet-urls";
@@ -110,11 +111,20 @@ interface ReadyScreensProps {
   onTapStatus: (code: number) => void;
 }
 
-/** `Main` unless a registered screen is open or an Active Ticket revision was cancelled (Req 33.6). */
+/**
+ * `Main` unless a registered screen is open or an Active Ticket revision was cancelled (Req 33.17). `resolveScreen`
+ * closes the ticket view when the Active Ticket is gone and lets the cancellation notice replace the ticket view and
+ * Directions. A requested screen that is replaced is also closed here, so it does not reopen after the notice.
+ */
 function ReadyScreens({ controller, view, router, screen, onCloseScreen, notice, onTapStatus }: ReadyScreensProps) {
-  const open = screen ?? (view.cancelNotice ? "cancelNotice" : null);
+  const open = resolveScreen(screen, view);
+  useEffect(() => {
+    if (screen !== null && open !== screen) onCloseScreen();
+  }, [screen, open, onCloseScreen]);
   const render = open ? SCREEN_RENDERERS[open] : undefined;
-  if (render) return <>{render({ controller, view, onClose: onCloseScreen })}</>;
+  if (render) {
+    return <>{render({ controller, view, onClose: onCloseScreen, onTapStatus, notice, onOpenScreen: router.open })}</>;
+  }
   return <Main controller={controller} view={view} router={router} notice={notice} onTapStatus={onTapStatus} />;
 }
 

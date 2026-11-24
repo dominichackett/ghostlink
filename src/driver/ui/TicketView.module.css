@@ -1,0 +1,136 @@
+/* Portrait 360x640 budget: 8 + 48 (header) + 12 + details (flex) + 12 + 48 (Directions) + 12 + 170 (dock) + 8 = 318 px,
+   which leaves 322 px for the details. Landscape 640x360: the left column is the header (48) and the details (284);
+   the right column is Directions (48) above the dock (170). The details scroll inside their own region when a long
+   note does not fit, so the page never scrolls. */
+.screen {
+  display: grid;
+  grid-template:
+    "header" auto
+    "details" minmax(0, 1fr)
+    "directions" auto
+    "dock" auto / minmax(0, 1fr);
+  gap: var(--space-4);
+  box-sizing: border-box;
+  height: 100dvh;
+  padding: var(--space-3) var(--space-4);
+  overflow: hidden;
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+.header {
+  display: flex;
+  grid-area: header;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: var(--size-target);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  line-height: var(--text-2xl-lh);
+  letter-spacing: var(--tracking-caps);
+}
+
+.rev {
+  color: var(--color-text-muted);
+}
+
+.close {
+  flex: none;
+}
+
+.details {
+  grid-area: details;
+  min-height: 0;
+  padding: var(--space-3) var(--space-4);
+  overflow-y: auto;
+  background: var(--color-surface);
+  border: var(--border-1) solid var(--color-border-subtle);
+  border-left: var(--border-3) solid var(--color-accent);
+  border-radius: var(--radius-1);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.label {
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  line-height: var(--text-md-lh);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+/* Ticket text is 24 px (Req 33.15). */
+.value,
+.notes {
+  margin: 0;
+  min-width: 0;
+  font-size: var(--text-2xl);
+  line-height: var(--text-2xl-lh);
+  overflow-wrap: anywhere;
+}
+
+.value {
+  font-weight: var(--weight-semibold);
+}
+
+.notes {
+  white-space: pre-wrap;
+}
+
+.notes[data-empty="true"] {
+  color: var(--color-text-muted);
+}
+
+.empty {
+  grid-area: details;
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: var(--text-lg-lh);
+}
+
+.directions {
+  grid-area: directions;
+  min-height: var(--size-target);
+}
+
+.dock {
+  grid-area: dock;
+}
+
+@media (orientation: landscape) {
+  .screen {
+    grid-template:
+      "header directions" auto
+      "details dock" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
+    padding-block: var(--space-2);
+  }
+
+  .dock {
+    align-self: end;
+  }
+}

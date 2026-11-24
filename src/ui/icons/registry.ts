@@ -4,7 +4,7 @@
  * stroke weight 1.75, square caps and mitred joins. Feature code uses `Icon` with an id from here.
  */
 import {
-  ArrowRight, Check, X, ChevronUp, ChevronDown, ChevronRight, Menu, Sun, Moon, Navigation,
+  ArrowRight, ArrowUp, Check, X, ChevronUp, ChevronDown, ChevronRight, Menu, Sun, Moon, Navigation,
   MapPin, RadioTower, Wifi, Satellite, Pause, Play, Clock, Search, RefreshCw, Plus, Pencil,
   Send, Ticket, Keyboard, Crosshair, Minus,
 } from "lucide-react";
@@ -17,6 +17,7 @@ export const ICON_LINEJOIN = "miter" as const;
 
 export const LUCIDE_ICONS = {
   "arrow-right": ArrowRight,
+  "arrow-up": ArrowUp,
   check: Check,
   x: X,
   "chevron-up": ChevronUp,

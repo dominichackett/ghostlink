@@ -26,6 +26,7 @@ import { FeedbackService, type Confirmation, type FeedbackDeps, type TransportLa
 import { FrameAssembler, type AssembledFrame, type TicketRefStatus } from "../frame-assembler";
 import {
   GeoService,
+  type GpsFix,
   type GeolocationLike,
   type GpsStatus,
   type WakeLockLike,
@@ -114,6 +115,14 @@ export interface CallSignChoice {
   vehicleClass: string;
 }
 
+/** Latest GPS fix as the Directions Screen needs it (Req 15.8). Speed in m/s, heading in degrees `[0, 360)`. */
+export interface PositionView {
+  lat: number;
+  lon: number;
+  speedMs?: number;
+  headingDeg?: number;
+}
+
 export interface GpsView {
   status: GpsStatus;
   /** Age of the latest fix in whole seconds, null when there is none (Req 24.3). */
@@ -153,6 +162,8 @@ export interface DriverViewModel {
   /** Local time of the last status send, shown when the confirmation expires (Req 45.11). */
   lastSentAtLocal: string | null;
   gps: GpsView;
+  /** Latest GPS fix, or null before the first fix. Read by the Directions Screen (Req 15.6, 15.8). */
+  position: PositionView | null;
   /** Message when the last status frame went out with position 0.0, 0.0 (Req 5.4). */
   noGpsFixIndicator: string | null;
   beaconing: Beaconing;
@@ -188,6 +199,7 @@ const EMPTY_VIEW: DriverViewModel = {
   confirmation: null,
   lastSentAtLocal: null,
   gps: { status: "ACQUIRING", fixAgeSec: null },
+  position: null,
   noGpsFixIndicator: null,
   beaconing: "STOPPED",
   wakeLockWarning: null,
@@ -238,6 +250,17 @@ export type StatusTapResult =
 const STATUS_KEY_BY_CODE = new Map<number, TicketStatusLabelKey>(
   TICKET_STATUS_LABEL_KEYS.map((k) => [StatusCode[k], k]),
 );
+
+/** View of the latest fix: speed converted from km/h to m/s for the Offline Directions ETA (Req 15.8, 15.10). */
+function positionOf(fix: GpsFix | null): PositionView | null {
+  if (!fix) return null;
+  return {
+    lat: fix.lat,
+    lon: fix.lon,
+    ...(fix.speedKmh !== undefined ? { speedMs: fix.speedKmh / 3.6 } : {}),
+    ...(fix.headingDeg !== undefined ? { headingDeg: fix.headingDeg } : {}),
+  };
+}
 
 /** Age of the GPS fix on screen is refreshed this often. Not a product setting. */
 export const VIEW_TICK_MS = 1000;
@@ -862,6 +885,7 @@ export class DriverController {
         : null,
       lastSentAtLocal: feedback.lastSentAtMs === null ? null : formatLocalTime(feedback.lastSentAtMs),
       gps: { status: geo.status, fixAgeSec: geo.fixAgeSec },
+      position: positionOf(m.geo.latestFix()),
       noGpsFixIndicator: this.lastStatusNoFix ? gpsNoFix() : null,
       beaconing: m.scheduler.snapshot().beaconing,
       wakeLockWarning: geo.wakeLockWarning ? wakeLockWarningMessage() : null,

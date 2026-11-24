@@ -5,7 +5,10 @@
 
 import { createElement, type ReactNode } from "react";
 import type { DriverController, DriverViewModel } from "./driver-controller";
+import { CancelNotice } from "./CancelNotice";
+import { Directions } from "./Directions";
 import { HaulEntry } from "./HaulEntry";
+import { TicketView } from "./TicketView";
 
 export type DriverScreenId =
   | "haulEntry"
@@ -20,16 +23,25 @@ export interface DriverScreenProps {
   view: DriverViewModel;
   /** Returns to `Main`. */
   onClose: () => void;
+  /** Sends a status from a screen that has a status dock (Directions, ticket view, cancellation notice). */
+  onTapStatus?: (code: number) => void;
+  /** Message of the last status that could not be sent or opened. */
+  notice?: string | null;
+  /** Opens another screen, for example Directions from the ticket view. False when it is not available. */
+  onOpenScreen?: (id: DriverScreenId) => boolean;
 }
 
 export type DriverScreenRenderer = (props: DriverScreenProps) => ReactNode;
 
 /**
  * Registry filled by the screen tasks. Add one entry per screen. This file has no JSX, so entries use `createElement`.
- * Task 18.2 registered `haulEntry`.
+ * Task 18.2 registered `haulEntry`; task 18.3 registered `directions`, `ticketView` and `cancelNotice`.
  */
 export const SCREEN_RENDERERS: Partial<Record<DriverScreenId, DriverScreenRenderer>> = {
   haulEntry: (props) => createElement(HaulEntry, props),
+  directions: (props) => createElement(Directions, props),
+  ticketView: (props) => createElement(TicketView, props),
+  cancelNotice: (props) => createElement(CancelNotice, props),
 };
 
 export interface ScreenRouter {

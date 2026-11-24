@@ -34,6 +34,7 @@ export function Main({ controller, view, router, notice, onTapStatus }: MainProp
   const ticket = view.activeTicket;
   const canDirections = router.has("directions");
   const openDirections = canDirections ? () => void router.open("directions") : undefined;
+  const openTicketView = router.has("ticketView") ? () => void router.open("ticketView") : undefined;
 
   return (
     <main className={styles.main} data-screen="Main" data-buttons={count}>
@@ -76,6 +77,7 @@ export function Main({ controller, view, router, notice, onTapStatus }: MainProp
             jobSite={ticket.jobSite}
             volumeTenths={ticket.volumeTenths}
             onDirections={openDirections}
+            onOpen={openTicketView}
             className={styles.ticket}
           />
         ) : null}

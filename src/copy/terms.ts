@@ -112,6 +112,10 @@ export const driverLabels = {
   menu: "Menu",
   menuTitle: "Menu",
   menuClose: "Close menu",
+  /** ALL STATUSES button of the status dock and its sheet (Req 15.3, 15.12, 33.21). */
+  allStatuses: "ALL STATUSES",
+  allStatusesTitle: "ALL STATUSES",
+  allStatusesClose: "Close all statuses",
   noticesTitle: "Notices",
   directions: "DIRECTIONS",
   theme: "Theme",
@@ -197,6 +201,60 @@ export const tonnageMessages = {
 
 export function haulSourceMissingMessage(): string {
   return "Source is not selected. Select the source quarry, then tap Confirm.";
+}
+
+// Ticket View, Cancel Notice and Directions Screen (task 18.3; Req 15.1-15.13, 33.15-33.18).
+export const ticketViewLabels = {
+  title: "TICKET",
+  close: "CLOSE",
+  customer: "Customer",
+  jobSite: "Job site",
+  mixDesign: "Mix design",
+  volume: "Volume",
+  batchTime: "Batch time",
+  notes: "Notes",
+  notesNone: "NO NOTES",
+  notesRegion: "Ticket notes",
+} as const;
+
+export function ticketViewEmptyMessage(): string {
+  return "There is no active ticket. Tap Close to return to the main screen.";
+}
+
+export const cancelNoticeLabels = {
+  title: "TICKET CANCELLED",
+  dismiss: "DISMISS",
+} as const;
+
+/** Names the customer and the job site (Req 33.17). Directions go back to the route destination (Req 15.15). */
+export function cancelNoticeMessage(ticketId: number, customer: string, jobSite: string): string {
+  return `Ticket ${ticketId} for ${formatCode(customer)} at ${formatCode(jobSite)} is cancelled. Directions now use the route destination. Tap Dismiss.`;
+}
+
+export const directionsLabels = {
+  title: "DIRECTIONS",
+  dismiss: "DISMISS",
+  destination: "Destination",
+  distance: "DISTANCE",
+  bearing: "BEARING",
+  eta: "ETA",
+  openIn: "Open in",
+  google: "GOOGLE",
+  apple: "APPLE",
+  waze: "WAZE",
+  googleName: "Google Maps",
+  appleName: "Apple Maps",
+  wazeName: "Waze",
+  arrow: "Direction to destination",
+  noCoordinates: "NO COORDINATES",
+} as const;
+
+export function directionsNoPositionMessage(): string {
+  return "GPS has no fix, so directions cannot start. Wait for a GPS fix. Status buttons still work.";
+}
+
+export function directionsArrowLabel(distance: string, bearing: string): string {
+  return `Destination is ${distance} away. Turn to bearing ${bearing} relative to your heading.`;
 }
 
 // Dispatch Dashboard console shell (task 20.12; Req 46.1, 46.3, 46.5, 46.8, 49.2, 49.3).

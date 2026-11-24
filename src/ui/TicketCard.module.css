@@ -17,6 +17,20 @@
   min-width: 0;
 }
 
+/* The text area as a button: same look, at least 48 px high, opens the ticket view. */
+.open {
+  flex: 1;
+  min-height: var(--size-target);
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
 .line {
   margin: 0;
   overflow: hidden;

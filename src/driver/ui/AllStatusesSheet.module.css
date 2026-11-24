@@ -1,0 +1,32 @@
+/* 360x640: 2 columns, 4 rows of 64 px with 12 px gaps (300 px) under a 48 px header inside 40 px of padding.
+   640x360: 3 columns, 3 rows (216 px), which fits the 336 px the dialog may use. Neither needs a scroll. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: var(--size-status-button);
+  gap: var(--space-3);
+}
+
+.cell {
+  display: flex;
+  min-width: 0;
+}
+
+.cell[data-wide="true"] {
+  grid-column: 1 / -1;
+}
+
+.cell .status {
+  gap: var(--space-2);
+  padding-inline: var(--space-1);
+}
+
+@media (orientation: landscape) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .cell[data-wide="true"] {
+    grid-column: auto;
+  }
+}

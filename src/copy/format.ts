@@ -36,6 +36,32 @@ export function formatLocalTime(utcMs: number): string {
   return `${p.hour}:${p.minute}:${p.second}`;
 }
 
+/** `HH:mm` in 24-hour America/Port_of_Spain time, for a batch time given in Unix seconds (Req 33.15, 48.5). */
+export function formatBatchTime(unixSeconds: number): string {
+  const p = partsOf(unixSeconds * 1000);
+  return `${p.hour}:${p.minute}`;
+}
+
+/** Distance in metres below 1 km (`850 m`), else kilometres with one decimal (`12.4 km`) (Req 15.8, 48.4). */
+export function formatDistance(metres: number): string {
+  const m = Math.max(0, Math.round(metres));
+  if (m < 1000) return `${m}${NBSP}m`;
+  return `${(m / 1000).toFixed(1)}${NBSP}km`;
+}
+
+/** Whole minutes (`7 min`), or `1 h 05 min` from 60 minutes. Undefined means the speed is zero or unknown: `UNAVAILABLE` (Req 15.10). */
+export function formatEta(seconds: number | undefined): string {
+  if (seconds === undefined || !Number.isFinite(seconds)) return "UNAVAILABLE";
+  const min = Math.max(1, Math.round(seconds / 60));
+  if (min < 60) return `${min}${NBSP}min`;
+  return `${Math.floor(min / 60)}${NBSP}h ${String(min % 60).padStart(2, "0")}${NBSP}min`;
+}
+
+/** Compass bearing in whole degrees, `0` to `359` (Req 15.8). */
+export function formatBearing(degrees: number): string {
+  return `${Math.round(((degrees % 360) + 360) % 360) % 360}${NBSP}deg`;
+}
+
 /** `14:32:07 AST (UTC-4)`: the header clock, 24-hour with the time zone (Req 46.1, 48.5). */
 export function formatClockWithZone(utcMs: number): string {
   return `${formatLocalTime(utcMs)} ${TIME_ZONE_LABEL}`;

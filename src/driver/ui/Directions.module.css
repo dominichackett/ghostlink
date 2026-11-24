@@ -1,0 +1,212 @@
+/* Portrait 360x640 budget: 8 + 48 (header) + 12 + 60 (destination, two lines at most) + 12 + body (flex) + 12 + 170 (dock)
+   + 8 = 330 px, which leaves 310 px for the body. The offline body is the arrow (80 px) beside three stats of 50 px with 4 px
+   gaps (158 px). Landscape 640x360: header, destination and body on the left, the dock on the right. */
+.screen {
+  display: grid;
+  grid-template:
+    "header" auto
+    "destination" auto
+    "body" minmax(0, 1fr)
+    "dock" auto / minmax(0, 1fr);
+  gap: var(--space-4);
+  box-sizing: border-box;
+  height: 100dvh;
+  padding: var(--space-3) var(--space-4);
+  overflow: hidden;
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+.header {
+  display: flex;
+  grid-area: header;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: var(--size-target);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  line-height: var(--text-2xl-lh);
+  letter-spacing: var(--tracking-caps);
+}
+
+.dismiss {
+  flex: none;
+}
+
+.destination {
+  display: flex;
+  grid-area: destination;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.destination-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pin {
+  flex: none;
+  color: var(--color-accent);
+}
+
+.label {
+  color: var(--color-text-muted);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  line-height: var(--text-md-lh);
+  letter-spacing: var(--tracking-caps);
+  text-transform: uppercase;
+}
+
+.name {
+  overflow-wrap: anywhere;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  line-height: var(--text-2xl-lh);
+}
+
+.body {
+  display: flex;
+  grid-area: body;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 0;
+  min-width: 0;
+}
+
+.message {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-xl);
+  line-height: var(--text-xl-lh);
+  background: var(--color-surface);
+  border-left: var(--border-3) solid var(--color-severity-warning);
+  border-radius: var(--radius-1);
+}
+
+.message-icon {
+  flex: none;
+  margin-top: var(--space-2);
+}
+
+.links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.links-label {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-lg);
+  line-height: var(--text-lg-lh);
+}
+
+.links-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: var(--size-target);
+  padding: 0 var(--space-3);
+  color: var(--color-text);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  line-height: var(--text-lg-lh);
+  letter-spacing: var(--tracking-caps);
+  text-decoration: none;
+  background: var(--color-surface);
+  border: var(--border-2) solid var(--color-border);
+  border-radius: var(--radius-1);
+}
+
+.link:active {
+  background: var(--color-surface-pressed);
+}
+
+.offline {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.arrow {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--size-bearing-arrow);
+  height: var(--size-bearing-arrow);
+  color: var(--color-accent);
+  transform: rotate(var(--arrow-turn, 0deg));
+  transition: transform var(--motion-slow) var(--ease-standard);
+}
+
+.arrow svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* The arrow turns at once when the driver asks for reduced motion (Req 45.13, 49.5). */
+@media (prefers-reduced-motion: reduce) {
+  .arrow {
+    transition: none;
+  }
+}
+
+.stats {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.figure {
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  line-height: var(--text-2xl-lh);
+}
+
+.dock {
+  grid-area: dock;
+}
+
+@media (orientation: landscape) {
+  .screen {
+    grid-template:
+      "header dock" auto
+      "destination dock" auto
+      "body dock" minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
+    padding-block: var(--space-2);
+  }
+
+  .dock {
+    align-self: end;
+  }
+}

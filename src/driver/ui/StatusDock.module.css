@@ -1,0 +1,51 @@
+/* Feedback line 22 px, then 2 x 64 px rows with a 12 px gap: 22 + 8 + 140 = 170 px. */
+.dock {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.feedback {
+  min-height: var(--text-lg-lh);
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--text-lg);
+  line-height: var(--text-lg-lh);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A failure message names the status and the action, so it wraps instead of being cut. */
+.feedback[data-tone="bad"] {
+  white-space: normal;
+  border-left: var(--border-3) solid var(--color-severity-critical);
+  padding-left: var(--space-3);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: var(--size-status-button);
+  gap: var(--space-4);
+}
+
+.cell {
+  display: flex;
+  min-width: 0;
+}
+
+/* Same label fit as the Main grid: 162 px columns leave 126 px beside the icon. */
+.cell .status {
+  gap: var(--space-2);
+  padding-inline: var(--space-1);
+}
+
+/* ALL STATUSES matches the 64 px status buttons and keeps its place in the last slot. */
+.all {
+  flex: 1;
+  min-height: var(--size-status-button);
+  gap: var(--space-2);
+  padding-inline: var(--space-1);
+}
