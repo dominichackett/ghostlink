@@ -1,0 +1,256 @@
+/* Portrait 360x640: 8 + 40 (head) + 8 + 116 (two volume rows) + 8 + 108 + 8 + 54 (reasons, error) + 8 + 260 (keypad
+   beside signee name, cancel and confirm) + 8 = 634 px with the reasons and a three-line error, 438 px without them.
+   The keypad is 3 x 56 + 2 x 12 = 192 px wide, which leaves 128 px for the right-hand column. */
+.screen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  height: 100dvh;
+  padding: var(--space-3);
+  overflow-y: auto;
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  line-height: var(--text-xl-lh);
+  letter-spacing: var(--tracking-caps);
+}
+
+.context {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin: 0;
+}
+
+.context-label {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--text-sm-lh);
+  letter-spacing: var(--tracking-caps);
+}
+
+.context-value {
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  line-height: var(--text-lg-lh);
+}
+
+.values {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* One volume. The whole row is the control: a tap sends the keypad to it, and on the Volume Returned it also overrides. */
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--size-target);
+  padding: 0 var(--space-3);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  background: var(--color-surface);
+  border: var(--border-2) solid var(--color-border);
+  border-radius: var(--radius-1);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.row:focus-visible {
+  outline: var(--size-focus-width) solid var(--color-focus);
+  outline-offset: var(--size-focus-offset);
+}
+
+.row[data-target="true"] {
+  background: var(--color-surface-raised);
+  border-color: var(--color-accent);
+}
+
+.row[data-invalid="true"] {
+  border-color: var(--color-severity-critical);
+}
+
+.row-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.row-label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--text-sm-lh);
+  letter-spacing: var(--tracking-caps);
+}
+
+.row-state {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  line-height: var(--text-sm-lh);
+  letter-spacing: var(--tracking-caps);
+}
+
+.entry {
+  color: var(--color-text);
+  font-size: var(--text-4xl);
+  font-weight: var(--weight-bold);
+  line-height: var(--text-4xl-lh);
+}
+
+.extras {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.extras:empty {
+  display: none;
+}
+
+.error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--text-sm-lh);
+}
+
+.error svg {
+  flex: none;
+  color: var(--color-severity-critical);
+}
+
+.body {
+  display: grid;
+  grid-template:
+    "keypad signee" auto
+    "keypad ." 1fr
+    "keypad cancel" auto
+    "keypad confirm" auto / auto minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.keypad {
+  grid-area: keypad;
+  align-self: start;
+}
+
+.signee {
+  grid-area: signee;
+  min-width: 0;
+}
+
+.confirm {
+  grid-area: confirm;
+  min-height: var(--size-status-button);
+  padding: 0 var(--space-2);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-caps);
+}
+
+.cancel {
+  grid-area: cancel;
+  min-height: var(--size-target);
+  padding: 0 var(--space-2);
+}
+
+/* Landscape 640x360: the volumes on the left, the reasons and the signee name in the middle, the keypad on the right with
+   Confirm under it. Left column: 48 + 160 + 48 + 2 x 8 = 272 px of 336. Keypad column: 260 + 8 + 64 = 332 px. */
+@media (orientation: landscape) {
+  .screen {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-rows: auto auto 1fr auto;
+    gap: var(--space-3);
+  }
+
+  .body {
+    display: contents;
+  }
+
+  .head {
+    flex-direction: column;
+    grid-area: 1 / 1 / 2 / 2;
+    align-items: flex-start;
+    gap: 0;
+  }
+
+  .context {
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--space-3);
+  }
+
+  .values {
+    grid-area: 2 / 1 / 3 / 2;
+  }
+
+  /* Label and state share a line, so one volume is 76 px high. */
+  .row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    padding-block: var(--space-1);
+  }
+
+  .row-text {
+    flex-direction: row;
+    align-items: baseline;
+    gap: var(--space-3);
+  }
+
+  .extras {
+    grid-area: 1 / 2 / 4 / 3;
+    align-self: start;
+  }
+
+  .keypad {
+    grid-area: 1 / 3 / 4 / 4;
+  }
+
+  .signee {
+    grid-area: 3 / 2 / 5 / 3;
+    align-self: end;
+  }
+
+  .cancel {
+    grid-area: 4 / 1 / 5 / 2;
+    align-self: end;
+  }
+
+  .confirm {
+    grid-area: 4 / 3 / 5 / 4;
+    align-self: end;
+  }
+
+  /* The middle column is about 200 px wide: two reasons per row. */
+  .screen .reasons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

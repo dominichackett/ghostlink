@@ -8,6 +8,8 @@ import type { DriverController, DriverViewModel } from "./driver-controller";
 import { CancelNotice } from "./CancelNotice";
 import { Directions } from "./Directions";
 import { HaulEntry } from "./HaulEntry";
+import { NoTicketNotice } from "./NoTicketNotice";
+import { PourEntry } from "./PourEntry";
 import { TicketView } from "./TicketView";
 
 export type DriverScreenId =
@@ -35,10 +37,12 @@ export type DriverScreenRenderer = (props: DriverScreenProps) => ReactNode;
 
 /**
  * Registry filled by the screen tasks. Add one entry per screen. This file has no JSX, so entries use `createElement`.
- * Task 18.2 registered `haulEntry`; task 18.3 registered `directions`, `ticketView` and `cancelNotice`.
+ * Task 18.2 registered `haulEntry`; task 18.3 registered `directions`, `ticketView` and `cancelNotice`; task 18.5 registered `pourEntry` and `noTicketNotice`.
  */
 export const SCREEN_RENDERERS: Partial<Record<DriverScreenId, DriverScreenRenderer>> = {
   haulEntry: (props) => createElement(HaulEntry, props),
+  pourEntry: (props) => createElement(PourEntry, props),
+  noTicketNotice: (props) => createElement(NoTicketNotice, props),
   directions: (props) => createElement(Directions, props),
   ticketView: (props) => createElement(TicketView, props),
   cancelNotice: (props) => createElement(CancelNotice, props),

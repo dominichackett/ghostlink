@@ -1,0 +1,92 @@
+/* Portrait 360x640: title, notice, then Confirm (64 px) and Cancel (48 px) at the bottom edge.
+   Landscape 640x360: title and notice on the left, the buttons on the right. */
+.screen {
+  display: grid;
+  grid-template:
+    "title" auto
+    "message" auto
+    "error" auto
+    "." 1fr
+    "confirm" auto
+    "cancel" auto / minmax(0, 1fr);
+  gap: var(--space-4);
+  box-sizing: border-box;
+  height: 100dvh;
+  padding: var(--space-3) var(--space-4);
+  overflow-y: auto;
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+.title {
+  grid-area: title;
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  line-height: var(--text-2xl-lh);
+  letter-spacing: var(--tracking-caps);
+}
+
+.message {
+  display: flex;
+  grid-area: message;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-xl);
+  line-height: var(--text-xl-lh);
+  background: var(--color-surface);
+  border-left: var(--border-3) solid var(--color-severity-info);
+  border-radius: var(--radius-1);
+}
+
+.icon {
+  flex: none;
+  color: var(--color-severity-info);
+}
+
+.error {
+  display: flex;
+  grid-area: error;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--text-sm-lh);
+}
+
+.error svg {
+  flex: none;
+  color: var(--color-severity-critical);
+}
+
+.confirm {
+  grid-area: confirm;
+  min-height: var(--size-status-button);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-caps);
+}
+
+.cancel {
+  grid-area: cancel;
+  min-height: var(--size-target);
+}
+
+@media (orientation: landscape) {
+  .screen {
+    grid-template:
+      "title confirm" auto
+      "message confirm" auto
+      "error ." auto
+      ". ." 1fr
+      "cancel cancel" auto / minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .confirm {
+    align-self: start;
+  }
+}

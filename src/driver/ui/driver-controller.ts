@@ -4,6 +4,7 @@
 // Every browser API arrives through `DriverControllerDeps`, so the controller runs in Node tests with fakes.
 // (Req 1.6, 4.1-4.5, 5.1-5.14, 15.1, 15.3, 17.1-17.4, 22.1, 22.9, 24.1-24.10, 25.1-25.8, 33.1-33.3, 33.21, 45.3-45.12)
 
+import { ReturnReason } from "../../protocol/return-reasons";
 import { SourceCode, StatusCode } from "../../protocol/types";
 import type { LoadedPayload, PourCompletePayload } from "../../protocol/types";
 import { TICKET_STATUS_LABEL_KEYS, type TicketStatusLabelKey } from "../../../config/config-schema";
@@ -33,8 +34,8 @@ import {
 } from "../geo-service";
 import { boundsFromTons, prefillTenths, validateHaulEntry, type TonnageBoundsTenths } from "../haul-validation";
 import { Outbox, type OutboxStorage } from "../outbox";
-import { PourEntryStore } from "../pour-entry-store";
-import { pourConfigFrom } from "../pour-validation";
+import { PourEntryStore, pourPrefill, type PourPrefill } from "../pour-entry-store";
+import { pourConfigFrom, validatePourEntry, type PourEntryError } from "../pour-validation";
 import { RxController, type RxModem } from "../rx-controller";
 import { SessionStore, type KeyValueStorage, type Route } from "../session-store";
 import type { ThemeMode, ResolvedTheme } from "../theme-resolver";
@@ -216,7 +217,35 @@ const EMPTY_VIEW: DriverViewModel = {
 
 // --- Actions ------------------------------------------------------------------------------------------------------
 
-export type OpenScreen = "haulEntry" | "pourEntry";
+export type OpenScreen = "haulEntry" | "pourEntry" | "noTicketNotice";
+
+/** Starting values of the Pour Complete Entry Screen, read when `POUR_COMPLETE` was tapped (Req 35.3, 35.14, 35.18). */
+export interface PourEntryDefaults {
+  callSign: string;
+  /** Target ticket reference: the Active Ticket, else the Last Poured Ticket (design.md, Pour Complete Entry Screen). */
+  ticketId: number;
+  revision: number;
+  /** Ticket volume in tenths of m³. */
+  ticketTenths: number;
+  /** The persisted entry when one exists, else the ticket volume as Volume Poured. */
+  prefill: PourPrefill;
+  /** Return reason list of the System Configuration, in config order, never `NONE` (Req 35.2, 35.18). */
+  reasons: ReadonlyArray<{ code: number; label: string }>;
+  toleranceTenths: number;
+}
+
+export interface PourEntryInput {
+  pouredTenths: number | null;
+  returnedTenths: number | null;
+  /** Selected Return Reason Code, null when none is selected. */
+  reasonCode: number | null;
+  signee: string;
+}
+
+export type PourConfirmResult =
+  | StatusTapResult
+  /** Nothing was sent. `error` is the failed rule and `message` names only that rule (Req 35.10). */
+  | { kind: "invalid"; error: PourEntryError; message: string };
 
 export interface HaulEntryDefaults {
   callSign: string;
@@ -296,6 +325,7 @@ export class DriverController {
   private pageVisible: boolean;
   private online: boolean;
   private lastStatusNoFix = false;
+  private pourDraft: PourEntryDefaults | null = null;
   private ageTimer: unknown = null;
   private disposed = false;
 
@@ -575,7 +605,7 @@ export class DriverController {
 
     const kind = cfg.callSigns[callSign].kind;
     if (code === StatusCode.LOADED && kind === "DUMP") return { kind: "open", screen: "haulEntry" };
-    if (code === StatusCode.POUR_COMPLETE) return { kind: "open", screen: "pourEntry" };
+    if (code === StatusCode.POUR_COMPLETE) return this.openPour(callSign);
 
     switch (code) {
       case StatusCode.ARRIVED_ON_SITE:
@@ -660,6 +690,81 @@ export class DriverController {
     return this.transmitGuarded(StatusCode.POUR_COMPLETE, async () => {
       const stored = await m.ticketRefs.confirmPour(entry);
       return this.buildAndSend(m.assembler.buildPourComplete(stored));
+    });
+  }
+
+  /**
+   * `POUR_COMPLETE` tap (Req 5.13, 35.1, 35.14, 35.15): nothing is sent. The target is the Active Ticket, else the Last
+   * Poured Ticket, and the prefill is read from the Pour Entry Store. With no target the notice opens instead.
+   */
+  private async openPour(callSign: string): Promise<StatusTapResult> {
+    const m = this.m as Modules;
+    const cfg = this.config as PublicConfig;
+    this.pourDraft = null;
+    const target = m.ticketRefs.pourTarget();
+    const stored = target ? m.receiver.storedTickets().find((t) => t.ticketId === target.ticketId) : undefined;
+    const entry = target ? await m.pourEntries.get(target.ticketId) : null;
+    // A stored entry stands in for a ticket volume that is no longer held (its total is what was confirmed).
+    const ticketTenths = stored?.volumeTenths ?? (entry ? entry.pouredTenths + entry.returnedTenths : null);
+    if (!target || ticketTenths === null) return { kind: "open", screen: "noTicketNotice" };
+    this.pourDraft = {
+      callSign,
+      ticketId: target.ticketId,
+      revision: target.revision,
+      ticketTenths,
+      prefill: pourPrefill(entry, ticketTenths),
+      reasons: cfg.pour.returnReasons.map((r) => ({ code: r.code, label: r.label })),
+      toleranceTenths: pourConfigFrom(cfg.pour).toleranceTenths,
+    };
+    return { kind: "open", screen: "pourEntry" };
+  }
+
+  /** Values the Pour Complete Entry Screen opens with, or null when the screen was not opened by a tap (Req 35.3). */
+  pourEntryDefaults(): PourEntryDefaults | null {
+    return this.pourDraft;
+  }
+
+  /**
+   * Pour Complete confirm (Req 35.9-35.11). Invalid values send nothing and return the message of the failed rule
+   * (Req 35.10). A valid entry is persisted, then sent as `POUR_COMPLETE` with the target ticket reference.
+   */
+  async confirmPourEntry(input: PourEntryInput): Promise<PourConfirmResult> {
+    const draft = this.pourDraft;
+    const cfg = this.config;
+    if (!this.m || !cfg || !draft) return { kind: "ignored", reason: "NOT_AVAILABLE" };
+    const poured = input.pouredTenths ?? 0;
+    const returned = input.returnedTenths ?? 0;
+    const reasonCode = input.reasonCode ?? ReturnReason.NONE;
+    const checked = validatePourEntry({
+      ticketTenths: draft.ticketTenths,
+      pouredTenths: poured,
+      returnedTenths: returned,
+      reasonCode,
+      signee: input.signee,
+      ...pourConfigFrom(cfg.pour),
+    });
+    if (!checked.ok) return { kind: "invalid", error: checked.error, message: checked.message };
+    const result = await this.sendPourComplete({
+      ticketId: draft.ticketId,
+      revision: draft.revision,
+      pouredTenths: poured,
+      returnedTenths: returned,
+      reasonCode,
+      signee: input.signee,
+    });
+    if (result.kind === "sent") this.pourDraft = null;
+    return result;
+  }
+
+  /** Confirm of the no-ticket notice: Ticket ID 0, revision 0, 0.0 poured, 0.0 returned, `NONE` (Req 35.15). */
+  async confirmNoTicketPour(): Promise<StatusTapResult> {
+    return this.sendPourComplete({
+      ticketId: 0,
+      revision: 0,
+      pouredTenths: 0,
+      returnedTenths: 0,
+      reasonCode: ReturnReason.NONE,
+      signee: "",
     });
   }
 

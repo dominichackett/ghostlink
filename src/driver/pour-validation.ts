@@ -5,7 +5,7 @@
 import { MAX_SIGNEE_LEN } from "../protocol/constants";
 import { ReturnReason } from "../protocol/return-reasons";
 import { formatQuantity } from "../copy/format";
-import { terms } from "../copy/terms";
+import { pourMessages } from "../copy/terms";
 
 export type PourEntryError = "VOLUME" | "TOTAL" | "REASON" | "SIGNEE";
 
@@ -31,6 +31,17 @@ export function defaultReturned(ticketTenths: number, pouredTenths: number): num
   return Math.max(0, ticketTenths - pouredTenths);
 }
 
+/**
+ * Volume Returned shown on the Pour Complete Screen: the ticket volume minus the Volume Poured until the driver overrides it,
+ * then the overridden value without recomputation (Req 35.5, 35.6). `overriddenTenths` is the keypad entry, null when empty.
+ */
+export function shownReturned(
+  ticketTenths: number,
+  pouredTenths: number,
+  override: { active: boolean; tenths: number | null },
+): number {
+  return override.active ? (override.tenths ?? 0) : defaultReturned(ticketTenths, pouredTenths);
+}
 /** Return Reason Code to send: `NONE` when nothing was returned, else the selected code (Req 35.7, 35.8). */
 export function effectiveReasonCode(returnedTenths: number, selected: number | null | undefined): number {
   return returnedTenths > 0 ? (selected ?? ReturnReason.NONE) : ReturnReason.NONE;
@@ -51,26 +62,24 @@ const isNonNegTenths = (n: number) => typeof n === "number" && Number.isInteger(
 const fmt = (tenths: number) => (Number.isFinite(tenths) ? formatQuantity(Math.round(tenths), "m³") : "not a number");
 
 /**
- * Message in object, condition, action form with the entered values, the ticket volume and the
- * permitted maximum total (Req 35.10).
+ * Message of one failed rule in object, condition, action form (Req 35.10). The text is in `pourMessages`
+ * (`src/copy/terms.ts`), one message per error code, and names only the rule that failed. `TOTAL` states the entered
+ * values, the ticket volume and the permitted maximum total. The other rules state the entered values that bear on them.
  */
 export function pourEntryMessage(i: PourEntryInput, error: PourEntryError): string {
   const ticket = i.ticketTenths ?? 0;
   const max = ticket + i.toleranceTenths;
-  const entered = `Volume Poured ${fmt(i.pouredTenths)} and Volume Returned ${fmt(i.returnedTenths)}`;
-  const limits = `${terms.ticket} volume is ${fmt(ticket)} and the permitted maximum total is ${fmt(max)}`;
   switch (error) {
     case "VOLUME":
-      return `${entered} must each be zero or more in steps of 0.1 m³, but the ${limits}. Enter each volume again.`;
+      return pourMessages.VOLUME(fmt(i.pouredTenths), fmt(i.returnedTenths));
     case "TOTAL":
-      return `${entered} add up to ${fmt(i.pouredTenths + i.returnedTenths)}, above the permitted maximum total of ${fmt(max)} (${terms.ticket} volume ${fmt(ticket)}). Lower a volume to ${fmt(max)} or less in total.`;
+      return pourMessages.TOTAL(fmt(i.pouredTenths), fmt(i.returnedTenths), fmt(i.pouredTenths + i.returnedTenths), fmt(ticket), fmt(max));
     case "REASON":
-      return `Volume Returned ${fmt(i.returnedTenths)} has no valid return reason. Select one return reason (${terms.ticket} volume ${fmt(ticket)}, permitted maximum total ${fmt(max)}).`;
+      return pourMessages.REASON(fmt(i.returnedTenths));
     case "SIGNEE":
-      return `Signee Name is longer than ${MAX_SIGNEE_LEN} bytes. Shorten it to ${MAX_SIGNEE_LEN} bytes or less (entered ${fmt(i.pouredTenths)} poured and ${fmt(i.returnedTenths)} returned, ${limits}).`;
+      return pourMessages.SIGNEE(new TextEncoder().encode(i.signee).length, MAX_SIGNEE_LEN);
   }
 }
-
 /**
  * Validate a Pour Complete entry (Req 35.10). Blocks, in order: a volume that is negative or not a
  * whole number of tenths; a total above ticket plus tolerance (inclusive); a Volume Returned above

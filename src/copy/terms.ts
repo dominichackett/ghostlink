@@ -203,6 +203,47 @@ export function haulSourceMissingMessage(): string {
   return "Source is not selected. Select the source quarry, then tap Confirm.";
 }
 
+// Pour Complete Entry Screen (task 18.5; Req 35.2, 35.10, 35.15).
+export const pourLabels = {
+  title: "POUR COMPLETE",
+  ticketVolume: "TICKET VOLUME",
+  volumePoured: "VOLUME POURED",
+  volumeReturned: "VOLUME RETURNED",
+  override: "OVERRIDE",
+  edit: "EDIT",
+  editing: "EDITING",
+  returnReason: "Return reason",
+  signee: "Signee name",
+  signeeHint: "Optional",
+  confirm: "CONFIRM",
+  confirming: "SENDING",
+  cancel: "CANCEL",
+  keypadPoured: "Volume poured keypad",
+  keypadReturned: "Volume returned keypad",
+  noTicketTitle: "NO TICKET",
+} as const;
+
+/** Notice of the Pour Complete Screen when no ticket is active and no entry is stored (Req 35.15). */
+export function noTicketMessage(): string {
+  return "No ticket is active, so dispatch will enter the volumes. Tap Confirm to report the pour complete, or Cancel.";
+}
+
+/**
+ * Pour entry validation messages, one per failed rule: object, condition, action (Req 35.10). Each message states the
+ * entered values, ticket volume and permitted maximum total that bear on its own rule, and names no other rule. The
+ * keys are the error codes of `validatePourEntry`. Arguments are formatted quantities such as `6.0 m³`.
+ */
+export const pourMessages = {
+  VOLUME: (poured: string, returned: string) =>
+    `Volume Poured ${poured} and Volume Returned ${returned} must each be 0.0\u00A0m³ or more in steps of 0.1\u00A0m³. Enter both volumes again.`,
+  TOTAL: (poured: string, returned: string, total: string, ticketVolume: string, maxTotal: string) =>
+    `Volume Poured ${poured} plus Volume Returned ${returned} is ${total}, above the permitted maximum total of ${maxTotal} for a ${terms.ticket} volume of ${ticketVolume}. Lower a volume until the total is ${maxTotal} or less.`,
+  REASON: (returned: string) =>
+    `Volume Returned ${returned} has no return reason. Select one return reason, or set Volume Returned to 0.0\u00A0m³.`,
+  SIGNEE: (bytes: number, max: number) =>
+    `Signee Name is ${bytes} bytes long. Shorten it to ${max} bytes or less.`,
+} as const;
+
 // Ticket View, Cancel Notice and Directions Screen (task 18.3; Req 15.1-15.13, 33.15-33.18).
 export const ticketViewLabels = {
   title: "TICKET",

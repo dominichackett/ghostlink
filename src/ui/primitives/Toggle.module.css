@@ -26,6 +26,52 @@
   border-width: var(--border-2);
 }
 
+/* Checked choice (Toggle and ToggleGroup): brand-accent fill and border plus a check icon. The theme toggle keeps
+   the plain `.toggle` pressed look above. */
+.choice[data-state="on"] {
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.choice[data-state="on"]:hover:not(:disabled) {
+  background: var(--color-accent);
+}
+
+.mark {
+  display: none;
+  flex: none;
+  align-items: center;
+}
+
+.choice[data-state="on"] .mark {
+  display: inline-flex;
+}
+
+/* Group of single-choice buttons: three per row, 48 px high, label wraps to two lines. */
+.group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.item {
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm-lh);
+  letter-spacing: 0;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.group[data-invalid="true"] {
+  outline: var(--border-2) solid var(--color-severity-critical);
+  outline-offset: var(--space-1);
+}
+
 .toggle:focus-visible {
   outline: var(--size-focus-width) solid var(--color-focus);
   outline-offset: var(--size-focus-offset);

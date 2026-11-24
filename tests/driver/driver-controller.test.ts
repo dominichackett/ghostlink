@@ -350,7 +350,8 @@ describe("button sets and tap routing (Req 5.1, 5.2, 5.10-5.13)", () => {
     expect(loaded.status).toBe(StatusCode.LOADED);
     expect(loaded.payload).toBeNull();
 
-    expect(await h.c.tapStatus(StatusCode.POUR_COMPLETE)).toEqual({ kind: "open", screen: "pourEntry" });
+    // No ticket and no stored entry: the no-ticket notice opens instead of the entry screen (Req 35.15).
+    expect(await h.c.tapStatus(StatusCode.POUR_COMPLETE)).toEqual({ kind: "open", screen: "noTicketNotice" });
     expect(await h.c.tapStatus(StatusCode.DUMPED_AT_HOPPER)).toEqual({ kind: "ignored", reason: "NOT_AVAILABLE" });
 
     // No ticket yet: 0/0.
@@ -711,5 +712,174 @@ describe("DriverController Haul Entry flow (task 18.2; Req 29.1-29.15)", () => {
     await h.c.tapStatus(StatusCode.LOADED);
     h.c.haulEntryDefaults();
     expect(view(h).beaconing).toBe("ACTIVE");
+  });
+});
+
+describe("DriverController Pour Complete flow (task 18.5; Req 5.13, 35.1-35.18)", () => {
+  const confirmed = (h: Harness) => h.posts.map((p) => statusOf(p).body).filter((b) => b.status === StatusCode.POUR_COMPLETE);
+  const input = (over: Partial<Parameters<DriverController["confirmPourEntry"]>[0]> = {}) => ({
+    pouredTenths: 60,
+    returnedTenths: 0,
+    reasonCode: null,
+    signee: "",
+    ...over,
+  });
+
+  it("opens the entry screen on POUR_COMPLETE with an Active Ticket and withholds the frame (Req 35.1)", async () => {
+    const h = setup({ callSign: "MIX-01" });
+    await h.start();
+    await deliver(h);
+    const before = h.posts.length;
+    const txBefore = h.txBytes.length;
+    expect(await h.c.tapStatus(StatusCode.POUR_COMPLETE)).toEqual({ kind: "open", screen: "pourEntry" });
+    expect(h.posts.length).toBe(before);
+    expect(h.txBytes.length).toBe(txBefore);
+    expect(h.c.pourEntryDefaults()).toMatchObject({ ticketId: 10482, revision: 1, ticketTenths: 60, toleranceTenths: 5 });
+    expect(view(h).activeTicket?.ticketId).toBe(10482);
+  });
+
+  it("prefills the ticket volume as poured, 0.0 returned, no reason selected (Req 35.3, 35.7)", async () => {
+    const h = setup({ callSign: "MIX-01" });
+    await h.start();
+    await deliver(h, ticket({ volumeTenths: 75 }));
+    await h.c.tapStatus(StatusCode.POUR_COMPLETE);
+    const d = h.c.pourEntryDefaults();
+    expect(d?.prefill).toEqual({ pouredTenths: 75, returnedTenths: 0, reasonCode: 0, signee: "", persisted: false });
+    expect(d?.reasons.map((r) => r.label)).toEqual([
+      "Customer refused",
+      "Site not ready",
+      "Excess order",
+      "Rejected, quality",
+      "Hydration expired",
+      "Other",
+    ]);
+  });
+
+  it("a valid prefill completes with one confirm: persists, sends, clears the Active Ticket (Req 35.9, 35.11, 35.13)", async () => {
+    const h = setup({ callSign: "MIX-01" });
+    await h.start();
+    await deliver(h);
+    await h.c.tapStatus(StatusCode.POUR_COMPLETE);
+    const r = await h.c.confirmPourEntry(input());
+    expect(r.kind).toBe("sent");
+    expect(confirmed(h)).toHaveLength(1);
+    expect(confirmed(h)[0].payload).toEqual({
+      ticketId: 10482,
+      revision: 1,
+      pouredTenths: 60,
+      returnedTenths: 0,
+      reasonCode: 0,
+      signee: "",
+    });
+    expect(view(h).activeTicket).toBeNull();
+    expect(h.c.pourEntryDefaults()).toBeNull();
+  });
+
+  it("sends the reason only while something was returned, and the signee (Req 35.7, 35.8)", async () => {
+    const h = setup({ callSign: "MIX-01" });
+    await h.start();
+    await deliver(h);
+    await h.c.tapStatus(StatusCode.POUR_COMPLETE);
+    const r = await h.c.confirmPourEntry(input({ pouredTenths: 45, returnedTenths: 15, reasonCode: 2, signee: "J. Singh" }));
+    expect(r.kind).toBe("sent");
+    expect(confirmed(h)[0].payload).toMatchObject({ pouredTenths: 45, returnedTenths: 15, reasonCode: 2, signee: "J. Singh" });
+
+    const zero = setup({ callSign: "MIX-01" });
+    await zero.start();
+    await deliver(zero);
+    await zero.c.tapStatus(StatusCode.POUR_COMPLETE);
+    await zero.c.confirmPourEntry(input({ reasonCode: 3 }));
+    expect(confirmed(zero)[0].payload).toMatchObject({ returnedTenths: 0, reasonCode: 0 });
+  });
+
+  it("blocks each invalid entry with the message of the failed rule and sends nothing (Req 35.10)", async () => {
+    const h = setup({ callSign: "MIX-01" });
+    await h.start();
+    await deliver(h);
+    await h.c.tapStatus(StatusCode.POUR_COMPLETE);
+    const sentBefore = h.posts.length;
+
+    const total = await h.c.confirmPourEntry(input({ pouredTenths: 66 }));
+    expect(total).toMatchObject({ kind: "invalid", error: "TOTAL" });
+    // Ticket volume 6.0 m³ plus tolerance 0.5 m³ gives a permitted maximum total of 6.5 m³.
+    expect(total.kind === "invalid" && total.message.replace(/\u00A0/g, " ")).toMatch(/6\.6 m³.*6\.5 m³.*6\.0 m³/s);
+
+    const reason = await h.c.confirmPourEntry(input({ pouredTenths: 40, returnedTenths: 20 }));
+    expect(reason).toMatchObject({ kind: "invalid", error: "REASON" });
+
+    const signee = await h.c.confirmPourEntry(input({ signee: "x".repeat(33) }));
+    expect(signee).toMatchObject({ kind: "invalid", error: "SIGNEE" });
+
+    expect(await h.c.confirmPourEntry(input({ pouredTenths: -1 }))).toMatchObject({ kind: "invalid", error: "VOLUME" });
+
+    expect(h.posts.length).toBe(sentBefore);
+    expect(view(h).activeTicket?.ticketId).toBe(10482);
+    // The screen stays open: the defaults are still there for another try.
+    expect(h.c.pourEntryDefaults()).not.toBeNull();
+  });
+
+  it("opening and cancelling changes nothing and sends nothing (Req 35.12)", async () => {
+    const h = setup({ callSign: "MIX-01" });
+    await h.start();
+    await deliver(h);
+    const keys = [ROUTE_KEY, LAST_TONNAGE_KEY, CALL_SIGN_KEY].map((k) => [k, h.storage.getItem(k)]);
+    const sent = h.posts.length;
+    await h.c.tapStatus(StatusCode.POUR_COMPLETE);
+    // Cancel is a close in the UI: no controller call. Beacons and the Active Ticket are untouched.
+    expect(h.posts.length).toBe(sent);
+    expect(view(h).activeTicket?.ticketId).toBe(10482);
+    expect(view(h).beaconing).toBe("ACTIVE");
+    expect(keys.map(([k]) => [k, h.storage.getItem(k as string)])).toEqual(keys);
+    expect(await h.outboxStore.get(STORE.pourEntries, 10482)).toBeUndefined();
+  });
+
+  it("prefills a persisted entry on a later tap and re-sends it as a new frame (Req 35.14)", async () => {
+    const h = setup({ callSign: "MIX-01" });
+    await h.start();
+    await deliver(h);
+    await h.c.tapStatus(StatusCode.POUR_COMPLETE);
+    await h.c.confirmPourEntry(input({ pouredTenths: 45, returnedTenths: 15, reasonCode: 4, signee: "A. Ali" }));
+    // The ticket is now the Last Poured Ticket and the target of the next tap.
+    expect(await h.c.tapStatus(StatusCode.POUR_COMPLETE)).toEqual({ kind: "open", screen: "pourEntry" });
+    expect(h.c.pourEntryDefaults()).toMatchObject({
+      ticketId: 10482,
+      ticketTenths: 60,
+      prefill: { pouredTenths: 45, returnedTenths: 15, reasonCode: 4, signee: "A. Ali", persisted: true },
+    });
+    const seqs = () => h.posts.map((p) => statusOf(p).header).filter((x) => x.status === StatusCode.POUR_COMPLETE).map((x) => x.seq);
+    const first = seqs();
+    expect((await h.c.confirmPourEntry(input({ pouredTenths: 45, returnedTenths: 15, reasonCode: 4, signee: "A. Ali" }))).kind).toBe("sent");
+    expect(seqs()).toHaveLength(first.length + 1);
+    expect(new Set(seqs()).size).toBe(seqs().length);
+  });
+
+  it("with no ticket and no entry the notice opens, and confirm sends ticket 0, revision 0, zero volumes, NONE (Req 35.15)", async () => {
+    const h = setup({ callSign: "MIX-01" });
+    await h.start();
+    const sent = h.posts.length;
+    expect(await h.c.tapStatus(StatusCode.POUR_COMPLETE)).toEqual({ kind: "open", screen: "noTicketNotice" });
+    expect(h.c.pourEntryDefaults()).toBeNull();
+    expect(h.posts.length).toBe(sent);
+    expect((await h.c.confirmNoTicketPour()).kind).toBe("sent");
+    expect(confirmed(h)).toHaveLength(1);
+    expect(confirmed(h)[0].payload).toEqual({
+      ticketId: 0,
+      revision: 0,
+      pouredTenths: 0,
+      returnedTenths: 0,
+      reasonCode: 0,
+      signee: "",
+    });
+    expect(await h.outboxStore.get(STORE.pourEntries, 0)).toBeUndefined();
+  });
+
+  it("has no Pour Complete for a dump truck, and a confirm without an opened screen is ignored", async () => {
+    const dump = setup({ callSign: "DUMP-01" });
+    await dump.start();
+    expect(await dump.c.tapStatus(StatusCode.POUR_COMPLETE)).toEqual({ kind: "ignored", reason: "NOT_AVAILABLE" });
+    const mix = setup({ callSign: "MIX-01" });
+    await mix.start();
+    expect(await mix.c.confirmPourEntry(input())).toEqual({ kind: "ignored", reason: "NOT_AVAILABLE" });
+    expect(mix.posts).toHaveLength(0);
   });
 });
