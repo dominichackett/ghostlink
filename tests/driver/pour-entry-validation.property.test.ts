@@ -67,13 +67,14 @@ describe("Pour entry validation and suspect-volume acceptance", () => {
               expect(r.error).toBe(expected);
               expect(r.maxTotalTenths).toBe(max);
               const msg = r.message.replace(/\u00a0/g, " ");
-              // Each message names only the rule that failed (Req 35.10, task 18.5): the ticket volume and the
-              // maximum total belong to the TOTAL rule.
-              if (expected === "TOTAL") {
-                expect(msg).toContain(`${(ticket / 10).toFixed(1)} m³`);
-                expect(msg).toContain(`${(max / 10).toFixed(1)} m³`);
-                expect(msg).toContain(`${(poured / 10).toFixed(1)} m³`);
-              }
+              // Every invalid entry has the fixed values line with the entered volumes, the ticket volume and the
+              // maximum total (Req 35.10). The message line holds none of the ticket volume or the maximum total.
+              const q = (t: number) => (Number.isFinite(t) ? `${(Math.round(t) / 10).toFixed(1)} m³` : "not a number");
+              expect(r.valuesLine.replace(/\u00a0/g, " ")).toBe(
+                `Poured ${q(poured)} · Returned ${q(returned)} · Ticket ${q(ticket)} · Max total ${q(max)}`,
+              );
+              expect(msg).not.toContain("Max total");
+              if (expected === "TOTAL") expect(msg).not.toMatch(/\d/);
             }
             // no ticket (Ticket ID 0): validation passes (Req 35.15)
             expect(validatePourEntry({ ...input, ticketTenths: null })).toEqual({ ok: true });

@@ -229,20 +229,28 @@ export function noTicketMessage(): string {
 }
 
 /**
- * Pour entry validation messages, one per failed rule: object, condition, action (Req 35.10). Each message states the
- * entered values, ticket volume and permitted maximum total that bear on its own rule, and names no other rule. The
- * keys are the error codes of `validatePourEntry`. Arguments are formatted quantities such as `6.0 m³`.
+ * Pour entry validation messages, one per failed rule: object, condition, action (Req 35.10). Each message names only
+ * the rule that failed. The entered values, ticket volume and maximum total are in `pourValuesLine`, so `TOTAL` repeats
+ * none of them. The keys are the error codes of `validatePourEntry`. Arguments are formatted quantities such as `6.0 m³`.
  */
 export const pourMessages = {
   VOLUME: (poured: string, returned: string) =>
     `Volume Poured ${poured} and Volume Returned ${returned} must each be 0.0\u00A0m³ or more in steps of 0.1\u00A0m³. Enter both volumes again.`,
-  TOTAL: (poured: string, returned: string, total: string, ticketVolume: string, maxTotal: string) =>
-    `Volume Poured ${poured} plus Volume Returned ${returned} is ${total}, above the permitted maximum total of ${maxTotal} for a ${terms.ticket} volume of ${ticketVolume}. Lower a volume until the total is ${maxTotal} or less.`,
+  TOTAL: () =>
+    `Volume Poured plus Volume Returned is above the permitted maximum total. Lower a volume.`,
   REASON: (returned: string) =>
-    `Volume Returned ${returned} has no return reason. Select one return reason, or set Volume Returned to 0.0\u00A0m³.`,
+    `Volume Returned ${returned} needs a return reason. Select a reason.`,
   SIGNEE: (bytes: number, max: number) =>
     `Signee Name is ${bytes} bytes long. Shorten it to ${max} bytes or less.`,
 } as const;
+
+/**
+ * Fixed values line shown under every invalid pour entry message (Req 35.10): the entered volumes, the ticket volume and
+ * the permitted maximum total. Arguments are formatted quantities such as `6.0 m³`.
+ */
+export function pourValuesLine(poured: string, returned: string, ticketVolume: string, maxTotal: string): string {
+  return `Poured ${poured} \u00B7 Returned ${returned} \u00B7 Ticket ${ticketVolume} \u00B7 Max total ${maxTotal}`;
+}
 
 // Ticket View, Cancel Notice and Directions Screen (task 18.3; Req 15.1-15.13, 33.15-33.18).
 export const ticketViewLabels = {

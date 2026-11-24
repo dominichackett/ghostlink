@@ -1,13 +1,15 @@
-/* Portrait 360x640: 8 + 40 (head) + 8 + 116 (two volume rows) + 8 + 108 + 8 + 54 (reasons, error) + 8 + 260 (keypad
-   beside signee name, cancel and confirm) + 8 = 634 px with the reasons and a three-line error, 438 px without them.
-   The keypad is 3 x 56 + 2 x 12 = 192 px wide, which leaves 128 px for the right-hand column. */
+/* Portrait 360x640, 12 px between targets (Req 45.2). Worst case, with the reasons and a four-line error:
+   8 + 26 (head) + 12 + 78 (two volumes side by side) + 12 + 108 (reasons, three per row) + 12 + 72 (error) + 12 + 260
+   (keypad beside the signee name, cancel and confirm) + 8 = 608 px of 640. Without the reasons and the error the screen is
+   8 + 26 + 12 + 78 + 12 + 260 + 8 = 404 px. The keypad is 3 x 56 + 2 x 12 = 192 px wide, which leaves 132 px for the
+   right-hand column. */
 .screen {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-4);
   box-sizing: border-box;
   height: 100dvh;
-  padding: var(--space-3);
+  padding: var(--space-3) var(--space-4);
   overflow-y: auto;
   color: var(--color-text);
   background: var(--color-bg);
@@ -15,9 +17,10 @@
 
 .head {
   display: flex;
-  align-items: flex-end;
+  flex-wrap: wrap;
+  align-items: baseline;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: 0 var(--space-4);
 }
 
 .title {
@@ -30,8 +33,8 @@
 
 .context {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  align-items: baseline;
+  gap: var(--space-3);
   margin: 0;
 }
 
@@ -50,19 +53,20 @@
 }
 
 .values {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
 }
 
-/* One volume. The whole row is the control: a tap sends the keypad to it, and on the Volume Returned it also overrides. */
+/* One volume. The whole row is the control: a tap sends the keypad to it, and on the Volume Returned it also overrides.
+   The label is above, the value and its state share the next line when they fit. */
 .row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
   min-height: var(--size-target);
-  padding: 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
   color: var(--color-text);
   font: inherit;
   text-align: left;
@@ -87,17 +91,20 @@
   border-color: var(--color-severity-critical);
 }
 
-.row-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
 .row-label {
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   line-height: var(--text-sm-lh);
   letter-spacing: var(--tracking-caps);
+  white-space: nowrap;
+}
+
+.row-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: var(--space-3);
 }
 
 .row-state {
@@ -113,19 +120,13 @@
 
 .entry {
   color: var(--color-text);
-  font-size: var(--text-4xl);
+  font-size: var(--text-2xl);
   font-weight: var(--weight-bold);
-  line-height: var(--text-4xl-lh);
+  line-height: var(--text-2xl-lh);
 }
 
-.extras {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.extras:empty {
-  display: none;
+.screen .reasons {
+  gap: var(--space-4);
 }
 
 .error {
@@ -137,6 +138,17 @@
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   line-height: var(--text-sm-lh);
+}
+
+.error-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.error-values {
+  font-weight: var(--weight-semibold);
 }
 
 .error svg {
@@ -151,7 +163,7 @@
     "keypad ." 1fr
     "keypad cancel" auto
     "keypad confirm" auto / auto minmax(0, 1fr);
-  gap: var(--space-3);
+  gap: var(--space-4);
   min-width: 0;
 }
 
@@ -180,14 +192,15 @@
   padding: 0 var(--space-2);
 }
 
-/* Landscape 640x360: the volumes on the left, the reasons and the signee name in the middle, the keypad on the right with
-   Confirm under it. Left column: 48 + 160 + 48 + 2 x 8 = 272 px of 336. Keypad column: 260 + 8 + 64 = 332 px. */
+/* Landscape 640x360, content 616 x 336 px. Column 1: head (48), the two volumes (2 x 60 + 12) and the error in the rest.
+   Column 2: the reasons (3 x 48 + 2 x 12 = 168) above the signee name (72) and cancel (48). Column 3: the keypad
+   (260) with confirm (64) under it. */
 @media (orientation: landscape) {
   .screen {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
     grid-template-rows: auto auto 1fr auto;
-    gap: var(--space-3);
+    padding-block: var(--space-4);
   }
 
   .body {
@@ -201,32 +214,19 @@
     gap: 0;
   }
 
-  .context {
-    flex-direction: row;
-    align-items: baseline;
-    gap: var(--space-3);
-  }
-
   .values {
     grid-area: 2 / 1 / 3 / 2;
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  /* Label and state share a line, so one volume is 76 px high. */
-  .row {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0;
-    padding-block: var(--space-1);
+  .error {
+    grid-area: 3 / 1 / 5 / 2;
+    align-self: start;
   }
 
-  .row-text {
-    flex-direction: row;
-    align-items: baseline;
-    gap: var(--space-3);
-  }
-
-  .extras {
-    grid-area: 1 / 2 / 4 / 3;
+  .screen .reasons {
+    grid-area: 1 / 2 / 3 / 3;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-self: start;
   }
 
@@ -236,21 +236,16 @@
 
   .signee {
     grid-area: 3 / 2 / 5 / 3;
-    align-self: end;
+    align-self: start;
   }
 
   .cancel {
-    grid-area: 4 / 1 / 5 / 2;
+    grid-area: 3 / 2 / 5 / 3;
     align-self: end;
   }
 
   .confirm {
     grid-area: 4 / 3 / 5 / 4;
     align-self: end;
-  }
-
-  /* The middle column is about 200 px wide: two reasons per row. */
-  .screen .reasons {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

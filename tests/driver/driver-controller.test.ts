@@ -802,7 +802,7 @@ describe("DriverController Pour Complete flow (task 18.5; Req 5.13, 35.1-35.18)"
     const total = await h.c.confirmPourEntry(input({ pouredTenths: 66 }));
     expect(total).toMatchObject({ kind: "invalid", error: "TOTAL" });
     // Ticket volume 6.0 m³ plus tolerance 0.5 m³ gives a permitted maximum total of 6.5 m³.
-    expect(total.kind === "invalid" && total.message.replace(/\u00A0/g, " ")).toMatch(/6\.6 m³.*6\.5 m³.*6\.0 m³/s);
+    expect(total.kind === "invalid" && total.valuesLine.replace(/\u00A0/g, " ")).toMatch(/Poured 6\.6 m³.*Ticket 6\.0 m³.*Max total 6\.5 m³/s);
 
     const reason = await h.c.confirmPourEntry(input({ pouredTenths: 40, returnedTenths: 20 }));
     expect(reason).toMatchObject({ kind: "invalid", error: "REASON" });

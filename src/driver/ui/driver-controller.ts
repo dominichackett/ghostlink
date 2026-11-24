@@ -245,7 +245,7 @@ export interface PourEntryInput {
 export type PourConfirmResult =
   | StatusTapResult
   /** Nothing was sent. `error` is the failed rule and `message` names only that rule (Req 35.10). */
-  | { kind: "invalid"; error: PourEntryError; message: string };
+  | { kind: "invalid"; error: PourEntryError; message: string; valuesLine: string };
 
 export interface HaulEntryDefaults {
   callSign: string;
@@ -743,7 +743,7 @@ export class DriverController {
       signee: input.signee,
       ...pourConfigFrom(cfg.pour),
     });
-    if (!checked.ok) return { kind: "invalid", error: checked.error, message: checked.message };
+    if (!checked.ok) return { kind: "invalid", error: checked.error, message: checked.message, valuesLine: checked.valuesLine };
     const result = await this.sendPourComplete({
       ticketId: draft.ticketId,
       revision: draft.revision,

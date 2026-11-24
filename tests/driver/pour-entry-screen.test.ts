@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { formatQuantity } from "../../src/copy/format";
 import { pourMessages } from "../../src/copy/terms";
 import { MAX_SIGNEE_LEN } from "../../src/protocol/constants";
 import { SCREENS } from "../../src/design/screens";
@@ -61,17 +62,40 @@ describe("pour entry messages, one per error code (Req 35.10, task 18.5)", () =>
     });
   }
 
-  it("TOTAL states the entered volumes, the ticket volume and the permitted maximum total", () => {
+  it("TOTAL names the maximum total rule and repeats no values, which the values line carries", () => {
     const r = validatePourEntry({ ...base, pouredTenths: 66 });
     expect(r.ok === false && nb(r.message)).toBe(
-      "Volume Poured 6.6 m³ plus Volume Returned 0.0 m³ is 6.6 m³, above the permitted maximum total of 6.5 m³ for a ticket volume of 6.0 m³. Lower a volume until the total is 6.5 m³ or less.",
+      "Volume Poured plus Volume Returned is above the permitted maximum total. Lower a volume.",
     );
+    expect(r.ok === false && r.message).not.toMatch(/\d/);
+    expect(r.ok === false && nb(r.valuesLine)).toBe("Poured 6.6 m³ · Returned 0.0 m³ · Ticket 6.0 m³ · Max total 6.5 m³");
+  });
+
+  for (const code of Object.keys(failing) as PourEntryError[]) {
+    it(`${code}: the values line holds the entered volumes, the ticket volume and the maximum total (Req 35.10)`, () => {
+      const input = { ...base, ...failing[code] };
+      const r = validatePourEntry(input);
+      expect(r.ok).toBe(false);
+      if (r.ok) return;
+      const line = nb(r.valuesLine);
+      expect(line).toMatch(/^Poured .+ m³ · Returned .+ m³ · Ticket 6\.0 m³ · Max total 6\.5 m³$/);
+      expect(line).toContain(`Poured ${nb(formatQuantity(input.pouredTenths, "m³"))}`);
+      expect(line).toContain(`Returned ${nb(formatQuantity(input.returnedTenths, "m³"))}`);
+      // The values line is not part of the message line, which names only its own rule.
+      expect(r.message).not.toBe(r.valuesLine);
+      expect(r.message).not.toContain("Max total");
+    });
+  }
+
+  it("the values line is always in the same role=alert region as the message line", () => {
+    const src = readFileSync("src/driver/ui/PourEntry.tsx", "utf8");
+    expect(src).toMatch(/role="alert"[\s\S]*data-part="error-message"[\s\S]*data-part="error-values"/);
   });
 
   it("REASON and SIGNEE state only the entered value that failed", () => {
     const reason = validatePourEntry({ ...base, ...failing.REASON });
     expect(reason.ok === false && nb(reason.message)).toBe(
-      "Volume Returned 2.0 m³ has no return reason. Select one return reason, or set Volume Returned to 0.0 m³.",
+      "Volume Returned 2.0 m³ needs a return reason. Select a reason.",
     );
     const signee = validatePourEntry({ ...base, ...failing.SIGNEE });
     expect(signee.ok === false && signee.message).toBe(pourMessages.SIGNEE(33, 32));

@@ -36,10 +36,11 @@ describe("validatePourEntry (Req 35.10)", () => {
     const r = v({ pouredTenths: 63 });
     expect(r).toMatchObject({ ok: false, error: "TOTAL", maxTotalTenths: 62 });
     if (!r.ok) {
-      const m = r.message.replace(/\u00A0/g, " ");
-      expect(m).toContain("6.3 m³");
-      expect(m).toContain("6.0 m³");
-      expect(m).toContain("6.2 m³");
+      // The values (Req 35.10) are in the values line, not the message line.
+      const m = r.valuesLine.replace(/\u00A0/g, " ");
+      expect(m).toContain("Poured 6.3 m³");
+      expect(m).toContain("Ticket 6.0 m³");
+      expect(m).toContain("Max total 6.2 m³");
     }
   });
 

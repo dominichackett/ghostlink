@@ -50,7 +50,7 @@ export function PourEntry({ controller, onClose }: DriverScreenProps) {
     d && d.prefill.reasonCode !== 0 ? d.prefill.reasonCode : null,
   );
   const [signee, setSignee] = useState(() => d?.prefill.signee ?? "");
-  const [error, setError] = useState<{ code: PourEntryError | null; message: string } | null>(null);
+  const [error, setError] = useState<{ code: PourEntryError | null; message: string; valuesLine?: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const pouredId = useId();
   const returnedId = useId();
@@ -83,7 +83,7 @@ export function PourEntry({ controller, onClose }: DriverScreenProps) {
     });
     setBusy(false);
     if (result.kind === "sent") onClose();
-    else if (result.kind === "invalid") setError({ code: result.error, message: result.message });
+    else if (result.kind === "invalid") setError({ code: result.error, message: result.message, valuesLine: result.valuesLine });
     else if (result.kind === "failed") setError({ code: null, message: result.message });
   };
 
@@ -125,16 +125,16 @@ export function PourEntry({ controller, onClose }: DriverScreenProps) {
             clearError();
           }}
         >
-          <span className={styles["row-text"]}>
-            <span id={pouredId} className={styles["row-label"]}>{pourLabels.volumePoured}</span>
+          <span id={pouredId} className={styles["row-label"]}>{pourLabels.volumePoured}</span>
+          <span className={styles["row-line"]}>
+            <output className={styles.entry} aria-labelledby={pouredId} aria-live="polite" data-prefilled={pouredPrefilled}>
+              <Num value={pouredEntry === "" ? "0.0" : pouredEntry} unit="m³" />
+            </output>
             <span className={styles["row-state"]}>
               {target === "poured" ? <Icon id="check" size="sm" /> : null}
               {target === "poured" ? pourLabels.editing : pourLabels.edit}
             </span>
           </span>
-          <output className={styles.entry} aria-labelledby={pouredId} aria-live="polite" data-prefilled={pouredPrefilled}>
-            <Num value={pouredEntry === "" ? "0.0" : pouredEntry} unit="m³" />
-          </output>
         </button>
 
         <button
@@ -147,41 +147,44 @@ export function PourEntry({ controller, onClose }: DriverScreenProps) {
           data-invalid={volumeInvalid}
           onClick={selectReturned}
         >
-          <span className={styles["row-text"]}>
-            <span id={returnedId} className={styles["row-label"]}>{pourLabels.volumeReturned}</span>
+          <span id={returnedId} className={styles["row-label"]}>{pourLabels.volumeReturned}</span>
+          <span className={styles["row-line"]}>
+            <output className={styles.entry} aria-labelledby={returnedId} aria-live="polite">
+              <Num value={overridden ? (returnedEntry === "" ? "0.0" : returnedEntry) : tenthsToEntry(returnedTenths)} unit="m³" />
+            </output>
             <span id={stateId} className={styles["row-state"]}>
               {target === "returned" ? <Icon id="check" size="sm" /> : null}
               {!overridden ? pourLabels.override : target === "returned" ? pourLabels.editing : pourLabels.edit}
             </span>
           </span>
-          <output className={styles.entry} aria-labelledby={returnedId} aria-live="polite">
-            <Num value={overridden ? (returnedEntry === "" ? "0.0" : returnedEntry) : tenthsToEntry(returnedTenths)} unit="m³" />
-          </output>
         </button>
       </div>
 
-      <div className={styles.extras} data-part="extras">
-        {showReasons ? (
-          <ToggleGroup
-            className={styles.reasons}
-            label={pourLabels.returnReason}
-            options={d.reasons.map((r) => ({ value: String(r.code), label: r.label }))}
-            value={reason === null ? undefined : String(reason)}
-            invalid={error?.code === "REASON"}
-            describedBy={error?.code === "REASON" ? describedBy : undefined}
-            onValueChange={(v) => {
-              setReason(Number(v));
-              clearError();
-            }}
-          />
-        ) : null}
-        {error ? (
-          <p id={errorId} className={styles.error} role="alert" data-code={error.code ?? "FAILED"}>
-            <Icon id="severity-critical" size="sm" />
-            <span>{withNumerals(error.message)}</span>
-          </p>
-        ) : null}
-      </div>
+      {showReasons ? (
+        <ToggleGroup
+          className={styles.reasons}
+          label={pourLabels.returnReason}
+          options={d.reasons.map((r) => ({ value: String(r.code), label: r.label }))}
+          value={reason === null ? undefined : String(reason)}
+          invalid={error?.code === "REASON"}
+          describedBy={error?.code === "REASON" ? describedBy : undefined}
+          onValueChange={(v) => {
+            setReason(Number(v));
+            clearError();
+          }}
+        />
+      ) : null}
+      {error ? (
+        <p id={errorId} className={styles.error} role="alert" data-code={error.code ?? "FAILED"}>
+          <Icon id="severity-critical" size="sm" />
+          <span className={styles["error-text"]}>
+            <span data-part="error-message">{withNumerals(error.message)}</span>
+            {error.valuesLine ? (
+              <span className={styles["error-values"]} data-part="error-values">{withNumerals(error.valuesLine)}</span>
+            ) : null}
+          </span>
+        </p>
+      ) : null}
 
       <div className={styles.body}>
         <Keypad

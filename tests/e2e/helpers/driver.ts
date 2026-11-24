@@ -1,5 +1,6 @@
 import { expect, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
-import { DestinationCode, SourceCode } from "../../../src/protocol/types";
+import { parseFrame } from "../../../src/protocol/frame";
+import { DestinationCode, SourceCode, StatusCode, type PourCompletePayload } from "../../../src/protocol/types";
 import { systemConfig } from "../../../config/system-config";
 import { validateConfig } from "../../../config/config-schema";
 import { toPublicConfig } from "../../../src/server/http/query-handlers";
@@ -47,6 +48,8 @@ export interface DriverOptions {
   route?: { source: number; destination: number };
   /** Takes the browser offline once the screen is open (`navigator.onLine` is false). `openDriverScreen` only. */
   offline?: boolean;
+  /** Moving Beacon Interval in seconds served by the stubbed `/api/config`, so a test sees beacons without a 60 s wait. */
+  beaconIntervalSec?: number;
 }
 
 export interface TicketFixture {
@@ -96,7 +99,8 @@ export async function openDriver(
 ): Promise<{ assertNone: () => void }> {
   const theme = themeFor(testInfo);
   const external = await blockExternalRequests(page);
-  const config = publicConfigFixture();
+  const config = publicConfigFixture() as { beacon: { movingIntervalSec: number } };
+  if (opts.beaconIntervalSec !== undefined) config.beacon.movingIntervalSec = opts.beaconIntervalSec;
   const json = (body: unknown) => ({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
 
   // Registered after the blocker, so these run first. Unmatched local requests fall through to `continue`.
@@ -541,4 +545,85 @@ export async function openDriverScreen(
     await waitForScreen(page, screen);
   }
   return external;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Pour Complete Entry Screen and no-ticket notice (task 18.5; Req 5.13, 35.1-35.18)
+
+export interface PostedFrame {
+  status: number;
+  callSign: string;
+  payload: unknown;
+}
+
+/** Records every frame posted to `/api/frames` from now on, parsed. Beacons and status frames alike. */
+export async function recordFrames(page: Page): Promise<() => PostedFrame[]> {
+  const bodies: Buffer[] = [];
+  await page.route(/\/api\/frames$/, async (r) => {
+    const b = r.request().postDataBuffer();
+    if (b) bodies.push(b);
+    await r.fulfill({ status: 200, contentType: "application/json", body: "{}" });
+  });
+  return () =>
+    bodies.flatMap((b) => {
+      const f = parseFrame(new Uint8Array(b), { mode: "decode" });
+      return f.ok ? [{ status: f.header.status as number, callSign: f.header.callSign, payload: (f.body as { payload: unknown }).payload }] : [];
+    });
+}
+
+/** The `POUR_COMPLETE` frames among the recorded ones, as payloads. */
+export const pourFrames = (frames: () => PostedFrame[]): PourCompletePayload[] =>
+  frames()
+    .filter((f) => f.status === StatusCode.POUR_COMPLETE)
+    .map((f) => f.payload as PourCompletePayload);
+
+/** The beacons among the recorded frames. */
+export const beaconFrames = (frames: () => PostedFrame[]): PostedFrame[] =>
+  frames().filter((f) => f.status === StatusCode.POSITION_BEACON);
+
+/** Where the driver taps POUR_COMPLETE: the Main buttons, the status dock of the ticket view, or the ALL STATUSES sheet. */
+export type PourEntryPoint = "main" | "dock" | "sheet";
+
+export interface OpenedPour {
+  external: { assertNone: () => void };
+  frames: () => PostedFrame[];
+}
+
+/**
+ * Opens Main for MIX-01 with the Active Ticket (10482, revision 2, 6.0 m³) and taps POUR_COMPLETE from `entry`. The
+ * screen is not waited for, so a test can assert what a tap does or does not open. `ticket: false` gives the case
+ * without an Active Ticket (the notice, Req 35.15).
+ */
+export async function openPourFrom(
+  page: Page,
+  testInfo: TestInfo,
+  entry: PourEntryPoint,
+  extra: Partial<DriverOptions> = {},
+): Promise<OpenedPour> {
+  const opts: DriverOptions = { ...TICKET_SCREEN_BASE, ...extra };
+  const external = await openDriver(page, page.context(), testInfo, opts);
+  const frames = await recordFrames(page);
+  await waitForScreen(page, "Main");
+  if (opts.ticket !== false) await expect(page.getByText("10482").first()).toBeVisible({ timeout: 15_000 });
+  const pour = '[data-status="POUR_COMPLETE"]';
+  if (entry === "main") {
+    await page.locator(`[data-part="status-buttons"] ${pour}`).tap();
+    return { external, frames };
+  }
+  // The dock shows the next three statuses after the current one, so send POUR_STARTED first (the dock then has
+  // POUR_COMPLETE). The sheet lists every status. Both live on the ticket view.
+  if (entry === "dock") {
+    await page.locator('[data-part="status-buttons"] [data-status="POUR_STARTED"]').tap();
+    await expect(page.locator('div[data-mode="confirmed"]')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('div[data-mode="idle"]')).toBeVisible({ timeout: 15_000 });
+  }
+  await page.locator('section[aria-label^="Active"] button').first().tap();
+  await waitForScreen(page, "TicketView");
+  if (entry === "dock") {
+    await page.locator(`[data-part="status-dock"] ${pour}`).tap();
+  } else {
+    await page.locator('[data-part="all-statuses"]').tap();
+    await page.getByRole("dialog").locator(pour).tap();
+  }
+  return { external, frames };
 }
