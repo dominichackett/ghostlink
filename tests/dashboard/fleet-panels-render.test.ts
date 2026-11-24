@@ -171,11 +171,11 @@ describe("CountersBar markup (Req 6.6, 6.7, 27.4, 32.21)", () => {
 });
 
 describe("console slot registration (task 20.2)", () => {
-  it("registers fleet, logs:FRAMES and counters", () => {
+  it("registers fleet, map, logs:FRAMES and counters", () => {
     expect(consoleSlots.has("fleet")).toBe(true);
     expect(consoleSlots.has("logs:FRAMES")).toBe(true);
     expect(consoleSlots.has("counters")).toBe(true);
-    expect(consoleSlots.has("map")).toBe(false);
+    expect(consoleSlots.has("map")).toBe(true);
   });
 
   it("renders the registered fleet and counters slots from a snapshot", () => {

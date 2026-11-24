@@ -7,6 +7,7 @@
 import { MIC_DENIED_MESSAGE, MIC_FAULT_MESSAGE, MIC_RETRY_LABEL } from "../copy/radio-receiver";
 import { parseFrame } from "../protocol/frame";
 import { StatusCode } from "../protocol/types";
+import type { ChannelState } from "../modem/channel-activity";
 import type { ModemHostListeners, ModemResult } from "../modem/modem-host";
 import type { ClientMessage } from "../server/sync/messages";
 
@@ -50,6 +51,8 @@ export interface ReceiverStatus {
   downlinkSeen: number;
   discards: number;
   pending: number;
+  /** Channel Activity Detector of the dispatch radio: true while the decoder hears the channel busy (task 5.3). */
+  busy: boolean;
 }
 
 export class RadioReceiver {
@@ -58,6 +61,7 @@ export class RadioReceiver {
   private rejected = 0;
   private downlinkSeen = 0;
   private discards = 0;
+  private busy = false;
   private pending: Uint8Array[] = [];
   private timer: unknown = null;
   private starting: Promise<ReceiverState> | null = null;
@@ -88,6 +92,7 @@ export class RadioReceiver {
     this.deps.modem.setListeners({
       onFrame: (bytes) => this.onFrame(bytes),
       onDiscard: (reason) => this.onDiscard(reason),
+      onChannel: (state) => this.onChannel(state),
     });
     this.starting = this.deps.modem
       .startRx()
@@ -95,6 +100,7 @@ export class RadioReceiver {
       .catch<ReceiverState>(() => "fault")
       .then((next) => {
         this.starting = null;
+        if (next !== "listening") this.busy = false;
         this.set(next);
         return next;
       });
@@ -109,6 +115,7 @@ export class RadioReceiver {
   stop(): void {
     this.deps.modem.stopRx();
     this.clearTimer();
+    this.busy = false;
     this.set("off");
   }
 
@@ -151,6 +158,14 @@ export class RadioReceiver {
       return;
     }
     void this.submit(bytes.slice());
+  }
+
+  /** `busy` only while the detector hears the channel. `quiet` and `unavailable` (no microphone) both clear it. */
+  private onChannel(state: ChannelState): void {
+    const busy = state === "busy";
+    if (busy === this.busy) return;
+    this.busy = busy;
+    this.refresh();
   }
 
   private onDiscard(reason: string): void {
@@ -228,6 +243,7 @@ export class RadioReceiver {
       downlinkSeen: this.downlinkSeen,
       discards: this.discards,
       pending: this.pending.length,
+      busy: this.state === "listening" && this.busy,
     };
   }
 }

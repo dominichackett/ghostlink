@@ -1,5 +1,6 @@
-import { Console } from "../../dashboard/console/Console";
+import { ConsoleHost } from "../../dashboard/console/ConsoleHost";
 
 export default function DashboardPage() {
-  return <Console />;
+  return <ConsoleHost />;
 }
+

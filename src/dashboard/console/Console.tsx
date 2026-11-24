@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { formatLocalTime } from "../../copy/format";
 import { type PanelId } from "../../copy/panel-states";
 import { dashboardLabels } from "../../copy/terms";
@@ -30,7 +30,9 @@ export interface ConsoleProps {
   slots?: SlotLookup;
   /** State of the radio receiver module. */
   radio?: ReceiverState;
-  /** State of the Transmit Station module. */
+  /** Busy state of the dispatch radio from the Channel Activity Detector. */
+  radioBusy?: boolean;
+  /** Role toward the Transmit Station. Without it the console reads it from the Sync client (`station` messages). */
   txStation?: TxStationState;
 }
 
@@ -45,14 +47,16 @@ type SlotContext = Omit<PanelSlotProps, "panel" | "tab" | "status" | "lastUpdate
  * without a component shows its `Panel` as a loading placeholder. The grid cells are in reading order, so Tab
  * visits the header, alerts, fleet, tickets, map, inventory and logs.
  */
-export function Console({ client: externalClient, slots = consoleSlots, radio = "off", txStation = "none" }: ConsoleProps) {
+export function Console({ client: externalClient, slots = consoleSlots, radio = "off", radioBusy = false, txStation: txOverride }: ConsoleProps) {
   const { client, snapshot } = useSyncState(externalClient);
+  const syncedStation = useSyncExternalStore(client.subscribeStation, client.getStationRole, () => "none" as const);
+  const txStation: TxStationState = txOverride ?? syncedStation;
   const profile = useLayoutProfile();
   const nowMs = useNow();
   const [theme, setTheme] = useDashboardTheme();
   const [helpOpen, setHelpOpen] = useState(false);
   // The channel display reads the radio and Transmit Station state from this store (Req 32.10).
-  useEffect(() => { channelStatusStore.set({ radio, txStation }); }, [radio, txStation]);
+  useEffect(() => { channelStatusStore.set({ radio, txStation, radioBusy }); }, [radio, txStation, radioBusy]);
   const online = snapshot.connection === "online";
   const ctx: SlotContext = { client, snapshot, offline: !online, nowMs };
 

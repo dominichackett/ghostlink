@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import type { CounterSlotProps, PanelSlotProps } from "../console/slots";
 import { CountersBar } from "./CountersBar";
 import { FleetPanel } from "./FleetPanel";
+import { MapPanel } from "./MapPanel";
 import { buildFleetRows } from "./fleet-model";
 
 /** `fleet` slot of the console shell. Registered by `register.ts`. */
@@ -21,4 +22,9 @@ export function FleetSlot({ snapshot, status, offline, lastUpdateMs, nowMs }: Pa
 /** `counters` slot: the footer counters bar. */
 export function CountersSlot({ snapshot }: CounterSlotProps) {
   return <CountersBar counts={snapshot.counts} />;
+}
+
+/** `map` slot of the console shell. */
+export function MapSlot({ snapshot, status, offline, lastUpdateMs }: PanelSlotProps) {
+  return <MapPanel snapshot={snapshot} status={status} offline={offline} lastUpdateMs={lastUpdateMs} />;
 }

@@ -52,8 +52,10 @@ export function TruckMarker({ view }: TruckMarkerProps) {
           ))}
         </g>
       </svg>
-      <span className={styles.label}>{view.label}</span>
-      {view.secondLine ? <span className={styles.label} data-line="second">{view.secondLine}</span> : null}
+      <span className={styles.labels}>
+        <span className={styles.label}>{view.label}</span>
+        {view.secondLine ? <span className={styles.label} data-line="second">{view.secondLine}</span> : null}
+      </span>
     </div>
   );
 }

@@ -7,13 +7,34 @@
 import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import type { Map as MapLibreMap, Marker as MapLibreMarker, RequestParameters, StyleSpecification } from "maplibre-gl";
+import { mapAttribution } from "../../copy/terms";
 import { MAP_STYLE_FILES, type MapTheme } from "../../design/map-style";
+import { scale } from "../../design/tokens";
+import { layoutLabels, type LabelItem, type LabelSide } from "./label-layout";
 import { MARKER_VIEWBOX, type SiteMarkerView, type TruckMarkerView } from "./marker-model";
 import { SiteMarker } from "./SiteMarker";
 import { TruckMarker } from "./TruckMarker";
 
 export const PMTILES_PROTOCOL = "pmtiles";
-export const ATTRIBUTION = "\u00A9 OpenStreetMap contributors";
+/**
+ * MapLibre starts its worker from a file next to its bundle, which a bundled app cannot find ("Worker failed to
+ * load"). The server serves it from node_modules (src/server/static-worklets.ts) and the controller points MapLibre at it.
+ */
+export const WORKER_URL = "/worklets/maplibre-gl-worker.mjs";
+/** Attribution shown on the map (Req 47.1). The text lives in `src/copy/terms.ts`. */
+export const ATTRIBUTION = mapAttribution;
+/** Load state of the basemap: the style and every tile of the view (`data-basemap` on the map container). */
+export type BasemapState = "loading" | "ready" | "error";
+/** Label font is IBM Plex Mono at the `xs` size, 0.6 em per character, plus the 1 px halo on both sides. */
+const LABEL_CHAR_PX = scale.type.xs[0] * 0.6;
+const LABEL_LINE_PX = scale.type.xs[1];
+const LABEL_STROKE_PX = 2;
+export function labelSize(lines: readonly string[]): { width: number; height: number } {
+  const chars = Math.max(0, ...lines.map((l) => l.length));
+  return { width: chars * LABEL_CHAR_PX + LABEL_STROKE_PX, height: lines.length * LABEL_LINE_PX };
+}
+/** Label priority: a truck with no contact first, then trucks, pour sites, plants and quarries. */
+export const LABEL_PRIORITY = { noContact: 0, truck: 1, pour: 2, plant: 3, quarry: 4 } as const;
 /** Initial view of Trinidad before the first fit. */
 export const DEFAULT_CENTER: [number, number] = [-61.3, 10.55];
 export const DEFAULT_ZOOM = 9;
@@ -65,6 +86,7 @@ async function loadMapLibre() {
   if (!protocolRegistered) {
     const protocol = new pmtiles.Protocol();
     gl.addProtocol(PMTILES_PROTOCOL, protocol.tile);
+    gl.setWorkerUrl(WORKER_URL);
     protocolRegistered = true;
   }
   return gl;
@@ -75,11 +97,24 @@ export interface MapControllerOptions {
   theme: MapTheme;
   /** Accessible name of the map (Req 49.4). */
   ariaLabel: string;
+  /** Called when the basemap starts loading, finishes loading, or fails before it first finished. */
+  onBasemap?: (state: BasemapState, error?: unknown) => void;
 }
 
 interface Rendered {
   marker: MapLibreMarker;
   root: Root;
+  lngLat: [number, number];
+  label: { width: number; height: number };
+  priority: number;
+}
+
+interface SyncItem {
+  key: string;
+  lngLat: [number, number];
+  node: ReturnType<typeof createElement>;
+  lines: string[];
+  priority: number;
 }
 
 /** Owns the MapLibre map, its markers and the camera actions used by the map controls. */
@@ -89,6 +124,12 @@ export class MapController {
   private readonly trucks = new Map<string, Rendered>();
   private readonly sites = new Map<string, Rendered>();
   private truckPoints: Array<[number, number]> = [];
+  private sitePoints: Array<[number, number]> = [];
+  private fitted = false;
+  private basemap: BasemapState = "loading";
+  private everReady = false;
+  private resizeObserver: ResizeObserver | null = null;
+  private layoutQueued = false;
   private reducedMotion = false;
   private motionQuery: MediaQueryList | null = null;
   private readonly onMotionChange = (e: MediaQueryListEvent) => { this.reducedMotion = e.matches; };
@@ -121,9 +162,35 @@ export class MapController {
       zoom: DEFAULT_ZOOM,
       maxZoom: FIT_MAX_ZOOM + 1,
       keyboard: true,
-      attributionControl: { compact: false, customAttribution: ATTRIBUTION },
+      attributionControl: false,
       transformRequest: (url: string) => transformRequest(url, origin),
     });
+    const map = this.map;
+    this.setBasemap("loading");
+    // Any error before the first complete load means the style, glyphs or tiles are missing (Req 46.9, 47.1).
+    map.on("error", (e) => {
+      if (this.everReady || this.destroyed) return;
+      this.setBasemap("error", e.error);
+    });
+    map.on("idle", () => {
+      if (this.destroyed || this.basemap === "error") return;
+      if (map.isStyleLoaded() && map.areTilesLoaded()) {
+        this.everReady = true;
+        this.setBasemap("ready");
+      }
+    });
+    map.on("move", () => this.queueLayout());
+    map.on("resize", () => this.queueLayout());
+    if (typeof ResizeObserver !== "undefined") {
+      this.resizeObserver = new ResizeObserver(() => map.resize());
+      this.resizeObserver.observe(container);
+    }
+  }
+
+  private setBasemap(state: BasemapState, error?: unknown): void {
+    if (this.basemap === state) return;
+    this.basemap = state;
+    this.options.onBasemap?.(state, error);
   }
 
   get ready(): boolean {
@@ -134,6 +201,7 @@ export class MapController {
   setTheme(theme: MapTheme): void {
     if (theme === this.theme) return;
     this.theme = theme;
+    if (this.basemap === "ready") this.setBasemap("loading");
     this.map?.setStyle(styleUrl(theme, window.location.origin) as unknown as StyleSpecification | string);
   }
 
@@ -154,17 +222,68 @@ export class MapController {
 
   setTrucks(views: readonly TruckMarkerView[]): void {
     this.truckPoints = views.map((v) => v.lngLat);
-    this.sync(this.trucks, views.map((v) => ({ key: v.callSign, lngLat: v.lngLat, node: createElement(TruckMarker, { view: v }) })));
+    this.sync(this.trucks, views.map((v) => ({
+      key: v.callSign, lngLat: v.lngLat, node: createElement(TruckMarker, { view: v }),
+      lines: v.secondLine ? [v.label, v.secondLine] : [v.label],
+      priority: v.secondLine ? LABEL_PRIORITY.noContact : LABEL_PRIORITY.truck,
+    })));
+    this.fitOnce();
   }
 
   setSites(views: readonly SiteMarkerView[]): void {
-    this.sync(this.sites, views.map((v) => ({ key: v.key, lngLat: v.lngLat, node: createElement(SiteMarker, { view: v }) })));
+    this.sitePoints = views.map((v) => v.lngLat);
+    this.sync(this.sites, views.map((v) => ({
+      key: v.key, lngLat: v.lngLat, node: createElement(SiteMarker, { view: v }),
+      lines: v.secondLine ? [v.label, v.secondLine] : [v.label],
+      priority: LABEL_PRIORITY[v.kind],
+    })));
+    this.fitOnce();
+  }
+
+  /** Frames the trucks and the sites the first time a truck has a position, so the default view shows the fleet. */
+  private fitOnce(): void {
+    if (this.fitted || !this.map || this.truckPoints.length === 0) return;
+    const b = boundsOf([...this.truckPoints, ...this.sitePoints]);
+    if (!b) return;
+    this.fitted = true;
+    this.map.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: FIT_PADDING, maxZoom: FIT_MAX_ZOOM, duration: 0 });
+  }
+
+  /** Runs the label layout once per animation frame while the map moves. */
+  private queueLayout(): void {
+    if (this.layoutQueued || this.destroyed) return;
+    this.layoutQueued = true;
+    requestAnimationFrame(() => {
+      this.layoutQueued = false;
+      this.layoutLabels();
+    });
+  }
+
+  /** Hides or moves the labels that would overlap another label or a marker shape (label-layout.ts). */
+  layoutLabels(): void {
+    const map = this.map;
+    if (!map || this.destroyed) return;
+    const items: LabelItem[] = [];
+    const rendered = new Map<string, Rendered>();
+    for (const [prefix, store] of [["truck:", this.trucks], ["site:", this.sites]] as const) {
+      for (const [key, r] of store) {
+        const p = map.project(r.lngLat);
+        const k = prefix + key;
+        rendered.set(k, r);
+        items.push({ key: k, x: p.x, y: p.y, half: MARKER_VIEWBOX / 2, width: r.label.width, height: r.label.height, priority: r.priority });
+      }
+    }
+    const sides = layoutLabels(items);
+    for (const [k, r] of rendered) {
+      const side: LabelSide | null | undefined = sides.get(k);
+      r.marker.getElement().dataset.labelSide = side ?? "hidden";
+    }
   }
 
   /** Adds, moves and removes DOM markers so that exactly the given keys remain. */
   private sync(
     store: Map<string, Rendered>,
-    items: ReadonlyArray<{ key: string; lngLat: [number, number]; node: ReturnType<typeof createElement> }>,
+    items: readonly SyncItem[],
   ): void {
     const map = this.map;
     const gl = this.gl;
@@ -181,18 +300,23 @@ export class MapController {
       if (!r) {
         const element = document.createElement("div");
         const marker = new gl.Marker({ element, anchor: "top", offset: [0, -MARKER_VIEWBOX / 2] }).setLngLat(item.lngLat).addTo(map);
-        r = { marker, root: createRoot(element) };
+        r = { marker, root: createRoot(element), lngLat: item.lngLat, label: labelSize(item.lines), priority: item.priority };
         store.set(item.key, r);
       } else {
         r.marker.setLngLat(item.lngLat);
+        r.lngLat = item.lngLat;
+        r.label = labelSize(item.lines);
+        r.priority = item.priority;
       }
       r.root.render(item.node);
     }
+    this.layoutLabels();
   }
 
   destroy(): void {
     this.destroyed = true;
     this.motionQuery?.removeEventListener("change", this.onMotionChange);
+    this.resizeObserver?.disconnect();
     for (const store of [this.trucks, this.sites]) {
       for (const r of store.values()) {
         r.marker.remove();

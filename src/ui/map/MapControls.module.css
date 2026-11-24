@@ -50,3 +50,20 @@
   outline: var(--size-focus-width) solid var(--color-focus);
   outline-offset: calc(-1 * var(--size-focus-width));
 }
+
+/* Data attribution over the basemap. The surface fill keeps it readable on land and water in both themes. */
+.attribution {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 0 var(--space-2);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs-lh);
+  color: var(--color-text-muted);
+  background: var(--color-surface);
+  border-top: var(--border-1) solid var(--color-border-subtle);
+  border-left: var(--border-1) solid var(--color-border-subtle);
+}

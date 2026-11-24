@@ -3,7 +3,7 @@
 // state and reconnects every 5 s. The WebSocket, EventSource, fetch and timers are injected, so Node tests run
 // without a browser. Every URL is relative to the GhostLink server (same origin, offline LAN use).
 import type { PanelId } from "../copy/panel-states";
-import type { ClientMessage, ServerMessage } from "../server/sync/messages";
+import type { ClientMessage, ServerMessage, StationRole } from "../server/sync/messages";
 import { FleetState, type ConnectionState, type FleetSnapshot, type LoadState } from "./fleet-state";
 import type { AlertStore } from "../ui/alerts/severity";
 
@@ -84,6 +84,8 @@ export class SyncClient {
   private running = false;
   private id: string | null = null;
   private fleetFetch: AbortController | null = null;
+  private stationRole: StationRole = "none";
+  private readonly stationListeners = new Set<() => void>();
   private readonly onMessage?: (message: ServerMessage) => void;
 
   constructor(options: SyncClientOptions = {}) {
@@ -109,6 +111,20 @@ export class SyncClient {
   getSnapshot = (): FleetSnapshot => this.fleet.getSnapshot();
   subscribe = (listener: () => void): (() => void) => this.fleet.subscribe(listener);
 
+  /** Role of this browser toward the Transmit Station, from the `station` messages of the server (Req 32.8, 32.10). */
+  getStationRole = (): StationRole => this.stationRole;
+
+  subscribeStation = (listener: () => void): (() => void) => {
+    this.stationListeners.add(listener);
+    return () => { this.stationListeners.delete(listener); };
+  };
+
+  private setStationRole(role: StationRole): void {
+    if (role === this.stationRole) return;
+    this.stationRole = role;
+    for (const l of [...this.stationListeners]) l();
+  }
+
   /** Session id from the `hello` message, for `PUT /api/transmit-station` (Req 32.8). */
   get sessionId(): string | null {
     return this.id;
@@ -130,6 +146,7 @@ export class SyncClient {
     this.clearTimer();
     this.closeLink();
     this.fleet.setConnection("offline");
+    this.setStationRole("none");
   }
 
   /**
@@ -187,6 +204,7 @@ export class SyncClient {
     const gotSnapshot = link.snapshot;
     this.closeLink();
     this.fleet.setConnection("offline");
+    this.setStationRole("none"); // the role is unknown while disconnected
     // The server drops a client whose snapshot failed, so panels that never loaded show their error state (Req 46.9).
     if (wasOpen && !gotSnapshot) this.fleet.markError();
     // A WebSocket that never opened falls back to SSE at once. Anything else waits 5 s (Req 7.4).
@@ -207,6 +225,10 @@ export class SyncClient {
     switch (message.type) {
       case "hello":
         if (typeof message.sessionId === "string") this.id = message.sessionId;
+        this.setStationRole("none"); // a new connection starts without a station until the server says otherwise
+        return;
+      case "station":
+        if (message.role === "none" || message.role === "this-browser" || message.role === "other-browser") this.setStationRole(message.role);
         return;
       case "snapshot":
         link.snapshot = this.fleet.applySnapshot(message);

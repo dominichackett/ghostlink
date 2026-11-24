@@ -2,6 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { MIC_DENIED_MESSAGE, MIC_RETRY_LABEL } from "../../src/copy/radio-receiver";
 import { RADIO_INGEST_PATH, RETRY_MS, RadioReceiver, type ReceiverDeps } from "../../src/dashboard/radio-receiver";
+import type { ChannelState } from "../../src/modem/channel-activity";
 import type { ModemHostListeners, ModemResult } from "../../src/modem/modem-host";
 import { encodeBeaconPayload } from "../../src/protocol/beacon-payload";
 import { encodeFrame } from "../../src/protocol/frame";
@@ -60,7 +61,7 @@ function harness(opts: { startResult?: ModemResult; status?: () => number; repor
   };
   const rx = new RadioReceiver(deps);
   const settle = () => new Promise((r) => setTimeout(r, 0));
-  return { rx, posts, reports, timers, settle, emit: (b: Uint8Array) => listeners.onFrame?.(b), discard: (r: string) => listeners.onDiscard?.(r), starts: () => starts, setStart: (r: ModemResult) => { startResult = r; }, setStatus: (f: () => number) => { status = f; } };
+  return { rx, posts, reports, timers, settle, emit: (b: Uint8Array) => listeners.onFrame?.(b), discard: (r: string) => listeners.onDiscard?.(r), channel: (s: ChannelState) => listeners.onChannel?.(s), starts: () => starts, setStart: (r: ModemResult) => { startResult = r; }, setStatus: (f: () => number) => { status = f; } };
 }
 
 describe("RadioReceiver submit (Req 6.9, 27.9)", () => {
@@ -179,5 +180,42 @@ describe("RadioReceiver discards and microphone (Req 2.6, 6.6)", () => {
     h.rx.subscribe(() => { n += 1; });
     await h.rx.start();
     expect(n).toBeGreaterThanOrEqual(2); // starting, listening
+  });
+});
+
+describe("RadioReceiver channel busy state (task 5.3, Req 32.10)", () => {
+  it("follows the Channel Activity Detector while listening and tells subscribers", async () => {
+    const h = harness();
+    let calls = 0;
+    h.rx.subscribe(() => { calls += 1; });
+    await h.rx.start();
+    expect(h.rx.getSnapshot().busy).toBe(false);
+    const before = calls;
+    h.channel("busy");
+    expect(h.rx.getSnapshot().busy).toBe(true);
+    expect(calls).toBe(before + 1);
+    h.channel("busy"); // no change, no notification
+    expect(calls).toBe(before + 1);
+    h.channel("quiet");
+    expect(h.rx.getSnapshot().busy).toBe(false);
+  });
+
+  it("clears busy when the detector has no microphone and when the receiver stops", async () => {
+    const h = harness();
+    await h.rx.start();
+    h.channel("busy");
+    h.channel("unavailable");
+    expect(h.rx.getSnapshot().busy).toBe(false);
+    h.channel("busy");
+    expect(h.rx.getSnapshot().busy).toBe(true);
+    h.rx.stop();
+    expect(h.rx.getSnapshot().busy).toBe(false);
+  });
+
+  it("is never busy while the receiver is not listening", async () => {
+    const h = harness({ startResult: { ok: false, reason: "PERMISSION_DENIED", detail: "NotAllowedError" } });
+    h.channel("busy"); // before start
+    await h.rx.start();
+    expect(h.rx.getSnapshot()).toMatchObject({ state: "denied", busy: false });
   });
 });

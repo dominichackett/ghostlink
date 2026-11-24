@@ -2,7 +2,6 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   AXE_TAGS,
-  STYLEGUIDE_AXE_EXCLUDE,
   blockExternalRequests,
   expectMapControlsInsideMap,
   expectMarkerLabelsApart,
@@ -57,11 +56,7 @@ test.describe("style guide", () => {
   for (const theme of THEMES) {
     test(`axe: no serious or critical violations in ${theme}`, async ({ page }, testInfo) => {
       await openStyleGuide(page, themeFor(testInfo));
-      // Map marker labels are drawn over the basemap with a halo. The style guide has no basemap
-      // behind them, so axe measures them against the page background and reports ratios near 1.
-      // Known issue, reported with task 25.9: excluded until the guide shows a basemap swatch.
-      let builder = new AxeBuilder({ page }).withTags(AXE_TAGS).include(`section[data-theme="${theme}"]`);
-      for (const selector of STYLEGUIDE_AXE_EXCLUDE) builder = builder.exclude(selector);
+      const builder = new AxeBuilder({ page }).withTags(AXE_TAGS).include(`section[data-theme="${theme}"]`);
       const { violations } = await builder.analyze();
       const blocking = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
       expect(

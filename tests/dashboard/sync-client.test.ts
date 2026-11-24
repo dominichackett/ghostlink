@@ -191,3 +191,26 @@ describe("SyncClient connection (Req 7.1, 7.3, 7.4, 46.11)", () => {
     expect(seen).toEqual(["tx.cmd"]);
   });
 });
+
+describe("SyncClient Transmit Station role (Req 32.8, 32.10)", () => {
+  it("follows `station` messages, resets on a new connection and while disconnected", () => {
+    const h = harness();
+    const seen: string[] = [];
+    h.client.subscribeStation(() => seen.push(h.client.getStationRole()));
+    h.client.start();
+    const ws = h.sockets[0];
+    ws.open();
+    ws.receive({ type: "hello", sessionId: "c1" });
+    ws.receive(snap());
+    expect(h.client.getStationRole()).toBe("none");
+    ws.receive({ type: "station", role: "this-browser" });
+    ws.receive({ type: "station", role: "this-browser" }); // no change, no notification
+    ws.receive({ type: "station", role: "other-browser" });
+    ws.receive({ type: "station", role: "bogus" });
+    expect(h.client.getStationRole()).toBe("other-browser");
+    expect(seen).toEqual(["this-browser", "other-browser"]);
+    ws.drop();
+    expect(h.client.getStationRole()).toBe("none");
+    expect(seen.at(-1)).toBe("none");
+  });
+});

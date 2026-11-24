@@ -327,3 +327,10 @@ export const dashboardLabels = {
   radio: { off: "RADIO OFF", starting: "RADIO STARTING", listening: "RADIO LISTENING", denied: "RADIO BLOCKED", fault: "RADIO FAULT" },
   txStation: { none: "TX STATION: NONE", thisBrowser: "TX STATION: THIS BROWSER", otherBrowser: "TX STATION: OTHER BROWSER" },
 } as const;
+
+// Dashboard map (task 20.2; Req 44.4, 47.1, 47.2). The attribution is a licence requirement of the basemap data and
+// of the Protomaps basemap schema, so it is shown on the map in both themes.
+export const mapAttribution = "\u00A9 OpenStreetMap contributors \u00B7 Protomaps";
+export const mapLabels = {
+  region: "Fleet map. The fleet table lists the same positions.",
+} as const;

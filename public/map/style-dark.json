@@ -7,7 +7,7 @@
       "type": "vector",
       "url": "pmtiles:///tiles/trinidad.pmtiles",
       "maxzoom": 15,
-      "attribution": "© OpenStreetMap contributors"
+      "attribution": "© OpenStreetMap contributors · Protomaps"
     }
   },
   "layers": [
@@ -19,28 +19,12 @@
       }
     },
     {
-      "id": "park",
+      "id": "earth",
       "type": "fill",
       "source": "basemap",
-      "source-layer": "landuse",
-      "filter": [
-        "in",
-        [
-          "get",
-          "class"
-        ],
-        [
-          "literal",
-          [
-            "park",
-            "cemetery",
-            "playground",
-            "pitch"
-          ]
-        ]
-      ],
+      "source-layer": "earth",
       "paint": {
-        "fill-color": "#17221C",
+        "fill-color": "#14191D",
         "fill-antialias": false
       }
     },
@@ -53,13 +37,49 @@
         "in",
         [
           "get",
-          "class"
+          "kind"
         ],
         [
           "literal",
           [
+            "forest",
+            "grassland",
+            "scrub"
+          ]
+        ]
+      ],
+      "paint": {
+        "fill-color": "#17221C",
+        "fill-antialias": false
+      }
+    },
+    {
+      "id": "park",
+      "type": "fill",
+      "source": "basemap",
+      "source-layer": "landuse",
+      "filter": [
+        "in",
+        [
+          "get",
+          "kind"
+        ],
+        [
+          "literal",
+          [
+            "park",
+            "nature_reserve",
+            "national_park",
+            "forest",
+            "wood",
             "grass",
-            "wood"
+            "meadow",
+            "golf_course",
+            "cemetery",
+            "recreation_ground",
+            "pitch",
+            "grassland",
+            "scrub"
           ]
         ]
       ],
@@ -73,30 +93,91 @@
       "type": "fill",
       "source": "basemap",
       "source-layer": "water",
+      "filter": [
+        "==",
+        [
+          "geometry-type"
+        ],
+        "Polygon"
+      ],
       "paint": {
         "fill-color": "#0E2A3A"
       }
     },
     {
-      "id": "building",
+      "id": "waterway",
+      "type": "line",
+      "source": "basemap",
+      "source-layer": "water",
+      "minzoom": 9,
+      "filter": [
+        "all",
+        [
+          "==",
+          [
+            "geometry-type"
+          ],
+          "LineString"
+        ],
+        [
+          "in",
+          [
+            "get",
+            "kind"
+          ],
+          [
+            "literal",
+            [
+              "river",
+              "canal",
+              "stream",
+              "drain",
+              "ditch"
+            ]
+          ]
+        ]
+      ],
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#0E2A3A",
+        "line-width": [
+          "interpolate",
+          [
+            "linear"
+          ],
+          [
+            "zoom"
+          ],
+          9,
+          0.5,
+          15,
+          3
+        ]
+      }
+    },
+    {
+      "id": "buildings",
       "type": "fill",
       "source": "basemap",
-      "source-layer": "building",
+      "source-layer": "buildings",
       "minzoom": 13,
       "paint": {
         "fill-color": "#1F262B"
       }
     },
     {
-      "id": "boundary",
+      "id": "boundaries",
       "type": "line",
       "source": "basemap",
-      "source-layer": "boundary",
+      "source-layer": "boundaries",
       "filter": [
         "<=",
         [
           "get",
-          "admin_level"
+          "kind_detail"
         ],
         4
       ],
@@ -109,7 +190,7 @@
       "id": "road-minor-casing",
       "type": "line",
       "source": "basemap",
-      "source-layer": "transportation",
+      "source-layer": "roads",
       "minzoom": 12,
       "filter": [
         "all",
@@ -124,14 +205,12 @@
           "in",
           [
             "get",
-            "class"
+            "kind"
           ],
           [
             "literal",
             [
-              "minor",
-              "service",
-              "track",
+              "minor_road",
               "path"
             ]
           ]
@@ -162,7 +241,7 @@
       "id": "road-major-casing",
       "type": "line",
       "source": "basemap",
-      "source-layer": "transportation",
+      "source-layer": "roads",
       "filter": [
         "all",
         [
@@ -176,16 +255,13 @@
           "in",
           [
             "get",
-            "class"
+            "kind"
           ],
           [
             "literal",
             [
-              "motorway",
-              "trunk",
-              "primary",
-              "secondary",
-              "tertiary"
+              "highway",
+              "major_road"
             ]
           ]
         ]
@@ -215,7 +291,7 @@
       "id": "road-minor",
       "type": "line",
       "source": "basemap",
-      "source-layer": "transportation",
+      "source-layer": "roads",
       "minzoom": 12,
       "filter": [
         "all",
@@ -230,14 +306,12 @@
           "in",
           [
             "get",
-            "class"
+            "kind"
           ],
           [
             "literal",
             [
-              "minor",
-              "service",
-              "track",
+              "minor_road",
               "path"
             ]
           ]
@@ -268,7 +342,7 @@
       "id": "road-major",
       "type": "line",
       "source": "basemap",
-      "source-layer": "transportation",
+      "source-layer": "roads",
       "filter": [
         "all",
         [
@@ -282,16 +356,13 @@
           "in",
           [
             "get",
-            "class"
+            "kind"
           ],
           [
             "literal",
             [
-              "motorway",
-              "trunk",
-              "primary",
-              "secondary",
-              "tertiary"
+              "highway",
+              "major_road"
             ]
           ]
         ]
@@ -321,7 +392,21 @@
       "id": "water-label",
       "type": "symbol",
       "source": "basemap",
-      "source-layer": "water_name",
+      "source-layer": "water",
+      "filter": [
+        "all",
+        [
+          "==",
+          [
+            "geometry-type"
+          ],
+          "Polygon"
+        ],
+        [
+          "has",
+          "name"
+        ]
+      ],
       "layout": {
         "text-field": [
           "get",
@@ -339,11 +424,79 @@
       }
     },
     {
+      "id": "waterway-label",
+      "type": "symbol",
+      "source": "basemap",
+      "source-layer": "water",
+      "minzoom": 11,
+      "filter": [
+        "all",
+        [
+          "==",
+          [
+            "geometry-type"
+          ],
+          "LineString"
+        ],
+        [
+          "has",
+          "name"
+        ],
+        [
+          "in",
+          [
+            "get",
+            "kind"
+          ],
+          [
+            "literal",
+            [
+              "river",
+              "canal",
+              "stream",
+              "drain",
+              "ditch"
+            ]
+          ]
+        ]
+      ],
+      "layout": {
+        "symbol-placement": "line",
+        "text-field": [
+          "get",
+          "name"
+        ],
+        "text-font": [
+          "IBM Plex Sans Medium"
+        ],
+        "text-size": 12
+      },
+      "paint": {
+        "text-halo-color": "#0F1316",
+        "text-halo-width": 1.5,
+        "text-color": "#7FA6BF"
+      }
+    },
+    {
       "id": "road-label",
       "type": "symbol",
       "source": "basemap",
-      "source-layer": "transportation_name",
+      "source-layer": "roads",
       "minzoom": 13,
+      "filter": [
+        "all",
+        [
+          "==",
+          [
+            "geometry-type"
+          ],
+          "LineString"
+        ],
+        [
+          "has",
+          "name"
+        ]
+      ],
       "layout": {
         "symbol-placement": "line",
         "text-field": [
@@ -365,11 +518,21 @@
       "id": "road-ref",
       "type": "symbol",
       "source": "basemap",
-      "source-layer": "transportation_name",
+      "source-layer": "roads",
       "minzoom": 10,
       "filter": [
-        "has",
-        "ref"
+        "all",
+        [
+          "==",
+          [
+            "geometry-type"
+          ],
+          "LineString"
+        ],
+        [
+          "has",
+          "ref"
+        ]
       ],
       "layout": {
         "symbol-placement": "line",
@@ -392,20 +555,33 @@
       "id": "place-town",
       "type": "symbol",
       "source": "basemap",
-      "source-layer": "place",
+      "source-layer": "places",
+      "minzoom": 10,
       "filter": [
-        "in",
+        "all",
         [
-          "get",
-          "class"
+          "==",
+          [
+            "get",
+            "kind"
+          ],
+          "locality"
         ],
         [
-          "literal",
+          "in",
           [
-            "suburb",
-            "village",
-            "town",
-            "hamlet"
+            "get",
+            "kind_detail"
+          ],
+          [
+            "literal",
+            [
+              "village",
+              "hamlet",
+              "suburb",
+              "quarter",
+              "neighbourhood"
+            ]
           ]
         ]
       ],
@@ -417,7 +593,19 @@
         "text-font": [
           "IBM Plex Sans Medium"
         ],
-        "text-size": 14
+        "text-size": 14,
+        "symbol-sort-key": [
+          "-",
+          0,
+          [
+            "coalesce",
+            [
+              "get",
+              "population_rank"
+            ],
+            0
+          ]
+        ]
       },
       "paint": {
         "text-halo-color": "#0F1316",
@@ -429,19 +617,45 @@
       "id": "place-city",
       "type": "symbol",
       "source": "basemap",
-      "source-layer": "place",
+      "source-layer": "places",
       "filter": [
-        "in",
+        "any",
         [
-          "get",
-          "class"
+          "in",
+          [
+            "get",
+            "kind"
+          ],
+          [
+            "literal",
+            [
+              "country"
+            ]
+          ]
         ],
         [
-          "literal",
+          "all",
           [
-            "city",
-            "island",
-            "country"
+            "==",
+            [
+              "get",
+              "kind"
+            ],
+            "locality"
+          ],
+          [
+            "in",
+            [
+              "get",
+              "kind_detail"
+            ],
+            [
+              "literal",
+              [
+                "city",
+                "town"
+              ]
+            ]
           ]
         ]
       ],
@@ -453,7 +667,19 @@
         "text-font": [
           "IBM Plex Sans Medium"
         ],
-        "text-size": 16
+        "text-size": 16,
+        "symbol-sort-key": [
+          "-",
+          0,
+          [
+            "coalesce",
+            [
+              "get",
+              "population_rank"
+            ],
+            0
+          ]
+        ]
       },
       "paint": {
         "text-halo-color": "#0F1316",

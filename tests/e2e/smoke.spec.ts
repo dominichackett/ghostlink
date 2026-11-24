@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
 import {
-  STYLEGUIDE_AXE_EXCLUDE,
   blockExternalRequests,
   checkAxe,
   expectNoScroll,
@@ -35,7 +34,7 @@ test.describe("harness smoke", () => {
       const edge = section.getBoundingClientRect().right;
       return Array.from(section.querySelectorAll("h3, [data-size], [data-size] *, [class*=row] > *")).filter((e) => e.getBoundingClientRect().right > edge + 1).length;
     })).toBe(0);
-    await checkAxe(page, { exclude: [...STYLEGUIDE_AXE_EXCLUDE] });
+    await checkAxe(page);
     // The guide shows controls at every density (Dashboard rows are 28 and 32 px), so the 44 px Driver rule
     // is exercised on a fixed page below and on the Driver App screens in tests/e2e/driver.
     expect(await scanComputedStyles(page)).toEqual([]);

@@ -72,7 +72,20 @@ export interface HelloMessage {
   sessionId: string;
 }
 
-export type ServerMessage = HelloMessage | SnapshotMessage | BroadcastMessage | StationMessage;
+/** Role of a dashboard session toward the single Transmit Station (Req 32.8, 32.10). */
+export type StationRole = "none" | "this-browser" | "other-browser";
+
+/**
+ * Sent to each dashboard client on its own (not broadcast, because it differs per client) whenever the Transmit
+ * Station changes, and after the snapshot when a station is enabled. A client that has not received one is `none`.
+ * The station session id is never sent to other clients.
+ */
+export interface StationRoleMessage {
+  type: "station";
+  role: StationRole;
+}
+
+export type ServerMessage = HelloMessage | SnapshotMessage | BroadcastMessage | StationMessage | StationRoleMessage;
 
 /** Messages a client sends (design, Sync protocol). */
 export type ClientMessage =

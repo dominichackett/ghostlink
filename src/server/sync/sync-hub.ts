@@ -15,7 +15,7 @@ import { decodeTicketAckPayload } from "../../protocol/ticket-ack-payload";
 import {
   toWire,
   type BroadcastMessage, type Channel, type ClientMessage, type DownlinkSeenMessage, type ServerMessage, type SessionCounts,
-  type SnapshotMessage, type StationMessage, type Wire,
+  type SnapshotMessage, type StationMessage, type StationRole, type Wire,
 } from "./messages";
 
 /** A connected dashboard session. `send` must not block. `close` is called when the hub drops the client. */
@@ -123,6 +123,7 @@ export class SyncHub {
           client.send(snapshot);
           entry.ready = true;
           for (const m of entry.queue.splice(0)) this.deliver(entry, m);
+          if (this.stationId) this.deliver(entry, { type: "station", role: this.stationRole(entry.id) });
         }
       } catch (error) {
         this.o.log?.("Sync snapshot failed.", error);
@@ -357,7 +358,10 @@ export class SyncHub {
     if (!entry) return;
     this.clients.delete(id);
     this.downlinkRate.delete(id);
-    if (this.stationId === id) this.clearStation();
+    if (this.stationId === id) {
+      this.clearStation();
+      this.publishStation();
+    }
     if (close) this.safeClose(entry.client);
   }
 
@@ -374,6 +378,7 @@ export class SyncHub {
     const previous = this.stationId ? this.clients.get(this.stationId) : undefined;
     this.clearStation();
     this.stationId = sessionId;
+    this.publishStation();
     if (previous) {
       this.deliver(previous, {
         type: "notice", code: "STATION_DISABLED",
@@ -385,7 +390,21 @@ export class SyncHub {
 
   /** Disables the station when `sessionId` is the current one. */
   disableStation(sessionId: string): void {
-    if (this.stationId === sessionId) this.clearStation();
+    if (this.stationId !== sessionId) return;
+    this.clearStation();
+    this.publishStation();
+  }
+
+  private stationRole(id: string): StationRole {
+    if (!this.stationId) return "none";
+    return this.stationId === id ? "this-browser" : "other-browser";
+  }
+
+  /** Tells every ready client its own role toward the Transmit Station (Req 32.10). */
+  private publishStation(): void {
+    for (const entry of [...this.clients.values()]) {
+      if (entry.ready) this.deliver(entry, { type: "station", role: this.stationRole(entry.id) });
+    }
   }
 
   private clearStation(): void {

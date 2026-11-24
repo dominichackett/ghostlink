@@ -225,6 +225,41 @@ describe("SyncHub Transmit Station and Driver Presence (Req 32.8)", () => {
     expect(hub.sendToStation({ type: "tx.cmd", attemptId: 2, frames: [] })).toBe(false);
   });
 
+  it("tells each client its own role toward the Transmit Station and never sends a session id (Req 32.8, 32.10)", async () => {
+    const { hub } = setup();
+    const a = client();
+    const b = client();
+    const sa = await hub.attach(a.c);
+    const sb = await hub.attach(b.c);
+    const roles = (c: ReturnType<typeof client>) => c.messages.filter((m) => m.type === "station").map((m) => (m as { role: string }).role);
+    expect(roles(a)).toEqual([]); // no station yet: clients start as `none`
+    hub.enableStation(sa.id);
+    expect(roles(a)).toEqual(["this-browser"]);
+    expect(roles(b)).toEqual(["other-browser"]);
+    hub.enableStation(sb.id);
+    expect(roles(a)).toEqual(["this-browser", "other-browser"]);
+    expect(roles(b)).toEqual(["other-browser", "this-browser"]);
+    expect(a.messages.at(-1)).toMatchObject({ type: "notice", code: "STATION_DISABLED" });
+    expect(JSON.stringify([...a.messages, ...b.messages])).not.toContain(sa.id + `"`);
+    hub.disableStation(sb.id);
+    expect(roles(a).at(-1)).toBe("none");
+    expect(roles(b).at(-1)).toBe("none");
+    hub.enableStation(sa.id);
+    sa.detach(); // the station closes its browser
+    expect(roles(b).at(-1)).toBe("none");
+  });
+
+  it("sends the current role to a client that attaches while a station is enabled", async () => {
+    const { hub } = setup();
+    const a = client();
+    const sa = await hub.attach(a.c);
+    hub.enableStation(sa.id);
+    const late = client();
+    await hub.attach(late.c);
+    expect(late.messages.map((m) => m.type)).toEqual(["snapshot", "station"]);
+    expect(late.messages.at(-1)).toMatchObject({ role: "other-browser" });
+  });
+
   it("reports presence for an open SSE stream or a recent poll", () => {
     const { hub } = setup();
     expect(hub.hasPresence("MIX-01")).toBe(false);

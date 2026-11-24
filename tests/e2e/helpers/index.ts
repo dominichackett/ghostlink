@@ -30,13 +30,6 @@ export async function setTheme(page: Page, theme: ThemeName): Promise<void> {
   await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
 }
 
-/**
- * Axe exclusions for the Style Guide. Map marker labels are drawn over the basemap with a halo. The Style Guide
- * shows them without a basemap, so axe measures them against the page background (ratios near 1).
- * TODO: marker label contrast is excluded because the Style Guide map sample is not the real basemap.
- * Check marker label contrast against the real basemap once the dashboard map screen exists.
- */
-export const STYLEGUIDE_AXE_EXCLUDE: readonly string[] = ['[data-map="on"]'];
 
 /** Runs axe-core and fails on any `serious` or `critical` violation. */
 export async function checkAxe(page: Page, options: { exclude?: string[] } = {}): Promise<void> {
