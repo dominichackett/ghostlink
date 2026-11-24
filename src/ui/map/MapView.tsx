@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { useEffect, useRef, useState } from "react";
 import type { MapTheme } from "../../design/map-style";
 import { MapControls } from "./MapControls";
@@ -41,7 +41,7 @@ export function MapView({ theme, trucks, sites, ariaLabel = "Fleet map. The flee
   useEffect(() => { if (ready) controllerRef.current?.setSites(sites); }, [sites, ready]);
 
   return (
-    <div className={styles.canvas}>
+    <div className={styles.canvas} data-map-frame>
       <div ref={containerRef} className={styles.canvas} />
       <MapControls
         onZoomIn={() => controllerRef.current?.zoomIn()}

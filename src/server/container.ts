@@ -81,7 +81,6 @@ export interface RegisterSyncOptions {
 }
 
 declare global {
-  // eslint-disable-next-line no-var
   var __ghostlink: Services | undefined;
 }
 

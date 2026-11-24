@@ -2,8 +2,12 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   AXE_TAGS,
+  STYLEGUIDE_AXE_EXCLUDE,
   blockExternalRequests,
+  expectMapControlsInsideMap,
+  expectMarkerLabelsApart,
   expectPlexFontsOnly,
+  expectTypeSamplesIntact,
   scanComputedStyles,
   scanTextNodes,
   setTheme,
@@ -56,13 +60,9 @@ test.describe("style guide", () => {
       // Map marker labels are drawn over the basemap with a halo. The style guide has no basemap
       // behind them, so axe measures them against the page background and reports ratios near 1.
       // Known issue, reported with task 25.9: excluded until the guide shows a basemap swatch.
-      const { violations } = await new AxeBuilder({ page })
-        .withTags(AXE_TAGS)
-        .include(`section[data-theme="${theme}"]`)
-        // TODO: marker label contrast is excluded here because the Style Guide map sample is not the real basemap.
-        // Check marker label contrast against the real basemap once the dashboard map screen exists.
-        .exclude('[data-map="on"]')
-        .analyze();
+      let builder = new AxeBuilder({ page }).withTags(AXE_TAGS).include(`section[data-theme="${theme}"]`);
+      for (const selector of STYLEGUIDE_AXE_EXCLUDE) builder = builder.exclude(selector);
+      const { violations } = await builder.analyze();
       const blocking = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
       expect(
         blocking.map(
@@ -80,6 +80,22 @@ test.describe("style guide", () => {
     const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).include("#sg-tokens").analyze();
     const blocking = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
     expect(blocking.map((v) => `${v.impact}: ${v.id}`)).toEqual([]);
+  });
+
+  test("marker labels do not overlap", async ({ page }, testInfo) => {
+    test.skip(!themeFor(testInfo).startsWith("dash"), "Map markers are Dashboard only");
+    await openStyleGuide(page, themeFor(testInfo));
+    await expectMarkerLabelsApart(page);
+  });
+
+  test("map controls sit inside their map sample", async ({ page }, testInfo) => {
+    await openStyleGuide(page, themeFor(testInfo));
+    await expectMapControlsInsideMap(page);
+  });
+
+  test("type scale samples do not overlap themselves", async ({ page }, testInfo) => {
+    await openStyleGuide(page, themeFor(testInfo));
+    await expectTypeSamplesIntact(page);
   });
 
   test("renders only IBM Plex fonts", async ({ page }, testInfo) => {

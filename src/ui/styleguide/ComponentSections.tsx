@@ -312,15 +312,15 @@ function MarkerSection() {
   return (
     <Group title={GROUP_HEADINGS.map} note={copy.dashboardOnly}>
       <div className={styles.markers} data-map="on">
-        {trucks.map((v) => <TruckMarker key={v.callSign} view={v} />)}
-        {picked.map((v) => <SiteMarker key={v.key} view={v} />)}
+        {trucks.map((v) => <div key={v.callSign} className={styles["marker-cell"]}><TruckMarker view={v} /></div>)}
+        {picked.map((v) => <div key={v.key} className={styles["marker-cell"]}><SiteMarker view={v} /></div>)}
       </div>
       <div className={styles.states}>
         <StateCell state="idle" name="MAP CONTROLS">
-          <MapControls onZoomIn={noop} onZoomOut={noop} onFitFleet={noop} />
+          <div className={styles["map-frame"]} data-map-frame><MapControls onZoomIn={noop} onZoomOut={noop} onFitFleet={noop} /></div>
         </StateCell>
         <StateCell state="disabled" name="MAP CONTROLS">
-          <MapControls onZoomIn={noop} onZoomOut={noop} onFitFleet={noop} canFit={false} />
+          <div className={styles["map-frame"]} data-map-frame><MapControls onZoomIn={noop} onZoomOut={noop} onFitFleet={noop} canFit={false} /></div>
         </StateCell>
       </div>
     </Group>

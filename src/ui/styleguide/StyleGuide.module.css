@@ -51,6 +51,7 @@
 .group {
   display: flex;
   flex-direction: column;
+  min-width: 0;
   gap: var(--space-4);
 }
 
@@ -62,7 +63,7 @@
 
 .swatches {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(calc(var(--space-9) * 4), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, calc(var(--space-9) * 4)), 1fr));
   gap: var(--space-4);
 }
 
@@ -101,13 +102,15 @@
 
 .columns {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-9) * 6), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--space-9) * 6)), 1fr));
   gap: var(--space-6);
 }
 
 .row {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
+  min-width: 0;
   gap: var(--space-5);
 }
 
@@ -121,40 +124,50 @@
 }
 
 .type-sample {
+  /* Shares the row with its label until less than this basis is left, then drops below it. */
+  flex: 1 1 calc(var(--space-9) * 4);
   min-width: 0;
   font-family: var(--font-sans);
 }
 
 .type-sample[data-size="xs"] {
   font-size: var(--text-xs);
+  line-height: var(--text-xs-lh);
 }
 
 .type-sample[data-size="sm"] {
   font-size: var(--text-sm);
+  line-height: var(--text-sm-lh);
 }
 
 .type-sample[data-size="md"] {
   font-size: var(--text-md);
+  line-height: var(--text-md-lh);
 }
 
 .type-sample[data-size="lg"] {
   font-size: var(--text-lg);
+  line-height: var(--text-lg-lh);
 }
 
 .type-sample[data-size="xl"] {
   font-size: var(--text-xl);
+  line-height: var(--text-xl-lh);
 }
 
 .type-sample[data-size="2xl"] {
   font-size: var(--text-2xl);
+  line-height: var(--text-2xl-lh);
 }
 
 .type-sample[data-size="3xl"] {
   font-size: var(--text-3xl);
+  line-height: var(--text-3xl-lh);
 }
 
 .type-sample[data-size="4xl"] {
   font-size: var(--text-4xl);
+  line-height: var(--text-4xl-lh);
 }
 
 .mono {
@@ -294,6 +307,22 @@
   padding: var(--space-5);
   background: var(--map-land);
   border: var(--border-1) solid var(--color-border-subtle);
+}
+
+/* The map controls are absolutely positioned, so each sample needs its own positioning context. */
+.map-frame {
+  position: relative;
+  width: calc(var(--space-9) * 3);
+  height: calc(var(--space-9) * 2);
+  background: var(--map-land);
+  border: var(--border-1) solid var(--color-border-subtle);
+}
+
+/* Marker labels are wider than the marker and centred on it, so each marker gets a cell wide enough for its label. */
+.marker-cell {
+  display: flex;
+  justify-content: center;
+  min-width: calc(var(--space-9) * 2);
 }
 
 .markers[data-map="off"] {
