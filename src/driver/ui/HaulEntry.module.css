@@ -1,0 +1,170 @@
+/* Portrait: title, context, value, source and scale ticket side by side, keypad, then confirm and cancel.
+   360x640 budget: 8 + 30 + 12 + 22 + 12 + 50 + 12 + 72 + 12 + 260 + 12 + 64 + 8 = 574 px, which leaves 66 px for the
+   error text (three lines at 18 px). The keypad is 4 x 56 + 3 x 12 = 260 px. */
+.screen {
+  display: grid;
+  grid-template:
+    "title title" auto
+    "context context" auto
+    "value value" auto
+    "source ticket" auto
+    "keypad keypad" 1fr
+    "confirm cancel" auto / minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  box-sizing: border-box;
+  height: 100dvh;
+  padding: var(--space-3) var(--space-4);
+  overflow-y: auto;
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+.title {
+  grid-area: title;
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  line-height: var(--text-2xl-lh);
+  letter-spacing: var(--tracking-caps);
+}
+
+.context {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: context;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: var(--text-lg-lh);
+}
+
+.call-sign {
+  font-weight: var(--weight-bold);
+}
+
+.material {
+  color: var(--color-text-muted);
+}
+
+.value {
+  display: flex;
+  flex-direction: column;
+  grid-area: value;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.value-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.value-label {
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  line-height: var(--text-md-lh);
+  letter-spacing: var(--tracking-caps);
+}
+
+.entry {
+  color: var(--color-text);
+  font-size: var(--text-4xl);
+  font-weight: var(--weight-bold);
+  line-height: var(--text-4xl-lh);
+}
+
+.entry[data-invalid="true"] {
+  text-decoration: underline;
+  text-decoration-color: var(--color-severity-critical);
+  text-decoration-thickness: var(--border-3);
+}
+
+.errors {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.error svg {
+  flex: none;
+  color: var(--color-severity-critical);
+}
+
+.error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--text-sm-lh);
+}
+
+.source {
+  grid-area: source;
+  min-width: 0;
+}
+
+.ticket {
+  grid-area: ticket;
+  min-width: 0;
+}
+
+.source > *,
+.ticket > * {
+  min-width: 0;
+}
+
+.keypad {
+  grid-area: keypad;
+  place-self: center center;
+  width: 100%;
+}
+
+.confirm {
+  grid-area: confirm;
+  min-height: var(--size-status-button);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-caps);
+}
+
+.cancel {
+  grid-area: cancel;
+  align-self: end;
+  min-height: var(--size-target);
+}
+
+/* Landscape: context on the left, values in the middle, keypad on the right. The 4 x 56 + 3 x 12 = 260 px keypad and
+   the 64 px confirm do not fit one 336 px column, so the confirm sits under the values and the keypad has its own column. */
+@media (orientation: landscape) {
+  .screen {
+    grid-template: "title value keypad" auto "context value keypad" auto "source value keypad" auto "ticket value keypad" 1fr "cancel confirm keypad" auto / minmax(0, 1fr) minmax(0, 1fr) auto;
+    padding-block: var(--space-3);
+  }
+
+  .keypad {
+    align-self: center;
+    width: auto;
+  }
+
+  .value {
+    align-self: start;
+  }
+
+  /* The middle column is about 200 px wide, so the label goes above the value instead of beside it. */
+  .value-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+
+  .confirm {
+    align-self: end;
+  }
+}

@@ -3,7 +3,7 @@ import systemConfig from "../../config/system-config";
 import { parseFrame } from "../../src/protocol/frame";
 import { StatusCode } from "../../src/protocol/types";
 import { MemoryStorage, STORE } from "../../src/driver/outbox";
-import { CALL_SIGN_KEY, ROUTE_KEY } from "../../src/driver/session-store";
+import { CALL_SIGN_KEY, LAST_TONNAGE_KEY, ROUTE_KEY } from "../../src/driver/session-store";
 import { CONFIRMATION_MS } from "../../src/driver/feedback-service";
 import type { GeoPositionLike, GeolocationLike } from "../../src/driver/geo-service";
 import type { EventSourceLike } from "../../src/driver/ticket-receiver";
@@ -597,5 +597,119 @@ describe("settings", () => {
     expect(listener).toHaveBeenCalled();
     expect(h.c.getSnapshot()).not.toBe(a);
     off();
+  });
+});
+
+describe("DriverController Haul Entry flow (task 18.2; Req 29.1-29.15)", () => {
+  const TAPANA = 1;
+  const MARACAS = 2;
+
+  it("prefills the nominal load, then the last tonnage for this call sign, and the source of the stored route (Req 29.3, 29.4)", async () => {
+    const h = setup({ callSign: "DUMP-01" });
+    await h.start();
+    expect(h.c.haulEntryDefaults()).toEqual({
+      callSign: "DUMP-01",
+      tenths: 200,
+      source: null,
+      bounds: { minTenths: 50, maxTenths: 300 },
+    });
+    h.c.setRoute({ source: MARACAS, destination: 3 });
+    h.storage.setItem(LAST_TONNAGE_KEY, JSON.stringify({ callSign: "DUMP-01", tenths: 185 }));
+    expect(h.c.haulEntryDefaults()).toMatchObject({ tenths: 185, source: MARACAS });
+    // A last tonnage of another call sign is not used.
+    h.storage.setItem(LAST_TONNAGE_KEY, JSON.stringify({ callSign: "DUMP-02", tenths: 111 }));
+    expect(h.c.haulEntryDefaults()).toMatchObject({ tenths: 200 });
+  });
+
+  it("has no Haul Entry for a ready-mix truck", async () => {
+    const h = setup({ callSign: "MIX-01" });
+    await h.start();
+    expect(h.c.haulEntryDefaults()).toBeNull();
+    expect(await h.c.confirmHaulEntry({ tenths: 100, scaleTicket: "", source: TAPANA })).toEqual({
+      kind: "ignored",
+      reason: "NOT_AVAILABLE",
+    });
+    expect(h.posts).toHaveLength(0);
+  });
+
+  it("does not send or persist an invalid entry and returns messages with the value and the range (Req 29.10, 29.11)", async () => {
+    const h = setup({ callSign: "DUMP-01" });
+    await h.start();
+    h.c.setRoute({ source: TAPANA, destination: 3 });
+    const before = h.storage.getItem(ROUTE_KEY);
+
+    const high = await h.c.confirmHaulEntry({ tenths: 999, scaleTicket: "", source: TAPANA });
+    expect(high.kind).toBe("invalid");
+    expect(high.kind === "invalid" && high.tonnage).toMatch(/99\.9\s*t/);
+    expect(high.kind === "invalid" && high.tonnage).toMatch(/5\.0\s*t to 30\.0\s*t/);
+
+    const empty = await h.c.confirmHaulEntry({ tenths: null, scaleTicket: "", source: TAPANA });
+    expect(empty.kind === "invalid" && empty.tonnage).toMatch(/0\.0\s*t/);
+
+    const badTicket = await h.c.confirmHaulEntry({ tenths: 185, scaleTicket: "A B", source: TAPANA });
+    expect(badTicket.kind === "invalid" && badTicket.scaleTicket).toContain("16");
+    expect(badTicket.kind === "invalid" && badTicket.tonnage).toBeUndefined();
+
+    const noSource = await h.c.confirmHaulEntry({ tenths: 185, scaleTicket: "", source: null });
+    expect(noSource.kind === "invalid" && noSource.source).toContain("Source is not selected");
+
+    expect(h.posts).toHaveLength(0);
+    expect(h.storage.getItem(LAST_TONNAGE_KEY)).toBeNull();
+    expect(h.storage.getItem(ROUTE_KEY)).toBe(before);
+  });
+
+  it("sends a valid entry with the chosen source, then persists the tonnage and the changed source (Req 29.7-29.9, 29.15)", async () => {
+    const h = setup({ callSign: "DUMP-01" });
+    await h.start();
+    h.c.setRoute({ source: TAPANA, destination: 3 });
+    const r = await h.c.confirmHaulEntry({ tenths: 185, scaleTicket: "T-1042", source: MARACAS });
+    expect(r.kind).toBe("sent");
+    expect(h.posts).toHaveLength(1);
+    const f = statusOf(h.posts[0]);
+    expect(f.header.status).toBe(StatusCode.LOADED);
+    expect(f.header.source).toBe(MARACAS);
+    expect(f.header.destination).toBe(3);
+    expect(f.body.payload).toEqual({ tonnageTenths: 185, scaleTicket: "T-1042" });
+    expect(JSON.parse(h.storage.getItem(LAST_TONNAGE_KEY) as string)).toEqual({ callSign: "DUMP-01", tenths: 185 });
+    expect(JSON.parse(h.storage.getItem(ROUTE_KEY) as string)).toEqual({ source: MARACAS, destination: 3 });
+    expect(view(h).route).toEqual({ source: MARACAS, destination: 3 });
+    expect(view(h).confirmation?.text).toContain("LOADED");
+    // The next entry starts from the stored values.
+    expect(h.c.haulEntryDefaults()).toMatchObject({ tenths: 185, source: MARACAS });
+  });
+
+  it("keeps the stored route when the source is unchanged, and stores no route when there was none", async () => {
+    const same = setup({ callSign: "DUMP-01" });
+    await same.start();
+    same.c.setRoute({ source: TAPANA, destination: 4 });
+    const stored = same.storage.getItem(ROUTE_KEY);
+    expect((await same.c.confirmHaulEntry({ tenths: 200, scaleTicket: "", source: TAPANA })).kind).toBe("sent");
+    expect(same.storage.getItem(ROUTE_KEY)).toBe(stored);
+
+    const none = setup({ callSign: "DUMP-01" });
+    await none.start();
+    expect((await none.c.confirmHaulEntry({ tenths: 200, scaleTicket: "", source: TAPANA })).kind).toBe("sent");
+    expect(statusOf(none.posts[0]).header.source).toBe(TAPANA);
+    expect(none.storage.getItem(ROUTE_KEY)).toBeNull();
+    expect(none.storage.getItem(LAST_TONNAGE_KEY)).not.toBeNull();
+  });
+
+  it("opening and cancelling the screen changes nothing (Req 29.1, 29.12)", async () => {
+    const h = setup({ callSign: "DUMP-01" });
+    await h.start();
+    h.c.setRoute({ source: TAPANA, destination: 3 });
+    const keys = [ROUTE_KEY, LAST_TONNAGE_KEY, CALL_SIGN_KEY].map((k) => [k, h.storage.getItem(k)]);
+    expect(await h.c.tapStatus(StatusCode.LOADED)).toEqual({ kind: "open", screen: "haulEntry" });
+    h.c.haulEntryDefaults();
+    expect(h.posts).toHaveLength(0);
+    expect(keys.map(([k]) => [k, h.storage.getItem(k as string)])).toEqual(keys);
+  });
+
+  it("keeps beaconing while the screen is open (Req 29.14)", async () => {
+    const h = setup({ callSign: "DUMP-01" });
+    await h.start();
+    await h.c.tapStatus(StatusCode.LOADED);
+    h.c.haulEntryDefaults();
+    expect(view(h).beaconing).toBe("ACTIVE");
   });
 });

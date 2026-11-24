@@ -3,8 +3,9 @@
 // registers `pourEntry` and `noTicketNotice`. A screen that has no renderer is treated as unavailable: the status
 // button reports it, and the menu and ticket card hide or disable the Directions control (Req 15.1, 29.1, 35.1).
 
-import type { ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 import type { DriverController, DriverViewModel } from "./driver-controller";
+import { HaulEntry } from "./HaulEntry";
 
 export type DriverScreenId =
   | "haulEntry"
@@ -24,10 +25,12 @@ export interface DriverScreenProps {
 export type DriverScreenRenderer = (props: DriverScreenProps) => ReactNode;
 
 /**
- * Registry filled by the screen tasks. Add one entry per screen, for example
- * `haulEntry: (p) => <HaulEntry {...p} />`. It is empty in task 18.1.
+ * Registry filled by the screen tasks. Add one entry per screen. This file has no JSX, so entries use `createElement`.
+ * Task 18.2 registered `haulEntry`.
  */
-export const SCREEN_RENDERERS: Partial<Record<DriverScreenId, DriverScreenRenderer>> = {};
+export const SCREEN_RENDERERS: Partial<Record<DriverScreenId, DriverScreenRenderer>> = {
+  haulEntry: (props) => createElement(HaulEntry, props),
+};
 
 export interface ScreenRouter {
   /** Opens a screen when a renderer is registered. Returns false when it is not available. */

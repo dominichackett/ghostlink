@@ -165,3 +165,23 @@ export function routeSummary(sourceName: string, destinationName: string): strin
 export function vibrationOnOffText(): { on: string; off: string } {
   return { on: "ON", off: "OFF" };
 }
+
+// Haul Entry Screen (task 18.2; Req 29.2, 29.4, 29.10, 29.11).
+export const haulLabels = {
+  title: "HAUL ENTRY",
+  netTonnage: "NET TONNAGE",
+  source: "Source",
+  scaleTicket: "Scale ticket number",
+  scaleTicketHint: "Optional",
+  confirm: "CONFIRM",
+  confirming: "SENDING",
+  cancel: "CANCEL",
+  keypad: "Net tonnage keypad",
+} as const;
+
+/** Material name of a source code shown beside the code (Req 29.2). */
+export const materialNames = { TAPANA_QTZ: "Quartzite", MARACAS_LMS: "Blue limestone" } as const;
+
+export function haulSourceMissingMessage(): string {
+  return "Source is not selected. Select the source quarry, then tap Confirm.";
+}

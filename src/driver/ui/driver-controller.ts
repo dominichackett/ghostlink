@@ -4,7 +4,7 @@
 // Every browser API arrives through `DriverControllerDeps`, so the controller runs in Node tests with fakes.
 // (Req 1.6, 4.1-4.5, 5.1-5.14, 15.1, 15.3, 17.1-17.4, 22.1, 22.9, 24.1-24.10, 25.1-25.8, 33.1-33.3, 33.21, 45.3-45.12)
 
-import { StatusCode } from "../../protocol/types";
+import { SourceCode, StatusCode } from "../../protocol/types";
 import type { LoadedPayload, PourCompletePayload } from "../../protocol/types";
 import { TICKET_STATUS_LABEL_KEYS, type TicketStatusLabelKey } from "../../../config/config-schema";
 import { formatLocalTime } from "../../copy/format";
@@ -13,6 +13,7 @@ import {
   backgroundNoticeMessage,
   configUnavailableMessage,
   gpsNoFix,
+  haulSourceMissingMessage,
   statusLabelDisplay,
   statusNotSentMessage,
   vhfReceiptOffMessage,
@@ -29,7 +30,7 @@ import {
   type GpsStatus,
   type WakeLockLike,
 } from "../geo-service";
-import { boundsFromTons, type TonnageBoundsTenths } from "../haul-validation";
+import { boundsFromTons, prefillTenths, validateHaulEntry, type TonnageBoundsTenths } from "../haul-validation";
 import { Outbox, type OutboxStorage } from "../outbox";
 import { PourEntryStore } from "../pour-entry-store";
 import { pourConfigFrom } from "../pour-validation";
@@ -204,6 +205,27 @@ const EMPTY_VIEW: DriverViewModel = {
 // --- Actions ------------------------------------------------------------------------------------------------------
 
 export type OpenScreen = "haulEntry" | "pourEntry";
+
+export interface HaulEntryDefaults {
+  callSign: string;
+  /** Prefill in tenths of a tonne, or null when there is neither a last entry nor a nominal load. */
+  tenths: number | null;
+  /** Source code of the stored route, or null when no route is stored. */
+  source: number | null;
+  bounds: TonnageBoundsTenths;
+}
+
+export interface HaulEntryInput {
+  /** Entered Net Tonnage in tenths, null when the entry is empty. */
+  tenths: number | null;
+  scaleTicket: string;
+  source: number | null;
+}
+
+export type HaulConfirmResult =
+  | StatusTapResult
+  /** Nothing was sent. Each message names the entered value and the permitted range or format (Req 29.10, 29.11). */
+  | { kind: "invalid"; tonnage?: string; scaleTicket?: string; source?: string };
 
 export type StatusTapResult =
   /** The frame was handed to the Transport Selector. */
@@ -555,6 +577,57 @@ export class DriverController {
     const m = this.m;
     if (!m) return Promise.resolve({ kind: "ignored", reason: "NO_CALL_SIGN" });
     return this.transmitGuarded(StatusCode.LOADED, () => this.buildAndSend(m.assembler.buildLoaded(payload, source)));
+  }
+
+  /**
+   * Starting values of the Haul Entry Screen: the last tonnage entered for this call sign, else the nominal load, and
+   * the source of the stored route (Req 29.3, 29.4). Null when there is no call sign or the vehicle is not a dump truck.
+   */
+  haulEntryDefaults(): HaulEntryDefaults | null {
+    const m = this.m;
+    const cfg = this.config;
+    const callSign = m?.session.getCallSign() ?? null;
+    if (!m || !cfg || !callSign) return null;
+    const c = cfg.callSigns[callSign];
+    if (!c || c.kind !== "DUMP") return null;
+    return {
+      callSign,
+      tenths: prefillTenths(m.session.getLastTonnageTenths(callSign), c.nominalTons),
+      source: m.session.getRoute()?.source ?? null,
+      bounds: boundsFromTons(c.minTons, c.maxTons),
+    };
+  }
+
+  /**
+   * Haul Entry confirm (Req 29.6-29.12). Invalid values send nothing and return the messages (Req 29.10, 29.11).
+   * A valid entry is sent as `LOADED` with the chosen source. Only after the frame was handed to the Transport Selector
+   * is the tonnage stored as `ghostlink_last_tonnage`, and a source that differs from the stored route becomes the
+   * source of the route (the destination is kept). A failed send persists nothing.
+   */
+  async confirmHaulEntry(input: HaulEntryInput): Promise<HaulConfirmResult> {
+    const m = this.m;
+    const defaults = this.haulEntryDefaults();
+    if (!m || !defaults) return { kind: "ignored", reason: "NOT_AVAILABLE" };
+    const checked = validateHaulEntry({ tenths: input.tenths ?? 0, scaleTicket: input.scaleTicket }, defaults.bounds);
+    const source = input.source;
+    const sourceOk = source === SourceCode.TAPANA_QTZ || source === SourceCode.MARACAS_LMS;
+    if (!checked.ok || !sourceOk) {
+      return {
+        kind: "invalid",
+        tonnage: checked.tonnage?.message,
+        scaleTicket: checked.scaleTicket?.message,
+        source: sourceOk ? undefined : haulSourceMissingMessage(),
+      };
+    }
+    const tenths = input.tenths as number;
+    const result = await this.sendLoaded({ tonnageTenths: tenths, scaleTicket: input.scaleTicket }, source);
+    if (result.kind === "sent") {
+      m.session.setLastTonnageTenths(defaults.callSign, tenths);
+      const route = m.session.getRoute();
+      if (route && route.source !== source) m.session.setRoute({ source, destination: route.destination });
+      this.refresh();
+    }
+    return result;
   }
 
   /** Pour Complete confirm (18.5): the entry is persisted before the frame is queued (Req 35.13). */

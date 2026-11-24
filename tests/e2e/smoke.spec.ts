@@ -6,7 +6,6 @@ import {
   expectNoScroll,
   expectPlexFontsOnly,
   expectTargetSizes,
-  platformFonts,
   scanComputedStyles,
   scanTextNodes,
   setTheme,
@@ -23,6 +22,8 @@ test.describe("harness smoke", () => {
   });
 
   test("helpers run", async ({ page }, testInfo) => {
+    // Solo on dash-dark: 17.2 s (axe 7 s, platform fonts 9 s over every node). 22 s with 2 workers. Timeout is about 3x solo.
+    test.setTimeout(52_000);
     const external = await blockExternalRequests(page);
     await page.goto("/styleguide");
     await setTheme(page, themeFor(testInfo));
@@ -40,7 +41,7 @@ test.describe("harness smoke", () => {
     expect(await scanComputedStyles(page)).toEqual([]);
     const text = await scanTextNodes(page);
     expect(text.emoji).toEqual([]);
-    expect(await platformFonts(page)).toBeInstanceOf(Array);
+    // expectPlexFontsOnly calls platformFonts, which walks every node over CDP (about 9 s on /styleguide), so it runs once.
     await expectPlexFontsOnly(page);
     external.assertNone();
   });

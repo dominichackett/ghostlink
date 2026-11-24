@@ -1,42 +1,51 @@
+/* The input is the control: it carries the border, the surface, the full target height and the focus ring. The wrapper
+   only lines the input up with the optional unit suffix, so the border cannot shrink the input and the ring is drawn on
+   the element that takes focus (Req 45.1, 49.3). */
 .wrap {
   display: flex;
   align-items: stretch;
   min-height: var(--size-target);
   color: var(--color-text);
-  background: var(--color-surface);
-  border: var(--border-1) solid var(--color-border);
-  border-radius: var(--radius-2);
-}
-
-.wrap:focus-within {
-  outline: var(--size-focus-width) solid var(--color-focus);
-  outline-offset: var(--size-focus-offset);
-}
-
-.wrap[data-invalid="true"] {
-  border-width: var(--border-2);
-  border-color: var(--color-severity-critical);
-}
-
-.wrap[data-disabled="true"] {
-  color: var(--color-text-muted);
-  background: var(--color-bg);
 }
 
 .input {
+  box-sizing: border-box;
   flex: 1;
   min-width: 0;
+  min-height: var(--size-target);
   padding: 0 var(--space-4);
   color: inherit;
   font: inherit;
-  background: transparent;
-  border: 0;
+  background: var(--color-surface);
+  border: var(--border-1) solid var(--color-border);
   border-radius: var(--radius-2);
   outline: none;
 }
 
+.input:focus-visible {
+  outline: var(--size-focus-width) solid var(--color-focus);
+  outline-offset: var(--size-focus-offset);
+}
+
 .input:disabled {
+  color: var(--color-text-muted);
   cursor: not-allowed;
+  background: var(--color-bg);
+}
+
+.wrap[data-invalid="true"] .input,
+.wrap[data-invalid="true"] .unit {
+  border-color: var(--color-severity-critical);
+}
+
+/* The 2 px invalid border sits inside the same box, so the height does not change. */
+.wrap[data-invalid="true"] .input {
+  border-width: var(--border-2);
+}
+
+.wrap[data-invalid="true"] .unit {
+  border-width: var(--border-2);
+  border-left-width: 0;
 }
 
 .numeric {
@@ -47,9 +56,24 @@
 
 .unit {
   display: inline-flex;
+  box-sizing: border-box;
   align-items: center;
   padding: 0 var(--space-4);
   color: var(--color-text-muted);
   font-family: var(--font-mono);
-  border-left: var(--border-1) solid var(--color-border-subtle);
+  background: var(--color-surface);
+  border: var(--border-1) solid var(--color-border);
+  border-left: 0;
+  border-radius: 0 var(--radius-2) var(--radius-2) 0;
+}
+
+.wrap[data-disabled="true"] .unit {
+  background: var(--color-bg);
+}
+
+/* With a unit the input and the unit form one box. */
+.input:has(+ .unit),
+.wrap[data-invalid="true"] .input:has(+ .unit) {
+  border-right-width: 0;
+  border-radius: var(--radius-2) 0 0 var(--radius-2);
 }
