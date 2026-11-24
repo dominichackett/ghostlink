@@ -42,12 +42,23 @@
 /* Static placeholder with the layout of the content: header bar and row bars. */
 .skeleton {
   display: flex;
+  flex: 0 1 auto;
   flex-direction: column;
+  min-height: 0;
+
+  /* In a short panel the decorative bars give way, so the message line stays visible (Req 46.2, 46.9). */
+  overflow: hidden;
+}
+
+.message,
+.action {
+  flex: none;
 }
 
 .skeleton-header,
 .skeleton-row {
   display: grid;
+  flex: none;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
   align-items: center;
