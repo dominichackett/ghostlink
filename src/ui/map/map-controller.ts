@@ -10,7 +10,7 @@ import type { Map as MapLibreMap, Marker as MapLibreMarker, RequestParameters, S
 import { mapAttribution } from "../../copy/terms";
 import { MAP_STYLE_FILES, type MapTheme } from "../../design/map-style";
 import { scale } from "../../design/tokens";
-import { layoutLabels, type LabelItem, type LabelSide } from "./label-layout";
+import { DEFAULT_LABEL_LAYOUT, layoutLabels, type LabelItem, type LabelSide, type Rect } from "./label-layout";
 import { MARKER_VIEWBOX, type SiteMarkerView, type TruckMarkerView } from "./marker-model";
 import { SiteMarker } from "./SiteMarker";
 import { TruckMarker } from "./TruckMarker";
@@ -259,6 +259,15 @@ export class MapController {
     });
   }
 
+  /** Map area, and the areas of the controls and attribution on it, in the pixel space of map.project. */
+  private screenAreas(): { bounds: Rect; blocked: Rect[] } {
+    const container = this.options.container;
+    const c = container.getBoundingClientRect();
+    const rel = (r: DOMRect): Rect => ({ left: r.left - c.left, top: r.top - c.top, right: r.right - c.left, bottom: r.bottom - c.top });
+    const blocked = Array.from(container.parentElement?.querySelectorAll<HTMLElement>('[role="group"], p') ?? []).map((el) => rel(el.getBoundingClientRect()));
+    return { bounds: { left: 0, top: 0, right: c.width, bottom: c.height }, blocked };
+  }
+
   /** Hides or moves the labels that would overlap another label or a marker shape (label-layout.ts). */
   layoutLabels(): void {
     const map = this.map;
@@ -270,10 +279,10 @@ export class MapController {
         const p = map.project(r.lngLat);
         const k = prefix + key;
         rendered.set(k, r);
-        items.push({ key: k, x: p.x, y: p.y, half: MARKER_VIEWBOX / 2, width: r.label.width, height: r.label.height, priority: r.priority });
+        items.push({ key: k, x: p.x, y: p.y, half: MARKER_VIEWBOX / 2, width: r.label.width, height: r.label.height, priority: r.priority, essential: r.priority === LABEL_PRIORITY.noContact });
       }
     }
-    const sides = layoutLabels(items);
+    const sides = layoutLabels(items, { ...DEFAULT_LABEL_LAYOUT, ...this.screenAreas() });
     for (const [k, r] of rendered) {
       const side: LabelSide | null | undefined = sides.get(k);
       r.marker.getElement().dataset.labelSide = side ?? "hidden";

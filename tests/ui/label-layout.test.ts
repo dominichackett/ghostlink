@@ -96,3 +96,23 @@ describe("Feature: radio-kiro, label collision (task 20.2)", () => {
     expect(DEFAULT_LABEL_LAYOUT.pad).toBeGreaterThan(0);
   });
 });
+
+describe("layoutLabels: essential labels, bounds and blocked areas", () => {
+  it("places an essential label over marker shapes when every side hits one, never over another label", () => {
+    const cover = item("COVER", 200, 200, { half: 300, priority: LABEL_PRIORITY.quarry });
+    const nc = item("NC", 200, 200, { priority: LABEL_PRIORITY.noContact, width: 110, height: 32 });
+    expect(layoutLabels([cover, nc]).get("NC")).toBeNull();
+    expect(layoutLabels([cover, { ...nc, essential: true }]).get("NC")).not.toBeNull();
+    // A second essential label cannot take the place of the first.
+    const sides = layoutLabels([cover, { ...nc, essential: true }, { ...nc, key: "NC2", essential: true }]);
+    expect([sides.get("NC"), sides.get("NC2")].filter((s) => s !== null).length).toBeGreaterThan(0);
+    expect(sides.get("NC")).not.toBe(sides.get("NC2"));
+  });
+  it("keeps labels inside the bounds and off blocked areas (controls, attribution)", () => {
+    const bounds = { left: 0, top: 0, right: 400, bottom: 300 };
+    expect(layoutLabels([item("EDGE", 10, 150, { width: 100 })], { ...DEFAULT_LABEL_LAYOUT, bounds }).get("EDGE")).toBe("right");
+    const blocked = [{ left: 0, top: 160, right: 400, bottom: 300 }];
+    const sides = layoutLabels([item("C", 200, 150)], { ...DEFAULT_LABEL_LAYOUT, bounds, blocked });
+    expect(sides.get("C")).not.toBe("below");
+  });
+});

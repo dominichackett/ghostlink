@@ -28,6 +28,8 @@ export interface LabelItem {
   height: number;
   /** Lower places first and keeps its label when two collide. */
   priority: number;
+  /** A label that must stay visible: when every side hits a marker shape it is placed over the shapes, never over a label. */
+  essential?: boolean;
 }
 
 export interface LabelLayoutOptions {
@@ -37,6 +39,10 @@ export interface LabelLayoutOptions {
   tick: number;
   /** Clear space kept around every label. */
   pad: number;
+  /** Screen area of the map. A label that leaves it is not placed there. */
+  bounds?: Rect;
+  /** Screen areas covered by map controls and the attribution. No label is placed over them. */
+  blocked?: readonly Rect[];
 }
 
 export const DEFAULT_LABEL_LAYOUT: LabelLayoutOptions = { gap: 2, tick: 8, pad: 2 };
@@ -79,13 +85,20 @@ export function layoutLabels(
   const order = [...items].sort((a, b) => a.priority - b.priority || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
   for (const item of order) {
     let chosen: LabelSide | null = null;
-    for (const side of LABEL_SIDES) {
-      const rect = grow(labelRect(item, side, options), options.pad);
-      if (placed.some((p) => overlaps(rect, p))) continue;
-      if (shapes.some((s) => s.key !== item.key && overlaps(rect, s.rect))) continue;
-      chosen = side;
-      placed.push(rect);
-      break;
+    // Second pass only for an essential label: the shapes may then lie under it.
+    for (const ignoreShapes of item.essential ? [false, true] : [false]) {
+      for (const side of LABEL_SIDES) {
+        const rect = grow(labelRect(item, side, options), options.pad);
+        const b = options.bounds;
+        if (b && (rect.left < b.left || rect.top < b.top || rect.right > b.right || rect.bottom > b.bottom)) continue;
+        if (options.blocked?.some((r) => overlaps(rect, r))) continue;
+        if (placed.some((p) => overlaps(rect, p))) continue;
+        if (!ignoreShapes && shapes.some((s) => s.key !== item.key && overlaps(rect, s.rect))) continue;
+        chosen = side;
+        placed.push(rect);
+        break;
+      }
+      if (chosen) break;
     }
     out.set(item.key, chosen);
   }
