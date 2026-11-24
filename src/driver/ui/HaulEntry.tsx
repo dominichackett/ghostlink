@@ -29,6 +29,14 @@ const SOURCES = [
 
 const SOURCE_OPTIONS: SelectOption[] = SOURCES.map((s) => ({ value: String(s.code), label: s.material }));
 
+/** Shows each quantity in a message (`99.9 t`) in the tabular monospace face (Req 43.4). */
+function withNumerals(message: string) {
+  return message.split(/(\d+(?:\.\d+)?[\s\u00A0]t\b)/).map((part, i) => {
+    const m = /^(\d+(?:\.\d+)?)[\s\u00A0]t$/.exec(part);
+    return m ? <Num key={i} value={m[1]} unit="t" /> : part;
+  });
+}
+
 /** Tenths to the keypad entry string: 185 is `18.5`. */
 const tenthsToEntry = (tenths: number) => `${Math.floor(tenths / 10)}.${tenths % 10}`;
 
@@ -120,7 +128,7 @@ export function HaulEntry({ controller, view, onClose }: DriverScreenProps) {
             {errors.map((m) => (
               <p key={m} className={styles.error}>
                 <Icon id="severity-critical" size="sm" />
-                <span>{m}</span>
+                <span>{withNumerals(m)}</span>
               </p>
             ))}
           </div>

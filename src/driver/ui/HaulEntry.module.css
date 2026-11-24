@@ -168,3 +168,9 @@
     align-self: end;
   }
 }
+
+/* The scale ticket number is a number: monospace with tabular figures (Req 43.4). */
+.ticket input {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}

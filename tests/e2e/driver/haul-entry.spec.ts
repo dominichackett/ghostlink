@@ -238,6 +238,35 @@ async function reviewChecks(page: Page, external: { assertNone: () => void }, te
   expect(uses.filter((u) => u.alpha < 1).map((u) => `${u.prop} ${u.hex} a=${u.alpha} on ${u.el}`), "translucent colours").toEqual([]);
   expect(uses.filter((u) => statusOnly.has(u.hex) && u.ctx === null).map((u) => `${u.prop} ${u.hex} on ${u.el}`), "status colours outside a status element").toEqual([]);
 
+  // Numbers and codes (UI-43.4, UI-43.5): every text node with a digit is monospace or tabular; the call sign and the
+  // source code are monospace and uppercase.
+  const typo = await page.evaluate(() => {
+    const bad: string[] = [];
+    const codes: { text: string; mono: boolean; upper: boolean }[] = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const text = (n.textContent ?? "").trim();
+      const el = n.parentElement;
+      if (!text || !el || el.closest("script, style, noscript") || getComputedStyle(el).visibility === "hidden") continue;
+      const cs = getComputedStyle(el);
+      const mono = /mono/i.test(cs.fontFamily);
+      if (/\d/.test(text) && !mono && !/tabular-nums/.test(cs.fontVariantNumeric)) bad.push(`"${text}" in ${cs.fontFamily}`);
+      if (/^(DUMP|MIX)-\d+$|^[A-Z]+_[A-Z]+$/i.test(text)) codes.push({ text, mono, upper: cs.textTransform === "uppercase" || text === text.toUpperCase() });
+    }
+    return { bad, codes };
+  });
+  expect(typo.bad, "numbers outside monospace or tabular figures").toEqual([]);
+  expect(typo.codes.length, "call sign and source code found").toBeGreaterThanOrEqual(2);
+  expect(typo.codes.filter((c) => !c.mono || !c.upper), "codes not monospace uppercase").toEqual([]);
+
+  // Night Mode has no white fill (UI-45.6).
+  if (theme === "driver-night") {
+    const whites = await page.evaluate(() =>
+      Array.from(document.querySelectorAll("body, body *")).filter((e) => getComputedStyle(e).backgroundColor === "rgb(255, 255, 255)").map((e) => e.tagName),
+    );
+    expect(whites, "pure white fills in Night Mode").toEqual([]);
+  }
+
   // Hover (UI-45.7): no :hover rule changes anything but colour.
   const allowed = /^(background(-[a-z]+)*|color|[a-z-]*-color|fill|stroke)$/;
   for (const r of await listHoverRules(page)) {
