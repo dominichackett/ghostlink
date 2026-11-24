@@ -18,8 +18,34 @@ describe("validateEntry (Req 29.5, 29.10)", () => {
     expect(low.error).toBe("OUT_OF_RANGE");
     expect(low.message).toContain("9.9");
     expect(low.message).toContain("10.0");
-    expect(low.message).toContain("30.0");
     expect(validateEntry(301, bounds).ok).toBe(false);
+  });
+  describe("message names only the rule that failed (Req 29.10)", () => {
+    const b = { minTenths: 50, maxTenths: 300 };
+    const nb = "\u00A0";
+    const msg = (t: number) => validateEntry(t, b).message;
+    it("OUT_OF_RANGE above max", () => {
+      expect(msg(999)).toBe(`Net tonnage 99.9${nb}t is above the 30.0${nb}t maximum. Enter 30.0${nb}t or less.`);
+    });
+    it("OUT_OF_RANGE below min", () => {
+      expect(msg(20)).toBe(`Net tonnage 2.0${nb}t is below the 5.0${nb}t minimum. Enter 5.0${nb}t or more.`);
+    });
+    it("NOT_TENTHS", () => {
+      expect(msg(18.5)).toBe(`Net tonnage 1.85${nb}t has more than one decimal place. Enter it to 0.1${nb}t.`);
+    });
+    it("NOT_POSITIVE", () => {
+      expect(msg(0)).toBe(`Net tonnage 0.0${nb}t must be more than 0${nb}t. Enter a net tonnage above 0${nb}t.`);
+    });
+    it("NOT_A_NUMBER", () => {
+      expect(msg(Number.NaN)).toBe("Net tonnage is not a number. Enter the net tonnage from the scale ticket.");
+    });
+    it("never mentions a rule that did not fail", () => {
+      expect(msg(999)).not.toMatch(/decimal|not a number|more than 0|minimum/);
+      expect(msg(20)).not.toMatch(/decimal|not a number|more than 0|maximum/);
+      expect(msg(18.5)).not.toMatch(/minimum|maximum|not a number|more than 0/);
+      expect(msg(0)).not.toMatch(/minimum|maximum|decimal|not a number/);
+      expect(msg(Number.NaN)).not.toMatch(/minimum|maximum|decimal|more than 0/);
+    });
   });
   it("without bounds still requires a positive uint16 value", () => {
     expect(validateEntry(1, {}).ok).toBe(true);

@@ -288,7 +288,7 @@ test.describe("haul entry screen", () => {
     external.assertNone();
   });
 
-  test("invalid entry: the message states the entered value and the range, nothing is sent (Req 29.10)", async ({ page }, testInfo) => {
+  test("invalid entry: the message names the failed rule and the limit, nothing is sent (Req 29.10)", async ({ page }, testInfo) => {
     const { external, loaded } = await openHaulEntry(page, testInfo);
     await waitForScreen(page, "HaulEntry");
     // The first key replaces the prefill: 99.9 t is above the 30.0 t maximum of DUMP-01.
@@ -298,8 +298,8 @@ test.describe("haul entry screen", () => {
     const alert = page.locator('[data-screen="HaulEntry"] [role="alert"]');
     await expect(alert).toBeVisible();
     const text = ((await alert.textContent()) ?? "").replace(/\s/g, " ");
-    expect(text).toMatch(/Entered net tonnage 99\.9\s?t is not a positive multiple of 0\.1\s?t within 5\.0\s?t to 30\.0\s?t\./);
-    expect(text, "action").toMatch(/Enter the net tonnage/);
+    expect(text).toMatch(/Net tonnage 99\.9[\s\u00a0]?t is above the 30\.0[\s\u00a0]?t maximum\. Enter 30\.0[\s\u00a0]?t or less\./);
+    expect(text, "names only the failed rule").not.toContain("minimum");
     await expect(page.locator('[data-screen="HaulEntry"] output')).toHaveAttribute("aria-invalid", "true");
     await page.waitForTimeout(500);
     expect(loaded(), "no frame is sent").toEqual([]);

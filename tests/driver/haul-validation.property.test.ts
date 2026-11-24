@@ -60,8 +60,14 @@ describe("Property 19: Haul entry validation accepts exactly the valid values", 
         expect(r.ok).toBe(false);
         expect(r.error).toBe("OUT_OF_RANGE");
         expect(r.message).toContain(fmt(t));
-        expect(r.message).toContain(fmt(min));
-        expect(r.message).toContain(fmt(max));
+        // Only the violated bound is named.
+        if (t > max) {
+          expect(r.message).toContain(fmt(max));
+          expect(r.message).not.toContain("minimum");
+        } else {
+          expect(r.message).toContain(fmt(min));
+          expect(r.message).not.toContain("maximum");
+        }
       }),
       runs,
     );

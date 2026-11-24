@@ -2,7 +2,7 @@
 // Out-of-range tonnage is blocked on the Driver App: the screen stays open and nothing is sent.
 import { MAX_SCALE_TICKET_LEN } from "../protocol/constants";
 import { formatQuantity } from "../copy/format";
-import { terms } from "../copy/terms";
+import { terms, tonnageMessages } from "../copy/terms";
 /** Inclusive Tonnage Bounds in integer tenths. A missing bound is not enforced. */
 export interface TonnageBoundsTenths {
   minTenths?: number | null;
@@ -28,11 +28,6 @@ export function parseTonnageTenths(text: string): number {
   if (!m) return Number.NaN;
   return Number(m[1]) * 10 + (m[2] ? Number(m[2]) : 0);
 }
-function rangeText(b: TonnageBoundsTenths): string {
-  const lo = b.minTenths != null ? formatQuantity(b.minTenths, "t") : formatQuantity(1, "t");
-  const hi = b.maxTenths != null ? formatQuantity(b.maxTenths, "t") : "65535 tenths of a tonne";
-  return `${lo} to ${hi}`;
-}
 /**
  * Accept iff `tenths` is a positive integer count of 0.1 t within the inclusive bounds (Req 29.10).
  * The entry is in tenths, so a value that is not a whole number of tenths is not a multiple of 0.1 t.
@@ -51,10 +46,29 @@ export function validateEntry(tenths: number, bounds: TonnageBoundsTenths): Entr
   if (bounds.maxTenths != null && tenths > bounds.maxTenths) return fail("OUT_OF_RANGE");
   return { ok: true };
 }
-/** Entered value and permitted range in tonnes (Req 29.10). */
+/** Message naming only the rule that failed, with the entered value and the violated bound (Req 29.10). */
 export function tonnageEntryMessage(tenths: number, bounds: TonnageBoundsTenths): string {
-  const entered = Number.isFinite(tenths) && tenths >= 0 ? formatQuantity(Math.round(tenths), "t") : "not a number";
-  return `Entered ${terms.netTonnage} ${entered} is not a positive multiple of 0.1 t within ${rangeText(bounds)}. Enter the ${terms.netTonnage} from the ${terms.scaleTicketNumber} again.`;
+  const error = tonnageErrorOf(tenths, bounds);
+  if (error === "NOT_A_NUMBER") return tonnageMessages.notANumber();
+  if (error === "NOT_TENTHS") {
+    return tonnageMessages.notTenths(`${parseFloat((tenths / 10).toFixed(4))}\u00A0t`);
+  }
+  const entered = formatQuantity(tenths, "t");
+  if (error === "NOT_POSITIVE") return tonnageMessages.notPositive(entered);
+  const max = bounds.maxTenths ?? MAX_TENTHS;
+  if (tenths > max) return tonnageMessages.aboveMax(entered, formatQuantity(max, "t"));
+  return tonnageMessages.belowMin(entered, formatQuantity(bounds.minTenths ?? 1, "t"));
+}
+const MAX_TENTHS = 0xffff;
+/** First failing rule, in the order `validateEntry` checks them. */
+function tonnageErrorOf(tenths: number, bounds: TonnageBoundsTenths): TonnageError | null {
+  if (typeof tenths !== "number" || Number.isNaN(tenths)) return "NOT_A_NUMBER";
+  if (!Number.isInteger(tenths)) return "NOT_TENTHS";
+  if (tenths <= 0) return "NOT_POSITIVE";
+  if (tenths > MAX_TENTHS) return "OUT_OF_RANGE";
+  if (bounds.minTenths != null && tenths < bounds.minTenths) return "OUT_OF_RANGE";
+  if (bounds.maxTenths != null && tenths > bounds.maxTenths) return "OUT_OF_RANGE";
+  return null;
 }
 /** Accept iff the value matches `^[A-Za-z0-9-]{0,16}$` (Req 29.11). */
 export function validateScaleTicket(value: string): EntryResult<ScaleTicketError> {

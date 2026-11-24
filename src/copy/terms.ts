@@ -182,6 +182,19 @@ export const haulLabels = {
 /** Material name of a source code shown beside the code (Req 29.2). */
 export const materialNames = { TAPANA_QTZ: "Quartzite", MARACAS_LMS: "Blue limestone" } as const;
 
+/** Net tonnage validation messages, one per failed rule: object, condition, action (Req 29.10). */
+export const tonnageMessages = {
+  aboveMax: (entered: string, max: string) =>
+    `Net tonnage ${entered} is above the ${max} maximum. Enter ${max} or less.`,
+  belowMin: (entered: string, min: string) =>
+    `Net tonnage ${entered} is below the ${min} minimum. Enter ${min} or more.`,
+  notTenths: (entered: string) =>
+    `Net tonnage ${entered} has more than one decimal place. Enter it to 0.1\u00A0t.`,
+  notPositive: (entered: string) =>
+    `Net tonnage ${entered} must be more than 0\u00A0t. Enter a net tonnage above 0\u00A0t.`,
+  notANumber: () => "Net tonnage is not a number. Enter the net tonnage from the scale ticket.",
+} as const;
+
 export function haulSourceMissingMessage(): string {
   return "Source is not selected. Select the source quarry, then tap Confirm.";
 }
