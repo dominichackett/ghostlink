@@ -42,6 +42,29 @@ export function formatBatchTime(unixSeconds: number): string {
   return `${p.hour}:${p.minute}`;
 }
 
+/** `YYYY-MM-DD HH:mm` in 24-hour America/Port_of_Spain time: a ticket batch time (Req 31.12, 48.5). */
+export function formatLocalDateTime(utcMs: number): string {
+  const p = partsOf(utcMs);
+  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`;
+}
+
+const LOCAL_DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})$/;
+
+/**
+ * Reads `YYYY-MM-DD HH:mm` as America/Port_of_Spain time (UTC-4, no daylight saving) and returns it as an ISO 8601 UTC
+ * string, or `null` when the text is not a real date and time. The inverse of `formatLocalDateTime`.
+ */
+export function parseLocalDateTime(text: string): string | null {
+  const m = LOCAL_DATE_TIME.exec(text.trim());
+  if (!m) return null;
+  const [y, mo, d, h, mi] = m.slice(1).map(Number);
+  const ms = Date.UTC(y, mo - 1, d, h + 4, mi);
+  const back = new Date(ms - 4 * 3_600_000);
+  const real = back.getUTCFullYear() === y && back.getUTCMonth() === mo - 1 && back.getUTCDate() === d
+    && back.getUTCHours() === h && back.getUTCMinutes() === mi;
+  return real ? new Date(ms).toISOString() : null;
+}
+
 /** Distance in metres below 1 km (`850 m`), else kilometres with one decimal (`12.4 km`) (Req 15.8, 48.4). */
 export function formatDistance(metres: number): string {
   const m = Math.max(0, Math.round(metres));

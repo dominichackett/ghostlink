@@ -13,11 +13,12 @@ import type { SyncClient } from "../sync-client";
 import "../panels/register";
 import { channelStatusStore } from "../panels/channel-status";
 import { ConsoleHeader } from "./ConsoleHeader";
+import { MicErrorStrip, micErrorShown } from "./MicErrorStrip";
 import { listenControlView, requestTransmitStation } from "./header-controls";
 import { radioLamp, txStationLamp, type TxStationState } from "./header-status";
 import { useDashboardTheme, useLayoutProfile, useNow, useSyncState } from "./hooks";
 import {
-  DEFAULT_LOG_TAB, inventoryVolumesMode, LOG_TABS, PANEL_PLACEMENT, SKIP_TARGETS, type LogTab,
+  DEFAULT_LOG_TAB, inventoryVolumesMode, LOG_TABS, PANEL_PLACEMENT, shellRows, SKIP_TARGETS, type LogTab,
 } from "./layout";
 import {
   componentStatus, consoleSlots, logSlotKey, placeholderState, placeholderStatus, type PanelSlotProps, type SlotLookup,
@@ -71,11 +72,14 @@ export function Console({
   const online = snapshot.connection === "online";
   const ctx: SlotContext = { client, snapshot, offline: !online, nowMs };
 
+  const listenView = listenControlView(radio, radioRemembered, radioError);
+  const stripShown = !!onRadioListen && micErrorShown(listenView);
+
   const slot = (panel: SlottedPanel) => <PanelSlot panel={panel} ctx={ctx} slots={slots} />;
   const Counters = slots.get("counters");
 
   return (
-    <div className={styles.shell} data-profile={profile}>
+    <div className={styles.shell} data-profile={profile} data-rows={shellRows(stripShown).join(" ")}>
       <nav className={styles["skip-links"]} aria-label="Skip links">
         <a className={styles.skip} href={`#${SKIP_TARGETS.alerts}`}>{dashboardLabels.skipToAlerts}</a>
         <a className={styles.skip} href={`#${SKIP_TARGETS.fleet}`}>{dashboardLabels.skipToFleet}</a>
@@ -90,12 +94,13 @@ export function Console({
         transmitAvailable={online && client.sessionId !== null}
         onTransmitRequest={(enabled) => requestTransmitStation({ fetch: (url, init) => fetch(url, init) }, client.sessionId, enabled)}
         listen={onRadioListen && onRadioStop
-          ? { view: listenControlView(radio, radioRemembered, radioError), onListen: onRadioListen, onStop: onRadioStop }
+          ? { view: listenView, onListen: onRadioListen, onStop: onRadioStop }
           : undefined}
         theme={theme}
         onThemeChange={setTheme}
         onOpenShortcuts={() => setHelpOpen(true)}
       />
+      {stripShown && onRadioListen ? <MicErrorStrip view={listenView} onRetry={onRadioListen} /> : null}
       <main className={styles.grid} aria-label={dashboardLabels.consoleMain}>
         <Cell panel="alerts" id={SKIP_TARGETS.alerts}>{slot("alerts")}</Cell>
         <Cell panel="fleet" id={SKIP_TARGETS.fleet}>{slot("fleet")}</Cell>

@@ -132,6 +132,8 @@ export function DataTable<T extends RowData>({
   });
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    // A menu or dialog opened from a cell renders in a portal, but its key events still bubble through React.
+    if (!e.currentTarget.contains(e.target as Node)) return;
     if ((e.target as HTMLElement).closest("button") && e.key === "Enter") return;
     switch (e.key) {
       case "ArrowDown": moveTo(activeIndex + 1); break;

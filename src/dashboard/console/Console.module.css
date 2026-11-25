@@ -15,6 +15,12 @@
   background: var(--color-bg);
 }
 
+/* While the microphone error strip shows, it takes its own row under the header and the grid keeps the rest, so the
+   page still does not scroll (Req 2.6, 46.1). */
+.shell[data-rows~="strip"] {
+  grid-template-rows: var(--layout-header) auto minmax(0, 1fr) var(--layout-footer);
+}
+
 .grid {
   display: grid;
   grid-template-columns: var(--layout-col-a) minmax(0, var(--layout-col-b)) var(--layout-col-c);

@@ -2,6 +2,7 @@ import {
   mysqlTable, bigint, int, smallint, tinyint, varchar, char, double, datetime, mysqlEnum,
   uniqueIndex, index, json, customType, boolean, primaryKey,
 } from "drizzle-orm/mysql-core";
+import { PLANT_CODES } from "../../protocol/plant-codes";
 
 // All tables: InnoDB, utf8mb4 (database default / pool charset). All timestamps are UTC DATETIME(3).
 // Tonnage and inventory are integer tenths, charges are integer cents.
@@ -12,9 +13,7 @@ const id = () => bigint("id", { mode: "number", unsigned: true }).autoincrement(
 const u = (name: string) => bigint(name, { mode: "number", unsigned: true });
 
 export const CHANNELS = ["RADIO", "INTERNET"] as const;
-export const PLANT_CODES = [
-  "CONCRETE_PLANT_1", "CONCRETE_PLANT_2", "CONCRETE_PLANT_3", "CONCRETE_PLANT_4", "CONCRETE_PLANT_5",
-] as const;
+export { PLANT_CODES };
 export const ALERT_TYPES = [
   "LOW_STOCK", "HYDRATION_WARNING", "HYDRATION_EXPIRY", "TONNAGE_REVIEW", "VOLUME_REVIEW",
 ] as const;

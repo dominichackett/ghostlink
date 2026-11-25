@@ -4,11 +4,10 @@
  * and name the failing field (Req 31.2). A ticket is also checked against the protocol limits by encoding its
  * Ticket Body and splitting it into fragments, so a ticket that is accepted can always be sent (Req 3.21, 3.22).
  */
-import type { ResolvedConfig } from "../../../config/config-schema";
 import { terms } from "../../copy/terms";
 import { fragment } from "../../protocol/fragment";
 import { encodeTicketBody, TicketBodyError } from "../../protocol/ticket-body";
-import { PLANT_CODES } from "../db/schema";
+import { PLANT_CODES } from "../../protocol/plant-codes";
 import type { NewTicket } from "../db/agent-repo";
 
 export const MAX_TICKET_ID = 0xffffffff;
@@ -54,7 +53,16 @@ export interface TicketValidationError {
 
 export type TicketValidation = { ok: true; fields: ValidTicketFields; ticketId?: number } | TicketValidationError;
 
-type Cfg = Pick<ResolvedConfig, "callSigns" | "vehicleClasses" | "tickets">;
+/**
+ * The part of the configuration the rules read. The server passes its `ResolvedConfig`, the dashboard form passes the
+ * public `GET /api/config` body, so both sides run the same rules (Req 31.2).
+ */
+export interface TicketValidationConfig {
+  callSigns: Readonly<Record<string, { vehicleClass: string }>>;
+  vehicleClasses: Readonly<Record<string, { kind: string }>>;
+  tickets: { maxVolumeM3: number; notesMaxBytes: number; fragmentSizeBytes: number };
+}
+type Cfg = TicketValidationConfig;
 
 const bad = (field: TicketField, message: string): TicketValidationError => ({ ok: false, status: 400, field, message });
 const utf8 = new TextEncoder();

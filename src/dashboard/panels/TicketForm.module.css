@@ -1,0 +1,48 @@
+/* Two columns of fields in the 512 px dialog, so the eleven fields fit a 768 px viewport. The dialog scrolls inside
+   itself when an error message grows it; the page never scrolls. */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-5);
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+/* A Select trigger fills its column like the text inputs. */
+.grid button[role="combobox"] {
+  width: 100%;
+  min-width: 0;
+}
+
+.general {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm-lh);
+  border-inline-start: var(--border-3) solid var(--color-severity-critical);
+}
+
+.note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm-lh);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-4);
+  justify-content: flex-end;
+}

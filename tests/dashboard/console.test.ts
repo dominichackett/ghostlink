@@ -1,11 +1,17 @@
+import { existsSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { MIC_DENIED_MESSAGE, MIC_FAULT_MESSAGE, MIC_RETRY_LABEL } from "../../src/copy/radio-receiver";
+import { listenControlView } from "../../src/dashboard/console/header-controls";
+import { MicErrorStrip, micErrorShown } from "../../src/dashboard/console/MicErrorStrip";
 import { formatClockWithZone } from "../../src/copy/format";
 import { PANEL_STATE_KINDS, type PanelId } from "../../src/copy/panel-states";
 import { SCREENS } from "../../src/design/screens";
 import { layout } from "../../src/design/tokens";
 import { radioLamp, txStationLamp } from "../../src/dashboard/console/header-status";
 import {
-  inventoryVolumesMode, LOG_TABS, layoutProfileFor, PANEL_PLACEMENT, READING_ORDER, STACK_BELOW_WIDTH, WIDE_MIN_WIDTH,
+  inventoryVolumesMode, LOG_TABS, layoutProfileFor, PANEL_PLACEMENT, READING_ORDER, shellRows, STACK_BELOW_WIDTH, WIDE_MIN_WIDTH,
 } from "../../src/dashboard/console/layout";
 import {
   componentStatus, logSlotKey, placeholderState, placeholderStatus, SlotRegistry,
@@ -141,5 +147,44 @@ describe("Console screen registration (Req 50.2)", () => {
     const panels: PanelId[] = [...PANEL_IDS];
     expect(panels).toHaveLength(7);
     expect(PANEL_STATE_KINDS).toContain("loading");
+  });
+});
+
+describe("microphone error strip (Req 2.6, 46.1)", () => {
+  const states = ["off", "starting", "listening", "denied", "fault"] as const;
+  const error = { message: MIC_DENIED_MESSAGE, retryLabel: MIC_RETRY_LABEL };
+  const strip = (state: (typeof states)[number], err: typeof error | null) =>
+    renderToStaticMarkup(createElement(MicErrorStrip, { view: listenControlView(state, false, err), onRetry: () => undefined }));
+
+  it("shows only while the microphone is refused or the decoder failed", () => {
+    for (const s of states) {
+      const failed = s === "denied" || s === "fault";
+      expect(micErrorShown(listenControlView(s, false, failed ? error : null)), s).toBe(failed);
+      expect(strip(s, failed ? error : null) !== "", s).toBe(failed);
+    }
+  });
+
+  it("renders the full message in a role=alert region with RETRY", () => {
+    const html = strip("denied", error);
+    expect(html).toContain('role="alert"');
+    expect(html).toContain(MIC_DENIED_MESSAGE);
+    expect(html).toContain(">RETRY<");
+    const fault = renderToStaticMarkup(createElement(MicErrorStrip, {
+      view: listenControlView("fault", false, { message: MIC_FAULT_MESSAGE, retryLabel: MIC_RETRY_LABEL }), onRetry: () => undefined,
+    }));
+    expect(fault).toContain(MIC_FAULT_MESSAGE);
+  });
+
+  it("adds a shell row under the header only while the strip shows", () => {
+    expect(shellRows(false)).toEqual(["header", "grid", "footer"]);
+    expect(shellRows(true)).toEqual(["header", "strip", "grid", "footer"]);
+  });
+});
+
+describe("TicketForm screen registration (Req 50.2)", () => {
+  it("registers TicketForm with the module that exists", () => {
+    const entry = SCREENS.find((s) => s.id === "TicketForm");
+    expect(entry).toEqual({ id: "TicketForm", app: "dashboard", module: "src/dashboard/panels/TicketForm.tsx" });
+    expect(existsSync(entry!.module)).toBe(true);
   });
 });

@@ -1,4 +1,6 @@
 .panel {
+  /* Contains the z-index of map controls and attribution, so a dialog in a portal paints over them. */
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   min-width: 0;

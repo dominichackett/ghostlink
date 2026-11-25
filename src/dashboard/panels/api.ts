@@ -2,6 +2,7 @@
 // injected, so Node tests run without a browser. Every call returns a result instead of throwing, so a panel can show
 // the failure in place and keep the data it has.
 import type { Wire } from "../../server/sync/messages";
+import type { TicketInput } from "../../server/tickets/ticket-validation";
 
 export interface ApiSuccess<T> {
   ok: true;
@@ -38,7 +39,7 @@ export interface DashboardApi {
   tonnageAudit(tonnageLogId: number): Promise<ApiResult<{ audit: Wire[] }>>;
 }
 
-type FetchLike = (input: string, init?: { method?: string; headers?: Record<string, string>; body?: string }) => Promise<{
+export type FetchLike = (input: string, init?: { method?: string; headers?: Record<string, string>; body?: string }) => Promise<{
   ok: boolean;
   status: number;
   json(): Promise<unknown>;
@@ -48,7 +49,7 @@ export const UNREACHABLE_MESSAGE = "The server could not be reached. Check the n
 
 const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === "object" && !Array.isArray(v);
 
-async function call<T>(fetchFn: FetchLike, path: string, init?: { method: string; body?: unknown }): Promise<ApiResult<T>> {
+export async function call<T>(fetchFn: FetchLike, path: string, init?: { method: string; body?: unknown }): Promise<ApiResult<T>> {
   let res;
   try {
     res = await fetchFn(path, init
@@ -89,4 +90,35 @@ let shared: DashboardApi | null = null;
 /** The api the slots use. Created on first use, so importing this module needs no browser. */
 export function defaultDashboardApi(): DashboardApi {
   return (shared ??= createDashboardApi());
+}
+
+/** Ticket REST routes of task 14.5 (Req 31, 34). Every success body is the stored ticket row. */
+export interface TicketApi {
+  /** `POST /api/tickets`: 201 with revision 1. 400 names the field, 409 for a Ticket ID in use. */
+  createTicket(input: TicketInput): Promise<ApiResult<Wire>>;
+  /** `PUT /api/tickets/{id}`: stores a new revision (Req 31.9). */
+  updateTicket(ticketId: number, input: Omit<TicketInput, "ticketId">): Promise<ApiResult<Wire>>;
+  /** `POST /api/tickets/{id}/cancel` (Req 31.10). */
+  cancelTicket(ticketId: number): Promise<ApiResult<Wire>>;
+  /** `POST /api/tickets/{id}/resend`: 202 for an `UNDELIVERED` ticket (Req 31.14). */
+  resendTicket(ticketId: number): Promise<ApiResult<Wire>>;
+  /** `PATCH /api/tickets/{id}/status` (Req 31.7, 31.8). */
+  setTicketStatus(ticketId: number, status: "ARRIVED/POURING" | "COMPLETED"): Promise<ApiResult<Wire>>;
+}
+
+export function createTicketApi(fetchFn: FetchLike = (input, init) => fetch(input, init)): TicketApi {
+  return {
+    createTicket: (input) => call(fetchFn, "/api/tickets", { method: "POST", body: input }),
+    updateTicket: (id, input) => call(fetchFn, `/api/tickets/${id}`, { method: "PUT", body: input }),
+    cancelTicket: (id) => call(fetchFn, `/api/tickets/${id}/cancel`, { method: "POST" }),
+    resendTicket: (id) => call(fetchFn, `/api/tickets/${id}/resend`, { method: "POST" }),
+    setTicketStatus: (id, status) => call(fetchFn, `/api/tickets/${id}/status`, { method: "PATCH", body: { status } }),
+  };
+}
+
+let sharedTickets: TicketApi | null = null;
+
+/** The ticket api the ticket panel and form use. */
+export function defaultTicketApi(): TicketApi {
+  return (sharedTickets ??= createTicketApi());
 }

@@ -7,7 +7,7 @@
  * duplicate frame produces no message (Req 7.6).
  */
 import type { AgentEvent } from "../agent/crew-agent";
-import type { AgentRepo, AlertRow, PourRecord, TicketRow } from "../db/agent-repo";
+import type { AgentRepo, AlertRow, DeliveryAttempt, PourRecord, TicketRow } from "../db/agent-repo";
 import type { FrameRow } from "../db/agent-repo";
 import type { VolumeReportService } from "../reports/volume-report";
 import { operationalDayBounds } from "../reports/operational-day";
@@ -17,6 +17,17 @@ import {
   type BroadcastMessage, type Channel, type ClientMessage, type DownlinkSeenMessage, type ServerMessage, type SessionCounts,
   type SnapshotMessage, type StationMessage, type StationRole, type Wire,
 } from "./messages";
+
+/**
+ * Ticket wire row: the ticket plus its latest delivery attempt, so the ticket list shows the Transport and time of
+ * the latest attempt (Req 31.12). `lastAttempt` is null before the first attempt.
+ */
+function ticketWire(ticket: TicketRow, attempt: DeliveryAttempt | undefined): Wire {
+  return {
+    ...(toWire(ticket) as Wire),
+    lastAttempt: attempt ? { transport: attempt.transport, startedAt: toWire(attempt.startedAt), result: attempt.result } : null,
+  };
+}
 
 /** A connected dashboard session. `send` must not block. `close` is called when the hub drops the client. */
 export interface SyncClient {
@@ -145,7 +156,7 @@ export class SyncHub {
     const { repo } = this.o;
     const now = this.o.now?.() ?? new Date();
     const { start, end } = operationalDayBounds(now, this.o.getOffsetMinutes());
-    const [fleet, inventory, alerts, hydration, tonnage, pours, returned, volume, tickets, demurrage] = await Promise.all([
+    const [fleet, inventory, alerts, hydration, tonnage, pours, returned, volume, tickets, demurrage, attempts] = await Promise.all([
       repo.listTrucks(),
       repo.listInventory(),
       repo.findAlerts({}),
@@ -156,13 +167,15 @@ export class SyncHub {
       this.o.volumeReport.summaryToday(now),
       this.o.listTickets?.() ?? Promise.resolve<TicketRow[]>([]),
       repo.listDemurrage(),
+      repo.listLatestDeliveryAttempts(),
     ]);
+    const lastAttempts = new Map(attempts.map((a) => [a.ticketId, a]));
     return {
       type: "snapshot",
       fleet: toWire(fleet),
       inventory: toWire(inventory),
       alerts: toWire(alerts.filter((a: AlertRow) => a.status !== "RESOLVED")),
-      tickets: toWire(tickets),
+      tickets: tickets.map((t) => ticketWire(t, lastAttempts.get(t.ticketId))),
       counts: this.getCounts(),
       hydration: toWire(hydration),
       tonnageToday: toWire(tonnage),
@@ -231,7 +244,10 @@ export class SyncHub {
       }
       case "ticket": {
         const ticket = await repo.getTicketLatest(e.ticketId);
-        if (ticket) this.broadcast({ type: "ticket", ticket: toWire(ticket) as Wire });
+        if (ticket) {
+          const attempts = await repo.listDeliveryAttempts(ticket.ticketId);
+          this.broadcast({ type: "ticket", ticket: ticketWire(ticket, attempts[attempts.length - 1]) });
+        }
         return;
       }
       case "tonnage": {

@@ -190,6 +190,8 @@ export interface AgentRepo {
   // delivery attempts
   insertDeliveryAttempt(a: NewDeliveryAttempt): Promise<number>;
   listDeliveryAttempts(ticketId: number, revision?: number): Promise<DeliveryAttempt[]>;
+  /** The latest attempt of every ticket that has one, ascending by Ticket ID (ticket list, Req 31.12). */
+  listLatestDeliveryAttempts(): Promise<DeliveryAttempt[]>;
   /** Sets the result and end time of an attempt (`tx.done`, `tx.failed`, timeout). Unknown ids are ignored. */
   updateDeliveryAttempt(id: number, patch: DeliveryAttemptPatch): Promise<void>;
   /**

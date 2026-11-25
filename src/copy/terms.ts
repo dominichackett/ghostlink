@@ -484,3 +484,86 @@ export function tonnageDialogDescription(entryId: number, callSign: string, curr
 export function tonnageDialogHint(min: string | null, max: string | null): string {
   return min !== null && max !== null ? `${min} to ${max} in steps of 0.1\u00A0t.` : "In steps of 0.1\u00A0t.";
 }
+
+// Ticket form and ticket list (task 20.4; Req 31.1, 31.2, 31.7-31.14, 36.15, 39.4, 39.6, 46.4, 46.8).
+export const ticketFormLabels = {
+  titleNew: "NEW TICKET",
+  titleEdit: (ticketId: number) => `EDIT TICKET ${ticketId}`,
+  descriptionNew: "Create a delivery ticket. It is sent to the driver when saved.",
+  descriptionEdit: (ticketId: number, revision: number) =>
+    `Ticket ${ticketId} is at revision ${revision}. Saving stores revision ${revision + 1} and sends it again.`,
+  ticketId: "Ticket ID",
+  ticketIdHint: "Leave blank to assign the next ID.",
+  callSign: "Call sign",
+  customer: "Customer",
+  jobSite: "Job site",
+  siteLat: "Site latitude",
+  siteLon: "Site longitude",
+  mixDesign: "Mix design",
+  volume: "Volume",
+  batchTime: "Batch time",
+  batchTimeHint: "YYYY-MM-DD HH:mm, 24-hour, Port of Spain time.",
+  notes: "Notes (optional)",
+ batchingPlant: "Batching plant",
+ batchingPlantNone: "None",
+  create: "CREATE TICKET",
+  save: "SAVE CHANGES",
+  saving: "SAVING",
+  close: "CLOSE",
+  retryConfig: "RETRY",
+ configLoading: "Loading the call signs and ticket limits.",
+  configError: "The call signs and ticket limits could not be read. Check the connection, then retry.",
+  noReadyMix: "No ready-mix call sign is provisioned. Add a ready-mix call sign to the System Configuration.",
+  openTicketForm: "NEW TICKET",
+} as const;
+
+export const ticketListLabels = {
+  table: "Tickets",
+  ticket: "TICKET",
+  callSign: "CALL SIGN",
+  customer: "CUSTOMER",
+  jobSite: "JOB SITE",
+  mix: "MIX",
+  volume: "VOLUME",
+  batchTime: "BATCH TIME",
+  revision: "REV",
+  status: "STATUS",
+  delivery: "DELIVERY",
+  attempts: "ATTEMPTS",
+  lastAttempt: "LAST ATTEMPT",
+  ordered: "ORDERED",
+  poured: "POURED",
+  returned: "RETURNED",
+  returnReason: "RETURN REASON",
+  onSiteWait: "ON-SITE WAIT",
+  pourDuration: "POUR TIME",
+  siteDemurrage: "SITE DEMURRAGE",
+  corrected: "CORRECTED",
+  actions: "ACTIONS",
+  none: "NONE",
+  actionsFor: (ticketId: number) => `Actions for ticket ${ticketId}`,
+  edit: "Edit ticket",
+  resend: "RESEND",
+  resendFor: (ticketId: number) => `Resend ticket ${ticketId}`,
+  arrived: "Mark ARRIVED/POURING",
+  complete: "Mark COMPLETED",
+  cancel: "Cancel ticket",
+  cancelTitle: "CANCEL TICKET",
+  cancelConfirm: "CANCEL TICKET",
+  cancelKeep: "KEEP TICKET",
+  cancelDescription: (ticketId: number, customer: string, callSign: string) =>
+    `Ticket ${ticketId} for ${customer} is sent to ${callSign}. Cancelling stores a cancellation that is sent to the driver. Select CANCEL TICKET to confirm.`,
+  working: "WORKING",
+  alertGroup: "Undelivered tickets",
+  newTicket: "NEW TICKET",
+} as const;
+
+/** Prominent line of an `UNDELIVERED` ticket, identified by Ticket ID and target call sign (Req 31.13). */
+export function ticketUndeliveredLine(ticketId: number, callSign: string, attempts: number): string {
+  return `UNDELIVERED ${ticketId} ${formatCode(callSign)}. ${ticketUndelivered(ticketId, attempts)}`;
+}
+
+/** Message of a failed row action, which names the ticket (Req 31.11, 34.7, 34.8). */
+export function ticketActionFailed(ticketId: number, reason: string): string {
+  return `Ticket ${ticketId} was not changed. ${reason}`;
+}

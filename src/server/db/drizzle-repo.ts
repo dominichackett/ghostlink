@@ -524,6 +524,12 @@ export class DrizzleRepo implements AgentRepo, AgentRepoTransactions {
     return this.db.select().from(ticketDeliveries).where(and(...conds)).orderBy(asc(ticketDeliveries.id));
   }
 
+  async listLatestDeliveryAttempts(): Promise<DeliveryAttempt[]> {
+    return this.db.select().from(ticketDeliveries)
+      .where(sql`${ticketDeliveries.id} in (select max(d2.id) from ticket_deliveries d2 group by d2.ticket_id)`)
+      .orderBy(asc(ticketDeliveries.ticketId));
+  }
+
   async updateDeliveryAttempt(id: number, patch: DeliveryAttemptPatch): Promise<void> {
     const p = defined(patch);
     if (hasKeys(p)) await this.db.update(ticketDeliveries).set(p).where(eq(ticketDeliveries.id, id));

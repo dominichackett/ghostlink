@@ -500,6 +500,15 @@ export class InMemoryRepo implements AgentRepo, AgentRepoTransactions {
       .map((r) => ({ ...r }));
   }
 
+  async listLatestDeliveryAttempts(): Promise<DeliveryAttempt[]> {
+    const latest = new Map<number, DeliveryAttempt>();
+    for (const r of this.state.attempts) {
+      const cur = latest.get(r.ticketId);
+      if (!cur || r.id > cur.id) latest.set(r.ticketId, r);
+    }
+    return [...latest.values()].sort((a, b) => a.ticketId - b.ticketId).map((r) => ({ ...r }));
+  }
+
   async updateDeliveryAttempt(id: number, patch: DeliveryAttemptPatch): Promise<void> {
     this.write("updateDeliveryAttempt");
     const r = this.state.attempts.find((x) => x.id === id);

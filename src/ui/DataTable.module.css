@@ -1,4 +1,6 @@
 .table {
+  /* Contains the sticky header's z-index, so a dialog or menu in a portal paints over the table. */
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   min-height: 0;

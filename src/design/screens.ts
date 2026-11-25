@@ -29,7 +29,7 @@ export const SCREENS: readonly ScreenEntry[] = [
   { id: "AudioFault", app: "driver", module: "src/driver/ui/AudioFault.tsx" },
   // Dispatch Dashboard
   { id: "Console", app: "dashboard", module: "src/dashboard/console/Console.tsx" },
-  { id: "TicketForm", app: "dashboard", module: "src/dashboard/ui/TicketForm.tsx" },
+  { id: "TicketForm", app: "dashboard", module: "src/dashboard/panels/TicketForm.tsx" },
   { id: "TicketDetail", app: "dashboard", module: "src/dashboard/ui/TicketDetail.tsx" },
   {
     id: "VolumeCorrectionDialog",

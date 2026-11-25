@@ -188,9 +188,11 @@ describe("console header markup (Req 32.8, 32.10)", () => {
       radio: radioLamp("denied"),
       listen: { view: listenControlView("denied", false, { message: MIC_DENIED_MESSAGE, retryLabel: MIC_RETRY_LABEL }), onListen: () => undefined, onStop: () => undefined },
     });
-    expect(denied).toContain(MIC_DENIED_MESSAGE);
-    expect(denied).toContain(">RETRY<");
-    expect(denied).toContain('role="alert"');
+    // The header keeps only the short state. The full message and RETRY are in the strip under the header.
+    expect(denied).toContain("RADIO BLOCKED");
+    expect(denied).not.toContain(MIC_DENIED_MESSAGE);
+    expect(denied).not.toContain(">RETRY<");
+    expect(denied).not.toContain('role="alert"');
   });
 
   it("omits the LISTEN control when the console has no radio handlers", () => {

@@ -24,6 +24,17 @@ export function inventoryVolumesMode(profile: LayoutProfile): InventoryVolumesMo
   return profile === "compact" ? "tabs" : "split";
 }
 
+export type ShellRow = "header" | "strip" | "grid" | "footer";
+
+/**
+ * Rows of the console shell from top to bottom. The microphone error strip sits directly under the header and exists
+ * only while the error is active (Req 2.6). The grid takes the rest of the viewport, so the page never scrolls with
+ * the strip showing (Req 46.1).
+ */
+export function shellRows(micErrorShown: boolean): readonly ShellRow[] {
+  return micErrorShown ? ["header", "strip", "grid", "footer"] : ["header", "grid", "footer"];
+}
+
 export type ConsoleColumn = "a" | "b" | "c";
 export type ConsoleRow = "top" | "bottom";
 
