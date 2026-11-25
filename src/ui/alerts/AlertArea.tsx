@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { gridKey } from "../grid-keys";
 import { Panel, type PanelStatus } from "../Panel";
 import { AlertRow } from "./AlertRow";
 import { alertAnnouncement, orderAlerts, severityOf, type AlertItem } from "./severity";
@@ -58,6 +59,43 @@ export function AlertArea({
     }
   });
 
+  // Keyboard rows (Req 46.8, 49.2): the row last focused or clicked is selected, and the top alert when none is.
+  // `A` acknowledges the selected row. Arrows, Home and End move between active rows, Enter presses OPEN.
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const listRef = useRef<HTMLUListElement | null>(null);
+  const focusedId = useRef<string | null>(null);
+  const current = active.find((a) => a.id === selectedId) ?? active[0];
+  const rowFocused = (id: string) => { focusedId.current = id; setSelectedId(id); };
+
+  // An acknowledged row leaves the list. Focus that was on it moves to the next active row, never to the page.
+  const activeKey = active.map((a) => a.id).join(",");
+  useEffect(() => {
+    const lost = focusedId.current;
+    if (!lost || active.some((a) => a.id === lost)) return;
+    focusedId.current = null;
+    if (document.activeElement && document.activeElement !== document.body) return;
+    listRef.current?.querySelector<HTMLElement>('li[data-alert-id][tabindex="0"]')?.focus();
+  }, [activeKey]);
+
+  const onListKeyDown = (e: KeyboardEvent<HTMLUListElement>) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const rows = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('li[data-alert-id][data-status="ACTIVE"]'));
+    const here = rows.findIndex((r) => r.contains(e.target as Node));
+    if (here < 0) return;
+    const result = gridKey(e.key, here, rows.length);
+    if (!result) return;
+    if (result.kind === "activate") {
+      // Enter on the row itself presses OPEN. On a button inside the row it keeps its own meaning.
+      if (e.target !== rows[here]) return;
+      const open = rows[here]!.querySelector<HTMLButtonElement>('button[data-action="open"]');
+      if (!open) return;
+      open.click();
+    } else {
+      rows[result.index]?.focus();
+    }
+    e.preventDefault();
+  };
+
   const panelStatus: PanelStatus = status === "ready" && alerts.length === 0 ? "empty" : status;
   const counts = (
     <span className={styles.counts}>
@@ -73,9 +111,19 @@ export function AlertArea({
         {notice ? (
           <p className={styles.notice} data-kind={notice.kind} role={notice.kind === "error" ? "alert" : "status"}>{notice.text}</p>
         ) : null}
-        <ul className={styles.list} aria-label="Active alerts">
+        <ul className={styles.list} aria-label="Active alerts" ref={listRef} onKeyDown={onListKeyDown}>
           {active.map((a) => (
-            <AlertRow key={a.id} alert={a} nowMs={nowMs} onAcknowledge={onAcknowledge} onOpen={onOpen} wrapDetail={wrapDetail} />
+            <AlertRow
+              key={a.id}
+              alert={a}
+              nowMs={nowMs}
+              onAcknowledge={onAcknowledge}
+              onOpen={onOpen}
+              wrapDetail={wrapDetail}
+              tabIndex={a.id === current?.id ? 0 : -1}
+              selected={a.id === current?.id}
+              onSelect={rowFocused}
+            />
           ))}
         </ul>
         {acknowledged.length > 0 ? (

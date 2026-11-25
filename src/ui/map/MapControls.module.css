@@ -46,9 +46,15 @@
   min-height: 0;
 }
 
-.canvas:focus-visible {
+.canvas:focus-visible,
+.canvas:has(canvas:focus-visible) {
   outline: var(--size-focus-width) solid var(--color-focus);
   outline-offset: calc(-1 * var(--size-focus-width));
+}
+
+/* The `4` shortcut focuses the MapLibre canvas, which receives the arrow and +/- keys. The ring is drawn on the frame. */
+.canvas canvas:focus-visible {
+  outline: none;
 }
 
 /* Data attribution over the basemap. The surface fill keeps it readable on land and water in both themes. */

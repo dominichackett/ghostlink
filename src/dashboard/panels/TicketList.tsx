@@ -16,7 +16,7 @@ import { defaultTicketApi, type ApiResult, type TicketApi, type TicketDetailApi,
 import { formatWait } from "./billing-model";
 import { panelStatusFor } from "./panel-view";
 import { quantityParts } from "./quantity";
-import { isNewTicketShortcut, onOpenTicketForm } from "./ticket-form-command";
+import { onOpenTicketForm } from "./ticket-form-command";
 import { reasonLabels, type TicketConfigLoad } from "./ticket-config";
 import {
   buildTicketRows, sortByBatchTimeDesc, statusDisplay, undeliveredRows, type TicketListRow, type TicketRowAction,
@@ -189,25 +189,8 @@ export function TicketList({
     setForm({ open: true, editing: null, openedMs: Date.now() });
   }, []);
 
-  // `N` opens the form, as `/` focuses the fleet filter. The global handler of task 20.13 calls `openTicketForm()`.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement | null;
-      if (!isNewTicketShortcut({
-        key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey,
-        targetTag: t?.tagName, targetEditable: !!t?.isContentEditable,
-        dialogOpen: document.querySelector('[role="dialog"]') !== null,
-      })) return;
-      e.preventDefault();
-      openNew();
-    };
-    document.addEventListener("keydown", onKey);
-    const off = onOpenTicketForm(() => openNew());
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      off();
-    };
-  }, [openNew]);
+  // `N` is bound by the console shortcut handler, which calls `openTicketForm()` (Req 46.8).
+  useEffect(() => onOpenTicketForm(() => openNew()), [openNew]);
 
   const run = useCallback(async (row: TicketListRow, action: TicketRowAction, opener: HTMLElement | null) => {
     if (action === "edit") {
@@ -279,6 +262,7 @@ export function TicketList({
               columns={columns}
               rows={rows}
               getRowId={(r) => String(r.ticketId)}
+              onActivate={(r) => openDetail(r, document.activeElement instanceof HTMLElement ? document.activeElement : document.body)}
               initialSort={{ id: "batch", desc: true }}
             />
           </div>

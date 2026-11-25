@@ -8,7 +8,7 @@ import { FleetState } from "../../src/dashboard/fleet-state";
 import type { PanelSlotProps } from "../../src/dashboard/console/slots";
 import { createTicketApi } from "../../src/dashboard/panels/api";
 import { SyncClient } from "../../src/dashboard/sync-client";
-import { isNewTicketShortcut, onOpenTicketForm, openTicketForm } from "../../src/dashboard/panels/ticket-form-command";
+import { onOpenTicketForm, openTicketForm } from "../../src/dashboard/panels/ticket-form-command";
 import {
   BATCH_TIME_MESSAGE, emptyFormValues, toTicketInput, updateBody, validateTicketForm, valuesFromRow,
   type TicketFormValues,
@@ -453,22 +453,8 @@ describe("ticket REST calls (task 14.5 routes)", () => {
   });
 });
 
-describe("new-ticket shortcut (Req 46.8, 49.2)", () => {
-  const key = (over: Partial<Parameters<typeof isNewTicketShortcut>[0]> = {}) =>
-    isNewTicketShortcut({ key: "n", ctrlKey: false, metaKey: false, altKey: false, ...over });
-
-  it("opens on N and not while typing, with a modifier or with a dialog open", () => {
-    expect(key()).toBe(true);
-    expect(key({ key: "N" })).toBe(true);
-    expect(key({ key: "m" })).toBe(false);
-    for (const targetTag of ["INPUT", "SELECT", "TEXTAREA"]) expect(key({ targetTag }), targetTag).toBe(false);
-    expect(key({ targetEditable: true })).toBe(false);
-    expect(key({ ctrlKey: true })).toBe(false);
-    expect(key({ metaKey: true })).toBe(false);
-    expect(key({ altKey: true })).toBe(false);
-    expect(key({ dialogOpen: true })).toBe(false);
-  });
-
+describe("new-ticket command (Req 46.8, 49.2)", () => {
+  // The key `N` is mapped, and ignored in fields and dialogs, by the console handler (tests/dashboard/shortcuts.test.ts).
   it("exposes openTicketForm() for the global handler: false with no panel, otherwise it calls the panel", () => {
     expect(openTicketForm()).toBe(false);
     let opened = 0;

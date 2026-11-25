@@ -12,6 +12,7 @@ import type { ReceiverError, ReceiverState } from "../radio-receiver";
 import type { SyncClient } from "../sync-client";
 import "../panels/register";
 import { channelStatusStore } from "../panels/channel-status";
+import { openTicketForm } from "../panels/ticket-form-command";
 import { ConsoleHeader } from "./ConsoleHeader";
 import { MicErrorStrip, micErrorShown } from "./MicErrorStrip";
 import { listenControlView, requestTransmitStation } from "./header-controls";
@@ -20,6 +21,7 @@ import { useDashboardTheme, useLayoutProfile, useNow, useSyncState } from "./hoo
 import {
   DEFAULT_LOG_TAB, inventoryVolumesMode, LOG_TABS, PANEL_PLACEMENT, shellRows, SKIP_TARGETS, type LogTab,
 } from "./layout";
+import { domShortcutActions, useConsoleShortcuts } from "./shortcuts";
 import {
   componentStatus, consoleSlots, logSlotKey, placeholderState, placeholderStatus, type PanelSlotProps, type SlotLookup,
 } from "./slots";
@@ -67,6 +69,12 @@ export function Console({
   const nowMs = useNow();
   const [theme, setTheme] = useDashboardTheme();
   const [helpOpen, setHelpOpen] = useState(false);
+  // One handler for every console shortcut. `D` goes through the same setter as the header toggle (Req 46.8, 49.2).
+  useConsoleShortcuts(domShortcutActions({
+    newTicket: () => { openTicketForm(); },
+    toggleTheme: () => setTheme(theme === "dash-light" ? "dash-dark" : "dash-light"),
+    openHelp: () => setHelpOpen(true),
+  }));
   // The channel display reads the radio and Transmit Station state from this store (Req 32.10).
   useEffect(() => { channelStatusStore.set({ radio, txStation, radioBusy }); }, [radio, txStation, radioBusy]);
   const online = snapshot.connection === "online";
@@ -131,7 +139,7 @@ interface CellProps {
 function Cell({ panel, id, children }: CellProps) {
   const { column, row } = PANEL_PLACEMENT[panel];
   return (
-    <div className={styles.cell} id={id} tabIndex={id ? -1 : undefined} data-panel={panel} data-column={column} data-row={row}>
+    <div className={styles.cell} id={id} tabIndex={-1} data-panel={panel} data-column={column} data-row={row}>
       {children}
     </div>
   );

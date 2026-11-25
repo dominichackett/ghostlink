@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { formatLocalTime } from "../../copy/format";
 import { fleetLabels, fleetNoMatchMessage, statusLabelDisplay } from "../../copy/terms";
 import type { LoadStatusName } from "../../design/status";
@@ -9,7 +9,7 @@ import { Num } from "../../ui/Num";
 import { Panel, type PanelStatus } from "../../ui/Panel";
 import { StatusBadge } from "../../ui/StatusBadge";
 import { TextInput } from "../../ui/TextInput";
-import { buildFleetRows, filterFleet, isFilterShortcut, loadParts, type FleetRow } from "./fleet-model";
+import { buildFleetRows, filterFleet, loadParts, type FleetRow } from "./fleet-model";
 import { panelStatusFor, type SlotStatus } from "./panel-view";
 import styles from "./FleetPanel.module.css";
 
@@ -52,34 +52,16 @@ const COLUMNS: readonly DataTableColumn<FleetRow>[] = [
 
 /**
  * Fleet table: colour-coded load status with icon and configured label, last-seen time and the dashed `NO CONTACT`
- * badge (Req 6.3, 28.8, 28.9, 44.2, 46.4). `/` focuses the filter (Req 46.8).
+ * badge (Req 6.3, 28.8, 28.9, 44.2, 46.4). The console shortcut handler focuses the filter on `/` (Req 46.8).
  */
 export function FleetPanel({ rows, status, offline, lastUpdateMs, initialFilter = "" }: FleetPanelProps) {
   const [query, setQuery] = useState(initialFilter);
   const filterId = useId();
-  const filterRef = useRef<HTMLSpanElement | null>(null);
   const shown = useMemo(() => filterFleet(rows, query, labelOf), [rows, query]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement | null;
-      if (!isFilterShortcut({
-        key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey,
-        targetTag: t?.tagName, targetEditable: !!t?.isContentEditable,
-        dialogOpen: document.querySelector('[role="dialog"]') !== null,
-      })) return;
-      const input = filterRef.current?.querySelector("input");
-      if (!input) return;
-      e.preventDefault();
-      input.focus();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, []);
 
   const panelStatus: PanelStatus = panelStatusFor(status, rows.length > 0);
   const filter = (
-    <span ref={filterRef} className={styles.filter} data-focus-target="fleet-filter">
+    <span className={styles.filter} data-focus-target="fleet-filter">
       <label className={styles["filter-label"]} htmlFor={filterId}>{fleetLabels.filterLabel}</label>
       <TextInput
         id={filterId}

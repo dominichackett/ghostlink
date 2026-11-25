@@ -122,21 +122,3 @@ export function loadParts(row: Pick<FleetRow, "loadTenths" | "loadUnit">): { val
   const [value, unit] = formatQuantity(row.loadTenths, row.loadUnit).split("\u00A0");
   return { value: value!, unit: unit! };
 }
-
-export interface FilterKeyEvent {
-  key: string;
-  ctrlKey?: boolean;
-  metaKey?: boolean;
-  altKey?: boolean;
-  /** Tag name of the event target, upper case. */
-  targetTag?: string;
-  targetEditable?: boolean;
-  /** True while a dialog or overlay is open. */
-  dialogOpen?: boolean;
-}
-
-/** `/` focuses the fleet filter, except while typing in a field or while a dialog is open (Req 46.8, 49.2). */
-export function isFilterShortcut(e: FilterKeyEvent): boolean {
-  if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey || e.dialogOpen || e.targetEditable) return false;
-  return !["INPUT", "SELECT", "TEXTAREA"].includes(e.targetTag ?? "");
-}

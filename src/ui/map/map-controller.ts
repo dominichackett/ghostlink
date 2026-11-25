@@ -38,6 +38,7 @@ export const LABEL_PRIORITY = { noContact: 0, truck: 1, pour: 2, plant: 3, quarr
 /** Initial view of Trinidad before the first fit. */
 export const DEFAULT_CENTER: [number, number] = [-61.3, 10.55];
 export const DEFAULT_ZOOM = 9;
+// Keys (task 20.13): MapLibre's keyboard handler pans on the arrow keys and zooms on `+` and `-` while the canvas has focus.
 export const FIT_PADDING = 48;
 export const FIT_MAX_ZOOM = 14;
 /** Request used for a blocked cross-origin URL. It never leaves the browser. */
@@ -179,6 +180,14 @@ export class MapController {
         this.setBasemap("ready");
       }
     });
+    // The view is published on the container, so tests and assistive tooling can read what the keys changed.
+    const publishView = () => {
+      const c = map.getCenter();
+      container.dataset.zoom = map.getZoom().toFixed(2);
+      container.dataset.center = `${c.lng.toFixed(4)},${c.lat.toFixed(4)}`;
+    };
+    map.on("moveend", publishView);
+    publishView();
     map.on("move", () => this.queueLayout());
     map.on("resize", () => this.queueLayout());
     if (typeof ResizeObserver !== "undefined") {

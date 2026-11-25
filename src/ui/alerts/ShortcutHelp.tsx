@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Dialog } from "../primitives/Dialog";
-import { SHORTCUTS, shouldIgnoreShortcut } from "./shortcuts";
+import { SHORTCUTS } from "./shortcuts";
 import styles from "./ShortcutHelp.module.css";
 
 export interface ShortcutHelpProps {
@@ -10,7 +10,10 @@ export interface ShortcutHelpProps {
   onOpenChange?: (open: boolean) => void;
 }
 
-/** Radix Dialog that lists the dashboard shortcuts. `?` opens it (Req 46.8, 49.2). */
+/**
+ * Radix Dialog that lists the dashboard shortcuts (Req 46.8, 49.2). The rows come from the shared `SHORTCUTS` list that
+ * the console handler also reads. The `?` key is handled by that console handler, which sets `open`.
+ */
 export function ShortcutHelp({ open, onOpenChange }: ShortcutHelpProps) {
   const [inner, setInner] = useState(false);
   const controlled = open !== undefined;
@@ -20,33 +23,28 @@ export function ShortcutHelp({ open, onOpenChange }: ShortcutHelpProps) {
     onOpenChange?.(v);
   };
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "?" || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (shouldIgnoreShortcut(e.target as Element | null)) return;
-      e.preventDefault();
-      if (controlled) onOpenChange?.(true);
-      else setInner(true);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [controlled, onOpenChange]);
-
   return (
     <Dialog open={isOpen} onOpenChange={setOpen} title="KEYBOARD SHORTCUTS" description="Single keys are ignored while a field or dialog has focus.">
-      <table className={styles.table}>
-        <thead>
-          <tr><th scope="col">Key</th><th scope="col">Action</th></tr>
-        </thead>
-        <tbody>
-          {SHORTCUTS.map((s) => (
-            <tr key={s.keys}>
-              <td><kbd className={styles.key}>{s.keys}</kbd></td>
-              <td>{s.action}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <ShortcutTable />
     </Dialog>
+  );
+}
+
+/** The help table, one row for each entry of the shared `SHORTCUTS` list. */
+export function ShortcutTable() {
+  return (
+    <table className={styles.table}>
+      <thead>
+        <tr><th scope="col">Key</th><th scope="col">Action</th></tr>
+      </thead>
+      <tbody>
+        {SHORTCUTS.map((s) => (
+          <tr key={s.id} data-shortcut={s.id}>
+            <td><kbd className={styles.key}>{s.keys}</kbd></td>
+            <td>{s.action}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

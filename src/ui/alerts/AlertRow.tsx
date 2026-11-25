@@ -14,10 +14,16 @@ export interface AlertRowProps {
   onOpen?: (id: string) => void;
   /** Shows the whole detail on a second line instead of one clipped line. */
   wrapDetail?: boolean;
+  /** Keyboard row of the Alert Area: `0` for the row in the tab order, `-1` for the other rows (roving tabindex). */
+  tabIndex?: 0 | -1;
+  /** The row `A` acknowledges. It gets `data-selected`. */
+  selected?: boolean;
+  /** Called when the row or a control in it takes focus. */
+  onSelect?: (id: string) => void;
 }
 
 /** One alert: severity badge, age, type, subject, one line of detail, `ACK` and `OPEN` (Req 46.6). */
-export function AlertRow({ alert, nowMs, onAcknowledge, onOpen, wrapDetail = false }: AlertRowProps) {
+export function AlertRow({ alert, nowMs, onAcknowledge, onOpen, wrapDetail = false, tabIndex, selected, onSelect }: AlertRowProps) {
   const acknowledged = alert.status === "ACKNOWLEDGED";
   return (
     <li
@@ -26,6 +32,9 @@ export function AlertRow({ alert, nowMs, onAcknowledge, onOpen, wrapDetail = fal
       data-status={alert.status}
       data-alert-id={alert.id}
       data-wrap={wrapDetail || undefined}
+      data-selected={selected || undefined}
+      tabIndex={tabIndex}
+      onFocus={onSelect ? () => onSelect(alert.id) : undefined}
     >
       <SeverityBadge severity={severityOf(alert.type)} />
       <span className={styles.age}>
@@ -38,10 +47,10 @@ export function AlertRow({ alert, nowMs, onAcknowledge, onOpen, wrapDetail = fal
       <span className={styles.detail} title={wrapDetail ? undefined : alert.detail}>{alert.detail}</span>
       <span className={styles.actions}>
         {hasOpenAction(alert.type) ? (
-          <Button className={styles.action} onClick={() => onOpen?.(alert.id)}>OPEN</Button>
+          <Button className={styles.action} data-action="open" onClick={() => onOpen?.(alert.id)}>OPEN</Button>
         ) : null}
         {acknowledged ? null : (
-          <Button className={styles.action} onClick={() => onAcknowledge?.(alert.id)}>ACK</Button>
+          <Button className={styles.action} data-action="acknowledge" onClick={() => onAcknowledge?.(alert.id)}>ACK</Button>
         )}
       </span>
     </li>

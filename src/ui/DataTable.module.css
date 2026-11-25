@@ -96,6 +96,11 @@
   border-left: var(--border-3) solid transparent;
 }
 
+/* The scroll frame clips an outline drawn outside the row, so the ring sits inside it (Req 49.3). */
+.row:focus-visible {
+  outline-offset: calc(-1 * var(--size-focus-width));
+}
+
 .row:hover {
   background: var(--color-surface-hover);
 }

@@ -45,6 +45,11 @@
   gap: var(--space-3);
 }
 
+/* The list scrolls inside its panel and would clip an outer ring, so the ring sits inside the row (Req 49.3). */
+.row:focus-visible {
+  outline-offset: calc(-1 * var(--size-focus-width));
+}
+
 /*
  * `wrapDetail`: the detail takes its own full-width line under the badge line and wraps, so a Review alert shows
  * every fact it carries (Req 30.18, 36.7) instead of an ellipsis that a keyboard user cannot reveal. The actions stay

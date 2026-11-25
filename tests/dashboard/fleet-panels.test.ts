@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { FleetState } from "../../src/dashboard/fleet-state";
 import {
-  buildFleetRows, filterFleet, isFilterShortcut, loadParts, loadStatusOf, sortFleet, URGENCY_ORDER, urgencyRank,
+  buildFleetRows, filterFleet, loadParts, loadStatusOf, sortFleet, URGENCY_ORDER, urgencyRank,
   type FleetRow,
 } from "../../src/dashboard/panels/fleet-model";
 import {
@@ -132,17 +132,6 @@ describe("fleet rows: NO CONTACT, age and load (Req 28.8, 28.9, 48.4)", () => {
     expect(filterFleet(rows, "no contact", label).map((r) => r.callSign)).toEqual(["DT-03"]);
     expect(filterFleet(rows, "  ", label)).toHaveLength(3);
     expect(filterFleet(rows, "zzz", label)).toEqual([]);
-  });
-});
-
-describe("fleet filter shortcut (Req 46.8)", () => {
-  it("focuses on / unless typing in a field or a dialog is open", () => {
-    expect(isFilterShortcut({ key: "/", targetTag: "BODY" })).toBe(true);
-    expect(isFilterShortcut({ key: "/", targetTag: "INPUT" })).toBe(false);
-    expect(isFilterShortcut({ key: "/", targetTag: "DIV", targetEditable: true })).toBe(false);
-    expect(isFilterShortcut({ key: "/", targetTag: "BODY", dialogOpen: true })).toBe(false);
-    expect(isFilterShortcut({ key: "/", targetTag: "BODY", ctrlKey: true })).toBe(false);
-    expect(isFilterShortcut({ key: "a", targetTag: "BODY" })).toBe(false);
   });
 });
 

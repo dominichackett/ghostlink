@@ -8,6 +8,7 @@ import {
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { scale } from "../design/tokens";
 import { formatCode } from "../copy/format";
+import { gridKey } from "./grid-keys";
 import { Icon } from "./icons/Icon";
 import { cx } from "./cx";
 import styles from "./DataTable.module.css";
@@ -140,19 +141,15 @@ export function DataTable<T extends RowData>({
     // A menu or dialog opened from a cell renders in a portal, but its key events still bubble through React.
     if (!e.currentTarget.contains(e.target as Node)) return;
     if ((e.target as HTMLElement).closest("button") && e.key === "Enter") return;
-    switch (e.key) {
-      case "ArrowDown": moveTo(activeIndex + 1); break;
-      case "ArrowUp": moveTo(activeIndex - 1); break;
-      case "Home": moveTo(0); break;
-      case "End": moveTo(count - 1); break;
-      case "Enter": {
-        const row = sortedRows[activeIndex];
-        if (!row) return;
-        onSelect?.(row.original);
-        onActivate?.(row.original);
-        break;
-      }
-      default: return;
+    const result = gridKey(e.key, activeIndex, count);
+    if (!result) return;
+    if (result.kind === "move") {
+      moveTo(result.index);
+    } else {
+      const row = sortedRows[activeIndex];
+      if (!row) return;
+      onSelect?.(row.original);
+      onActivate?.(row.original);
     }
     e.preventDefault();
   };
