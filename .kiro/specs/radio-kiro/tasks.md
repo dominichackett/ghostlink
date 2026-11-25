@@ -825,7 +825,7 @@ The UI design system (Requirements 41 to 50) is built before any Driver App or D
   - Run the Driver App Playwright projects (Day and Night, portrait and landscape): axe with zero serious or critical violations, layout checks, and visual regression, and run `npm run check:ui-review` for every Driver App screen
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 20. Dispatch Dashboard (built on the design system of tasks 22 to 27)
+- [x] 20. Dispatch Dashboard (built on the design system of tasks 22 to 27)
   - [x] 20.1 Implement the dashboard client modules
     - Create `src/dashboard/sync-client.ts` (WebSocket `/ws` with SSE `/api/events` fallback, snapshot first, disconnected indicator, reconnect every 5 s), `radio-receiver.ts` (decoder worklet, POST valid `0xA*`, `0xB0`, `0xC1`, and `0xD*` frames to `/api/frames/radio`, report `0xC0` frames over the WebSocket with `decoder.downlinkSeen` and do not submit them, report discards over the WebSocket, show a microphone permission error with a retry prompt), and `fleet-state.ts` (client state from the snapshot and events including `pour`, `returned`, and `demurrage` messages and the daily volume summary, per-Channel counts, deduplication by Frame ID, `NO CONTACT` flags)
     - Expose from `fleet-state.ts` and `sync-client.ts` the connection state (`online` or `offline`), the time of the last update for each panel, the data load state of each panel (`loading`, `ready`, `error`), and the alert store of task 25.5, so that panels can render the `empty`, `loading`, `error`, and `offline` states and the offline indicator with the time of the last update
@@ -850,7 +850,7 @@ The UI design system (Requirements 41 to 50) is built before any Driver App or D
     - Completion criteria: UI Review Checklist items ticked in `docs/ui-review/Console.md` and `docs/ui-review/TonnageCorrectionDialog.md`, `tests/e2e/dashboard/alerts-inventory-logs.spec.ts` runs axe with zero serious or critical violations in both themes, checks that a new alert is announced and persists across a reload of the snapshot until acknowledged, and visual regression snapshots match in the dark and light themes for the ready, empty, loading, error, and offline states
     - _Requirements: 8.4, 8.5, 9.5, 9.8, 10.3, 10.5, 10.6, 11.2, 11.6, 30.4, 30.7, 30.12, 30.18, 31.13, 36.7, 39.6, 43.6, 46.4, 46.5, 46.6, 46.7, 46.9, 46.10, 46.11, 48.4, 48.5, 49.3, 49.6, 49.7, 50.2, 50.4, 50.8_
 
-  - [-] 20.4 Build the ticket form and list, and the Transmit Station
+  - [x] 20.4 Build the ticket form and list, and the Transmit Station
     - `TicketForm` (create and update with all Requirement 31 fields including the optional Batching Plant drop-down and client-side validation mirroring the server), `TicketList` (columns of Requirement 31 criterion 12 plus, for each ticket with a Pour Record, ordered volume, Volume Poured, Volume Returned, Return Reason, On-Site Wait, Pour Duration, Site Demurrage charge, and a corrected indicator, with volumes in mÂ³ to one decimal, `UNDELIVERED` alert, resend, mark Arrived/Pouring or Completed only where the transition is legal, cancel), `TransmitStationToggle`, and `src/dashboard/transmit-station.ts`: on `tx.cmd` play frames in order, wait while the radio input is busy or receiving, wait the quiet period, then a random Downlink Backoff in `[0, max]` restarting from the end of any activity, report `tx.done` or `tx.failed`, and send `station.state`
     - Build `TicketForm` on `Dialog`, `Field`, `TextInput`, `NumberInput`, and `Select` (opened with `N`), `TicketList` as the `tickets` panel on `DataTable` (default sort by batch time descending, number columns right-aligned with units, delivery state shown with the delivery state icon and label, and the `empty`, `loading`, `error`, and `offline` states through `PanelState`), and `TransmitStationToggle` in the header
     - Register `TicketForm` as a screen and create `docs/ui-review/TicketForm.md`
@@ -858,41 +858,41 @@ The UI design system (Requirements 41 to 50) is built before any Driver App or D
     - Dispatch radio `LISTEN` control in the console header (`ConsoleHost` creates the `RadioReceiver`, and nothing started it, so VHF uplink frames `0xA*`, `0xB0`, `0xC1`, `0xD*` were never decoded and posted): the click starts the receiver, because the microphone needs a user gesture; a refused microphone shows the Req 2.6 message with `RETRY` (task 20.1 copy); once started the header shows listening and busy (task 20.2); the choice is remembered per browser in `localStorage`, and a later visit that is not listening shows one `RESUME LISTENING` prompt and never starts by itself; `STOP LISTENING` stops it and forgets the choice. Requirements 2.1, 2.6, 6.9 and 32.22; the ingest rules of Requirements 3.25, 3.26 and 20 stay on the server
     - _Requirements: 13.24, 31.1, 31.2, 31.7, 31.8, 31.9, 31.10, 31.12, 31.13, 31.14, 32.6, 32.8, 32.9, 32.10, 32.11, 39.1, 39.4, 41.4, 43.6, 44.3, 46.4, 46.8, 46.9, 46.10, 46.11, 48.4, 48.5, 49.2, 49.3, 49.7, 50.2, 50.4, 50.8_
 
-  - [ ] 20.5 Write property test for Transmit Station channel courtesy
+  - [x] 20.5 Write property test for Transmit Station channel courtesy
     - **Property 33: Transmit Station channel courtesy**
     - **Validates: Requirements 32.10, 32.11, 13.24**
 
-  - [ ] 20.6 Write Dashboard unit tests
+  - [x] 20.6 Write Dashboard unit tests
     - Status colors, alert acknowledgement removes the prominent alert, disconnected indicator and 5-second reconnect, `0xC0` frames not submitted, correction dialog reuses its Correction ID, ticket form validation messages, legal-transition-only status actions
     - _Requirements: 6.3, 7.4, 8.5, 30.7, 31.2, 32.22_
 
-  - [ ] 20.7 Build the volume correction dialog
+  - [x] 20.7 Build the volume correction dialog
     - Create `VolumeCorrectionDialog`: new Volume Poured and Volume Returned in mÂ³ with 0.1 mÂ³ resolution, an optional return reason selector from the config list, and the dispatcher name, with a UUID v4 Correction ID created when the dialog opens and reused on retry, and client validation that mirrors Requirement 38 criterion 6 (non-negative tenths, sum within the ticket volume plus the Volume Tolerance, reason required above zero, dispatcher name of 1 to 64 characters)
     - Submit to `POST /api/pours/{ticketId}/corrections`, show the server error for a 400, and wire the dialog to the Volume Review alert link in `AlertsPanel`
     - Build the dialog on the `Dialog`, `Field`, `NumberInput`, and `Select` primitives with units on every volume, register `VolumeCorrectionDialog` as a screen, and create `docs/ui-review/VolumeCorrectionDialog.md`
     - Completion criteria: the UI Review Checklist record is ticked, `tests/e2e/dashboard/volume-correction.spec.ts` runs axe with zero serious or critical violations in both themes, and visual regression snapshots match in the dark and light themes for the empty, invalid, and server-error states
     - _Requirements: 36.7, 38.1, 38.4, 38.6, 41.4, 46.8, 48.4, 48.6, 49.2, 49.3, 49.7, 50.2, 50.4, 50.8_
 
-  - [ ] 20.8 Build the ticket detail with pour data
+  - [x] 20.8 Build the ticket detail with pour data
     - Create `TicketDetail`: latest revision, revision history, delivery attempts, and the Pour Record with ordered volume, Volume Poured, Volume Returned, Return Reason, Signee Name, arrival, pour start, pour complete, and return times, On-Site Wait, Pour Duration, Site Demurrage, the corrected indicator, and the Volume Audit Entries in ascending time order from `GET /api/pours/{ticketId}/audit`, with volumes in mÂ³ to one decimal
     - Host the `VolumeCorrectionDialog`, link the ticket list rows to the detail, and update the list and detail within 200 ms of a `pour` message
     - Build the detail on `Dialog`, `DataTable` (audit entries), and `Num` with units, with `empty`, `loading`, `error`, and `offline` states through `PanelState`, register `TicketDetail` as a screen, and create `docs/ui-review/TicketDetail.md`
     - Completion criteria: the UI Review Checklist record is ticked, `tests/e2e/dashboard/ticket-detail.spec.ts` runs axe with zero serious or critical violations in both themes, and visual regression snapshots match in the dark and light themes for a ticket with a Pour Record, a ticket without one, and the offline state
     - _Requirements: 38.8, 39.1, 39.4, 39.5, 43.6, 46.9, 46.11, 48.4, 48.5, 49.3, 49.7, 50.2, 50.4, 50.8_
 
-  - [ ] 20.9 Build the returned concrete panel
+  - [x] 20.9 Build the returned concrete panel
     - Create `ReturnedConcretePanel`: table of Returned Concrete Records with Ticket ID, plant code, volume, Return Reason Code, return time, and Disposition, `PENDING` records highlighted at the top, a Disposition control (`REUSED`, `WASTED`, `CREDITED`) with a dispatcher name field that calls `PATCH /api/returned-concrete/{id}/disposition`, and live updates from `returned` messages
     - Build the panel on `DataTable`, `StatusBadge`, and `Select`, register it as the `RETURNED` tab of the logs panel, and render the `empty`, `loading`, `error`, and `offline` states through `PanelState`
     - Completion criteria: UI Review Checklist items ticked in `docs/ui-review/Console.md`, `tests/e2e/dashboard/returned-concrete.spec.ts` runs axe with zero serious or critical violations in both themes, and visual regression snapshots match in the dark and light themes for the ready, empty, loading, error, and offline states
     - _Requirements: 37.4, 37.5, 37.6, 37.8, 43.6, 46.4, 46.9, 46.10, 46.11, 48.4, 49.3, 49.7, 50.2, 50.4, 50.8_
 
-  - [ ] 20.10 Build the daily volume summaries
+  - [x] 20.10 Build the daily volume summaries
     - Create `VolumeSummaryPanel`: the daily summary per Batching Plant (tickets without one shown as `UNASSIGNED`) and per customer name, each row showing the sum of ordered volume, Volume Poured, and Volume Returned for Pour Records whose pour complete time falls in the operational day, in mÂ³ with one decimal, refreshed from the snapshot summary and `pour` and `returned` messages within 200 ms
     - Build the panel as the `volumes` panel on `Panel`, `DataTable`, and `Num` (right-aligned volumes in mÂ³ with one decimal) and render the `empty`, `loading`, `error`, and `offline` states through `PanelState`
     - Completion criteria: UI Review Checklist items ticked in `docs/ui-review/Console.md`, `tests/e2e/dashboard/volumes.spec.ts` runs axe with zero serious or critical violations in both themes, and visual regression snapshots match in the dark and light themes for the ready, empty, loading, error, and offline states
     - _Requirements: 39.2, 39.3, 39.4, 39.5, 43.6, 46.4, 46.9, 46.10, 46.11, 48.4, 49.3, 49.7, 50.2, 50.4, 50.8_
 
-  - [ ] 20.11 Write Dashboard unit tests for pour and returned concrete
+  - [x] 20.11 Write Dashboard unit tests for pour and returned concrete
     - New status colors, Volume Review alert fields and link, the correction dialog reuses its Correction ID and rejects invalid volumes, ticket detail shows audit entries in ascending order, a `PENDING` returned concrete record is highlighted and a Disposition submit updates the row, summaries group missing Batching Plants as `UNASSIGNED`, and Site Demurrage rows show the Ticket ID
     - _Requirements: 6.3, 36.7, 37.4, 38.4, 38.8, 39.2, 39.6_
 
@@ -905,20 +905,20 @@ The UI design system (Requirements 41 to 50) is built before any Driver App or D
     - Completion criteria: `tests/e2e/dashboard/console-shell.spec.ts` runs axe with zero serious or critical violations in both themes, the layout checks pass (no page scroll at 1920x1080, five or more `[data-panel]` regions visible, at least three distinct column offsets, usable at 1366x768 with scrolling confined to panels), and visual regression snapshots of the shell match in the dark and light themes at both viewports
     - _Requirements: 42.10, 46.1, 46.2, 46.3, 46.5, 46.9, 46.10, 46.11, 49.1, 49.2, 49.3, 49.7, 50.2, 50.4, 50.8_
 
-  - [ ] 20.13 Implement the keyboard shortcuts
+  - [x] 20.13 Implement the keyboard shortcuts
     - Create `src/dashboard/console/shortcuts.ts` that handles `1` (focus the Alert Area), `2` (fleet table), `3` (ticket list), `4` (map, then arrow keys pan and `+` and `-` zoom), `N` (new ticket), `A` (acknowledge the selected alert), `D` (toggle the dark and light theme), `/` (fleet filter), `?` (open `ShortcutHelp`), and `Esc` (close the dialog), ignores single keys while an input, select, textarea, or dialog has focus, moves focus to the grid of the panel with the visible focus ring, and supports arrows, `Enter`, `Home`, and `End` in every grid
     - Mount the shortcut handler and `ShortcutHelp` in the console shell and keep the help table in sync with the handler through one shared shortcut list
     - Register `ShortcutHelp` as a screen and create `docs/ui-review/ShortcutHelp.md`
     - Completion criteria: the UI Review Checklist records are ticked, `tests/e2e/dashboard/shortcuts.spec.ts` presses each shortcut and checks the focus target, the acknowledged alert, the theme change, and that single keys are ignored in an input, runs axe with zero serious or critical violations in both themes, and visual regression snapshots match in the dark and light themes for the help overlay and a focused panel
     - _Requirements: 46.8, 49.2, 49.3, 49.7, 50.2, 50.4, 50.8_
 
-  - [ ] 20.14 Verify the panel states and console layout gates
+  - [x] 20.14 Verify the panel states and console layout gates
     - Create `tests/e2e/dashboard/panel-states.spec.ts` that forces each panel (map, fleet, Alert Area, tickets, inventory, volumes, and each logs tab) into its `empty`, `loading`, `error`, and `offline` states and asserts the message text names the panel and the condition, the loading state is a placeholder with the layout of the content and not a spinner alone, and the offline state shows the time of the last update
     - Create `tests/e2e/dashboard/console-layout.spec.ts` that checks the layout at 1920x1080 and 1366x768 with all panels populated, the platform font scan, the no-backdrop-filter and no-emoji scans, the right alignment of every number column, the 28 px row height, and that no request leaves the origin
     - Take visual regression snapshots of every panel state in the dark and light themes and run axe over each state with zero serious or critical violations
     - _Requirements: 42.10, 43.6, 46.1, 46.2, 46.4, 46.9, 46.10, 46.11, 47.1, 49.7, 50.3, 50.4, 50.8_
 
-- [ ] 21. Final checkpoint - Ensure all tests pass
+- [-] 21. Final checkpoint - Ensure all tests pass
   - Run `npm run verify`: token generation check, ESLint and Stylelint token-only rules, unit and property tests, build, and all Playwright projects
   - Confirm the UI gates: axe-core reports zero serious or critical violations on every screen in every theme, visual regression snapshots match in the dark and light themes for the Dashboard and in Day and Night, portrait and landscape for the Driver App, `npm run check:ui-review` passes for every registered screen, and `/styleguide` returns 404 in a production build
   - Ensure all tests pass, ask the user if questions arise.
