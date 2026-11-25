@@ -1,11 +1,11 @@
-/* The input is the control: it carries the border, the surface, the full target height and the focus ring. The wrapper
-   only lines the input up with the optional unit suffix, so the border cannot shrink the input and the ring is drawn on
-   the element that takes focus (Req 45.1, 49.3). */
+/* The input carries the border, the surface and the full target height. The wrapper lines the input up with the optional
+   unit suffix and draws the focus ring around the whole field box (Req 45.1, 49.3). */
 .wrap {
   display: flex;
   align-items: stretch;
   min-height: var(--size-target);
   color: var(--color-text);
+  border-radius: var(--radius-2);
 }
 
 .input {
@@ -22,7 +22,9 @@
   outline: none;
 }
 
-.input:focus-visible {
+/* The ring belongs to the whole field box (input plus unit), so it sits outside the border, including the 2 px error
+   border. :has(:focus-visible) keeps it to keyboard focus (Req 49.3). */
+.wrap:has(.input:focus-visible) {
   outline: var(--size-focus-width) solid var(--color-focus);
   outline-offset: var(--size-focus-offset);
 }

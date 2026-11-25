@@ -247,6 +247,31 @@ test.describe("new ticket form", () => {
     await expect(errors).toHaveText(expected.message);
     expect(nbsp(await errors.textContent())).toBe("Site latitude is outside -90 to 90. Enter a latitude in degrees.");
     expect(stub.calls, "no request goes out for an invalid ticket").toEqual([]);
+
+    // Keyboard focus on the failed numeric field: the focus ring is the wrapper's and surrounds the input and its unit (Req 49.3).
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    await expect(lat).toBeFocused();
+    const wrap = lat.locator("xpath=..");
+    const ring = await wrap.evaluate((el) => {
+      const own = getComputedStyle(el);
+      const input = el.querySelector("input")!;
+      const unit = el.querySelector("input + span")!;
+      const box = el.getBoundingClientRect();
+      const inside = (r: DOMRect) => r.left >= box.left - 0.5 && r.right <= box.right + 0.5 && r.top >= box.top - 0.5 && r.bottom <= box.bottom + 0.5;
+      return {
+        wrapOutlineStyle: own.outlineStyle, wrapOutlineWidth: parseFloat(own.outlineWidth), wrapOutlineColor: own.outlineColor,
+        inputOutlineStyle: getComputedStyle(input).outlineStyle,
+        unitText: unit.textContent, inputInside: inside(input.getBoundingClientRect()), unitInside: inside(unit.getBoundingClientRect()),
+        invalid: el.getAttribute("data-invalid"),
+      };
+    });
+    expect(ring.wrapOutlineStyle).toBe("solid");
+    expect(ring.wrapOutlineWidth).toBeGreaterThanOrEqual(2);
+    expect(ring.inputOutlineStyle, "no second ring on the inner input").toBe("none");
+    expect(ring.invalid).toBe("true");
+    expect(ring.unitText).toBe("deg");
+    expect(ring.inputInside && ring.unitInside, "the ring's box contains the input and the unit").toBe(true);
   });
 
   test("an empty form fails on the call sign first, and a server rejection shows on the field it names", async ({ page }, testInfo) => {

@@ -378,10 +378,16 @@ async function focusStop(page: Page, scope: string): Promise<FocusStop> {
     if (!el || el === document.body) {
       return { index: -1, desc: "body", outline: empty, unfocused: null, outlineRatio: 0, obscured: false, visibleWidth: 0, x: 0, y: 0 };
     }
-    const outline = L.outline(el);
-    const surround = L.backdrop(el, false).color;
+    // The focus ring is drawn on the control, or on its field box when the control sits in one (TextInput and
+    // NumberInput draw it on the wrapper so it surrounds the unit as well).
+    const own = L.outline(el);
+    const parent = el.parentElement;
+    const parentOutline = parent ? L.outline(parent) : own;
+    const owner: Element = own.style === "none" && parentOutline.style !== "none" && parent ? parent : el;
+    const outline = owner === el ? own : parentOutline;
+    const surround = L.backdrop(owner, false).color;
     const c = L.parse(outline.color);
-    const r = el.getBoundingClientRect();
+    const r = owner.getBoundingClientRect();
     const cx = Math.min(Math.max(r.x + r.width / 2, 0), window.innerWidth - 1);
     const cy = Math.min(Math.max(r.y + r.height / 2, 0), window.innerHeight - 1);
     const top = document.elementFromPoint(cx, cy);
@@ -400,7 +406,7 @@ async function focusStop(page: Page, scope: string): Promise<FocusStop> {
       outline,
       unfocused: L.base.get(el) ?? null,
       outlineRatio: L.ratio(L.over(c, surround), surround),
-      obscured: !top || !(el.contains(top) || top.contains(el)),
+      obscured: !top || !(owner.contains(top) || top.contains(owner)),
       visibleWidth: Math.min(visibleMin, outline.width),
       x: r.x,
       y: r.y,
