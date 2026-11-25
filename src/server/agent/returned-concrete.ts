@@ -14,7 +14,9 @@ import { SETTABLE_DISPOSITIONS, validateDisposition, type SettableDisposition } 
 export { SETTABLE_DISPOSITIONS, validateDisposition };
 export type { SettableDisposition };
 
-export const UNASSIGNED_PLANT = "UNASSIGNED";
+// Shared with the Dashboard client through the pure summary module (task 20.10).
+import { UNASSIGNED_PLANT } from "../reports/volume-summary";
+export { UNASSIGNED_PLANT };
 
 const isConcretePlant = (v: string | null | undefined): v is string =>
   v != null && (PLANT_CODES as readonly string[]).includes(v);

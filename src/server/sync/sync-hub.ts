@@ -183,6 +183,7 @@ export class SyncHub {
       returnedConcrete: toWire(returned),
       demurrage: toWire(demurrage.slice(-SNAPSHOT_DEMURRAGE_LIMIT)),
       volumeSummaryToday: toWire(volume) as unknown as Wire,
+      operationalDayOffsetMinutes: this.o.getOffsetMinutes(),
     };
   }
 

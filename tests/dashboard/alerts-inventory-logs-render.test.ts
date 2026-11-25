@@ -85,9 +85,9 @@ const PANELS = [
 ];
 
 describe("slot registration (task 20.3)", () => {
-  it("registers alerts, inventory and the BILLING, TONNAGE, HYDRATION and RETURNED tabs (task 20.9), and leaves volumes free", () => {
+  it("registers alerts, inventory and the BILLING, TONNAGE, HYDRATION and RETURNED tabs (task 20.9), and volumes (task 20.10)", () => {
     for (const key of ["alerts", "inventory", "logs:BILLING", "logs:TONNAGE", "logs:HYDRATION", "logs:RETURNED"] as const) expect(consoleSlots.has(key)).toBe(true);
-    expect(consoleSlots.has("volumes")).toBe(false);
+    expect(consoleSlots.has("volumes")).toBe(true);
     expect(consoleSlots.get("alerts")).toBe(AlertsPanel);
   });
 });

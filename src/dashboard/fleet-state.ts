@@ -2,6 +2,7 @@
 // 36.14, 37.8, 38.9, 39.5, 46.6, 46.7, 46.9, 46.10, 46.11). Plain TypeScript with no browser dependency, so Node
 // tests drive it directly. The snapshot always replaces the lists, events then change them in order. A frame, beacon
 // or ACK whose Frame ID was already applied changes nothing, so a duplicate never counts twice (Req 6.8, 19.5).
+import systemConfig from "../../config/system-config";
 import { tonnageReviewDetail, volumeReviewDetail } from "../copy/alert-text";
 import { formatLocalTime } from "../copy/format";
 import type { PanelId } from "../copy/panel-states";
@@ -71,6 +72,11 @@ export interface FleetSnapshot {
   demurrage: readonly Wire[];
   /** `DailyVolumeSummary` of the current operational day from the snapshot (Req 39.5). */
   volumeSummary: Wire | null;
+  /**
+   * `server.operationalDayOffsetMinutes` from the snapshot. With `pours` and `tickets` it lets the volumes panel compute
+   * the daily summary with the server's own aggregation, so it follows `pour` and `returned` messages (task 20.10, Req 39.5).
+   */
+  operationalDayOffsetMinutes: number;
   counts: SessionCounts;
 }
 
@@ -149,6 +155,7 @@ export class FleetState {
   private returned = new Map<number, Wire>();
   private demurrage: Wire[] = [];
   private volumeSummary: Wire | null = null;
+  private dayOffsetMinutes: number = systemConfig.server.operationalDayOffsetMinutes;
   private counts: SessionCounts = emptyCounts();
 
   private view: FleetSnapshot;
@@ -220,6 +227,8 @@ export class FleetState {
     // The billing log survives a reload, because the server lists its events (Req 9.6). An older server sends none.
     this.demurrage = Array.isArray(m.demurrage) ? m.demurrage.filter(isObj).slice(-MAX_DEMURRAGE) : [];
     this.volumeSummary = m.volumeSummaryToday!;
+    this.dayOffsetMinutes = typeof m.operationalDayOffsetMinutes === "number" && Number.isFinite(m.operationalDayOffsetMinutes)
+      ? m.operationalDayOffsetMinutes : systemConfig.server.operationalDayOffsetMinutes;
     this.counts = structuredClone(m.counts);
     this.syncAlertsFromSnapshot(m.alerts!.filter(isObj), at);
     for (const p of PANEL_IDS) {
@@ -601,6 +610,7 @@ export class FleetState {
       returnedConcrete: [...this.returned.values()],
       demurrage: [...this.demurrage],
       volumeSummary: this.volumeSummary,
+      operationalDayOffsetMinutes: this.dayOffsetMinutes,
       counts: structuredClone(this.counts),
     };
   }

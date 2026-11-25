@@ -8,6 +8,8 @@ import { InventoryPanel } from "./InventoryPanel";
 import { MapPanel } from "./MapPanel";
 import { buildFleetRows } from "./fleet-model";
 import { buildInventoryRows } from "./inventory-model";
+import { buildVolumeView } from "./volume-model";
+import { VolumeSummaryPanel } from "./VolumeSummaryPanel";
 
 /** `fleet` slot of the console shell. Registered by `register.ts`. */
 export function FleetSlot({ snapshot, status, offline, lastUpdateMs, nowMs }: PanelSlotProps) {
@@ -30,6 +32,21 @@ export function CountersSlot({ snapshot }: CounterSlotProps) {
 export function InventorySlot({ snapshot, status, offline, lastUpdateMs }: PanelSlotProps) {
   const rows = useMemo(() => buildInventoryRows(snapshot.inventory), [snapshot.inventory]);
   return <InventoryPanel rows={rows} status={status} offline={offline} lastUpdateMs={lastUpdateMs} />;
+}
+
+/**
+ * `volumes` slot: the daily summaries. The sums come from the Pour Records and tickets of the client state through the
+ * server's own aggregation, so a `pour` or `returned` message updates them in the same render (Req 39.5). The operational
+ * day follows the clock by the minute.
+ */
+export function VolumesSlot({ snapshot, status, offline, lastUpdateMs, nowMs }: PanelSlotProps) {
+  const minute = Math.floor(nowMs / 60_000);
+  const { pours, tickets, operationalDayOffsetMinutes } = snapshot;
+  const view = useMemo(
+    () => buildVolumeView({ pours, tickets, offsetMinutes: operationalDayOffsetMinutes }, minute * 60_000),
+    [pours, tickets, operationalDayOffsetMinutes, minute],
+  );
+  return <VolumeSummaryPanel view={view} status={status} offline={offline} lastUpdateMs={lastUpdateMs} />;
 }
 
 /** `map` slot of the console shell. */

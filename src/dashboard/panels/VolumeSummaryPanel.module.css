@@ -1,0 +1,29 @@
+/*
+ * VOLUMES panel: one table at a time, chosen by the PLANT and CUSTOMER tabs. In the wide profile the panel is 356 px wide,
+ * which holds a name column and three volume columns. Two tables side by side would clip the cells. The tab list keeps
+ * its 32 px height and the table takes the rest, so the page never scrolls.
+ */
+.root {
+  height: 100%;
+  min-height: 0;
+}
+
+.root > div {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.root > div > [role="tablist"] {
+  flex: none;
+}
+
+.root [role="tabpanel"] {
+  flex: 1;
+  min-height: 0;
+}
+
+.root [role="tabpanel"][data-state="inactive"] {
+  display: none;
+}

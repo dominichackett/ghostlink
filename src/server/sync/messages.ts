@@ -42,6 +42,11 @@ export interface SnapshotMessage {
   demurrage: Wire[];
   /** `DailyVolumeSummary` of the current operational day (Req 39.5). */
   volumeSummaryToday: Wire;
+  /**
+   * `server.operationalDayOffsetMinutes` at snapshot time. The client groups Pour Records into operational days with it
+   * (task 20.10, Req 39.5). An older server sends none and the client uses the configured default.
+   */
+  operationalDayOffsetMinutes?: number;
 }
 
 export type BroadcastMessage =

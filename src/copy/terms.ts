@@ -403,6 +403,23 @@ export const inventoryLabels = {
   noLevel: "NO LEVEL",
 } as const;
 
+// Dispatch Dashboard daily volume summaries (task 20.10; Req 39.2, 39.3, 39.4, 39.5).
+export const volumeLabels = {
+  /** Accessible names of the two tables. */
+  tablePlant: "Volumes by plant",
+  tableCustomer: "Volumes by customer",
+  groupTabs: "Volume grouping",
+  plantTab: "PLANT",
+  customerTab: "CUSTOMER",
+  plant: "PLANT",
+  customer: "CUSTOMER",
+  ordered: "ORDERED",
+  poured: "POURED",
+  returned: "RETURNED",
+  /** Group of tickets with no Batching Plant (Req 39.2). */
+  unassigned: "UNASSIGNED",
+} as const;
+
 export const billingLabels = {
   table: "Billing",
   time: "TIME",
