@@ -3,6 +3,7 @@ import { IconButton } from "./icons/IconButton";
 import { Icon } from "./icons/Icon";
 import { StatusLamp, type LampTone } from "./StatusLamp";
 import { Num } from "./Num";
+import { VisuallyHidden } from "./primitives/VisuallyHidden";
 import { cx } from "./cx";
 import styles from "./IndicatorStrip.module.css";
 
@@ -23,7 +24,7 @@ export interface IndicatorStripProps {
   variant?: "default" | "compact";
   /** Warning state of the GPS cell: icon plus this short label (Req 5.4). The fix age is kept when there is a fix. */
   gpsWarning?: string;
-  /** Warning state of the Beaconing cell: icon plus this short label, the state value and control stay (Req 24.6). */
+  /** Warning state of the Beaconing cell: icon plus this short label beside the state value. The BEACON caption and the control stay (Req 24.6, 49.1). */
   beaconingWarning?: string;
   className?: string;
 }
@@ -60,16 +61,22 @@ export function IndicatorStrip({ transport, gpsFixAgeS, beaconing, onTogglePause
         </span>
       </div>
       <div className={styles.item} data-warning={beaconingWarning ? "true" : undefined} data-part="beaconing">
-        {beaconingWarning ? (
-          <span className={cx(styles.name, styles.warn)}>
-            <Icon id="severity-warning" size="sm" />
-            <span>{beaconingWarning}</span>
-          </span>
-        ) : (
-          <span className={styles.name}>BEACON</span>
-        )}
+        {/* The caption stays BEACON, so the cell always reads as the beacon cell. The warning is part of the value. */}
+        <span className={styles.name}>BEACON</span>
         <span className={styles.value}>
-          <StatusLamp tone={BEACON_TONE[beaconing]} label={beaconing} />
+          {beaconingWarning && variant === "compact" ? (
+            // No room for both in the 336 px strip: the warning is shown, and the state is spoken (the pause or play
+            // button beside the cell shows it too). Screen readers read "BEACON, ACTIVE, MAY LOCK".
+            <VisuallyHidden>{beaconing}</VisuallyHidden>
+          ) : (
+            <StatusLamp tone={BEACON_TONE[beaconing]} label={beaconing} />
+          )}
+          {beaconingWarning ? (
+            <span className={styles.warn}>
+              <Icon id="severity-warning" size="sm" />
+              <span>{beaconingWarning}</span>
+            </span>
+          ) : null}
         </span>
       </div>
       {canToggle && variant === "compact" ? (

@@ -7,3 +7,4 @@ export { Toggle, type ToggleProps } from "./Toggle";
 export { ToggleGroup, type ToggleGroupProps, type ToggleGroupOption } from "./ToggleGroup";
 export { Switch, type SwitchProps } from "./Switch";
 export { ScrollArea, type ScrollAreaProps } from "./ScrollArea";
+export { VisuallyHidden } from "./VisuallyHidden";

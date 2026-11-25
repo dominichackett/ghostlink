@@ -1,4 +1,5 @@
 ﻿import * as RadixToggle from "@radix-ui/react-toggle";
+import { driverLabels } from "../copy/terms";
 import { Icon } from "./icons/Icon";
 import type { ThemeName } from "../design/tokens";
 import styles from "./primitives/Toggle.module.css";
@@ -29,7 +30,10 @@ export function ThemeToggle({ app, theme, onThemeChange, disabled }: ThemeToggle
       pressed={isAlt}
       onPressedChange={(next) => onThemeChange(next ? p.alt : p.base)}
       disabled={disabled}
-      aria-label="Theme"
+      // The name carries the current theme, so a screen reader speaks it ("Theme: NIGHT"). It contains the visible text
+      // (WCAG 2.5.3). The name already states the state, so Radix's aria-pressed is dropped to avoid "Theme: NIGHT, pressed".
+      aria-label={`${driverLabels.theme}: ${isAlt ? p.altText : p.baseText}`}
+      aria-pressed={undefined}
     >
       <Icon id={isAlt ? p.altIcon : p.baseIcon} size="sm" />
       <span>{isAlt ? p.altText : p.baseText}</span>

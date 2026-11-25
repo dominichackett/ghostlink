@@ -132,6 +132,7 @@ export const driverLabels = {
   routeTitle: "Route",
   routeFrom: "From",
   routeTo: "To",
+  routeClose: "Close route",
   routeDone: "DONE",
   routeUnset: "ROUTE NOT SET",
   routeChange: "Change route",
@@ -221,7 +222,39 @@ export const pourLabels = {
   keypadPoured: "Volume poured keypad",
   keypadReturned: "Volume returned keypad",
   noTicketTitle: "NO TICKET",
+  /** Accessible names of the two volume toggles, followed by the quantity (Req 49.1). */
+  volumePouredName: "Volume poured",
+  volumeReturnedName: "Volume returned",
 } as const;
+
+/**
+ * Driver screen names for the page title and the screen heading, keyed by the `data-screen` of each screen's `<main>`
+ * (Req 49.1). The page title reads `Haul entry, GhostLink`.
+ */
+export const driverScreenNames = {
+  Startup: "Starting",
+  CallSignSelect: "Select call sign",
+  Main: "Status",
+  AudioFault: "Audio fault",
+  HaulEntry: "Haul entry",
+  PourEntry: "Pour complete",
+  NoTicketNotice: "No ticket",
+  Directions: "Directions",
+  TicketView: "Ticket",
+  CancelNotice: "Ticket cancelled",
+} as const;
+
+export const appName = "GhostLink";
+
+/** Page title of a Driver screen: `Haul entry, GhostLink`. */
+export function driverDocumentTitle(screenName: string): string {
+  return `${screenName}, ${appName}`;
+}
+
+/** Accessible name of a volume toggle on the Pour Complete Screen: `Volume poured, 6.0 m³` (Req 48.4, 49.1). */
+export function pourVolumeName(name: string, quantity: string): string {
+  return `${name}, ${quantity}`;
+}
 
 /** Notice of the Pour Complete Screen when no ticket is active and no entry is stored (Req 35.15). */
 export function noTicketMessage(): string {

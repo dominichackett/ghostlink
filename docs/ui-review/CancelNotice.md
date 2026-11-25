@@ -140,3 +140,9 @@ None that block a tick. Items marked n/a name the reason in their row. UI-49.1 c
 - Main ticket card: the Directions button is now an icon button (src/ui/TicketCard.tsx, IconButton, aria-label DIRECTIONS) so the ticket text keeps its width. With the text button the card showed TICKET 1048... and ARI....
 - CancelNotice message text was 20 px; it is 24 px (--text-2xl) and the title carries data-severity=warning so the warning colour sits in a status element (UI-44.2).
 
+
+### UI-49.1 screen-reader pre-pass fixes (task 21)
+
+- Heading and title: the screen's h1 has tabIndex -1. When the screen replaces another, ScreenFocus (src/driver/ui/ScreenFocus.tsx) sets the page title to <screen name>, GhostLink and moves focus to the h1, so a screen reader speaks the screen name. Focus does not move on the first screen shown or when the startup screen is replaced. The h1 gets no focus ring (global.css), as it is not a control and is not in the tab order. Verified by tests/e2e/driver/screen-reader.spec.ts and tests/driver/screen-reader-markup.test.ts.
+- Activation: ghost-tap protection (Req 45.1) now keys on a ghost mousedown that has no pointerdown before it, not on click detail alone, so a screen reader's bare click (detail 0 or 1) reaches the keypad, CONFIRM, CANCEL and the other controls (src/ui/press-gate.ts, tests/ui/press-gate.test.ts).
+- Status dock feedback: one polite ole=status region and one assertive ole=alert region, both always present, so a change of text is announced (StatusDock.tsx).

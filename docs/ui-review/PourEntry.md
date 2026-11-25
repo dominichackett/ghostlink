@@ -133,3 +133,9 @@ None.
 - Landscape: the signee name overlapped the area above Cancel once the 44 px value made the volumes taller; it now anchors to the bottom of its column above Cancel.
 - Status colour on the invalid volume borders and reason group was outside a status element; they carry data-severity="critical".
 - VOLUME RETURNED caption was clipped at 129 > 124 px in portrait; the caption drops the caps tracking.
+
+### UI-49.1 screen-reader pre-pass fixes (task 21)
+
+- Heading and title: the screen's h1 has tabIndex -1. When the screen replaces another, ScreenFocus (src/driver/ui/ScreenFocus.tsx) sets the page title to <screen name>, GhostLink and moves focus to the h1, so a screen reader speaks the screen name. Focus does not move on the first screen shown or when the startup screen is replaced. The h1 gets no focus ring (global.css), as it is not a control and is not in the tab order. Verified by tests/e2e/driver/screen-reader.spec.ts and tests/driver/screen-reader-markup.test.ts.
+- Activation: ghost-tap protection (Req 45.1) now keys on a ghost mousedown that has no pointerdown before it, not on click detail alone, so a screen reader's bare click (detail 0 or 1) reaches the keypad, CONFIRM, CANCEL and the other controls (src/ui/press-gate.ts, tests/ui/press-gate.test.ts).
+- Each volume toggle is named Volume poured, 6.0 m³ / Volume returned, 0.0 m³ (copy from terms.ts, quantity from format.ts), exposes ria-pressed, and describes its state (EDITING, EDIT, OVERRIDE) apart from the name. The output no longer uses ria-labelledby.

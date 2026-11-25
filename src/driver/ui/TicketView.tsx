@@ -24,7 +24,7 @@ export function TicketView({ controller, view, onClose, onTapStatus, notice, onO
   return (
     <main className={styles.screen} data-screen="TicketView" {...guard}>
       <header className={styles.header}>
-        <h1 className={styles.title}>
+        <h1 tabIndex={-1} className={styles.title}>
           {ticketViewLabels.title}
           {t ? (
             <>

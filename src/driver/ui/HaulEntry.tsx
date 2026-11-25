@@ -96,7 +96,7 @@ export function HaulEntry({ controller, view, onClose }: DriverScreenProps) {
 
   return (
     <main className={styles.screen} data-screen="HaulEntry" {...guard}>
-      <h1 className={styles.title}>{haulLabels.title}</h1>
+      <h1 tabIndex={-1} className={styles.title}>{haulLabels.title}</h1>
 
       <p className={styles.context} data-part="context">
         <CallSign className={styles["call-sign"]}>{defaults.callSign}</CallSign>

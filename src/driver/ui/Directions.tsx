@@ -78,7 +78,7 @@ export function Directions({ controller, view, onClose, onTapStatus, notice }: D
   return (
     <main className={styles.screen} data-screen="Directions" data-mode={model.kind === "READY" ? (model.online ? "online" : "offline") : "none"} {...guard}>
       <header className={styles.header}>
-        <h1 className={styles.title}>{directionsLabels.title}</h1>
+        <h1 tabIndex={-1} className={styles.title}>{directionsLabels.title}</h1>
         <Button className={styles.dismiss} onClick={onClose}>
           {directionsLabels.dismiss}
         </Button>

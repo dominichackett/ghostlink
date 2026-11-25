@@ -134,7 +134,9 @@ test.describe("driver app", () => {
     const cell = page.locator('[data-part="beaconing"]');
     await expect(cell).toHaveAttribute("data-warning", "true", { timeout: 15_000 });
     await expect(cell.getByText("MAY LOCK", { exact: true })).toBeVisible();
-    await expect(cell.getByText("ACTIVE", { exact: true })).toBeVisible();
+    await expect(cell.getByText("BEACON", { exact: true })).toBeVisible();
+    // The state is spoken, not drawn, in the compact warning state (no room beside MAY LOCK).
+    await expect(cell.getByText("ACTIVE", { exact: true })).toBeAttached();
     await expect(cell.locator("svg")).toHaveCount(1);
     await expect(page.getByRole("button", { name: "PAUSE" })).toBeVisible();
     await expect(page.locator('[data-part="notices"] [data-key="wake-lock"]')).toHaveCount(0);

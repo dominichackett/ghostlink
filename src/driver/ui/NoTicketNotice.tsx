@@ -29,7 +29,7 @@ export function NoTicketNotice({ controller, onClose }: DriverScreenProps) {
 
   return (
     <main className={styles.screen} data-screen="NoTicketNotice" {...guard}>
-      <h1 className={styles.title}>{pourLabels.title}</h1>
+      <h1 tabIndex={-1} className={styles.title}>{pourLabels.title}</h1>
 
       <p id={noticeId} className={styles.message} role="status" data-part="message">
         <Icon id="severity-info" size="lg" className={styles.icon} />

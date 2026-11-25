@@ -12,6 +12,7 @@ import { CallSignSelect } from "./CallSignSelect";
 import { createBrowserDriverDeps } from "./browser-deps";
 import { DriverController, type DriverViewModel } from "./driver-controller";
 import { resolveScreen } from "../ticket-screens";
+import { ScreenFocus } from "./ScreenFocus";
 import { Main } from "./Main";
 import { SCREEN_RENDERERS, type DriverScreenId, type ScreenRouter } from "./screen-router";
 import { DECODER_MODULE_URL, ENCODER_MODULE_URL } from "./worklet-urls";
@@ -70,34 +71,43 @@ function DriverShell({ controller }: { controller: DriverController }) {
     [controller, router],
   );
 
-  switch (view.phase) {
-    case "LOADING":
-      return <Startup title={driverLabels.loadingTitle} message={driverLoadingMessage()} />;
-    case "CONFIG_ERROR":
-      return (
-        <Startup
-          title={driverLabels.configErrorTitle}
-          message={view.configError ?? ""}
-          action={<Button variant="primary" onClick={() => void controller.init()}>{driverLabels.retry}</Button>}
-          alert
-        />
-      );
-    case "AUDIO_FAULT":
-      return <AudioFault message={view.audioFault ?? ""} />;
-    case "SELECT_CALL_SIGN":
-      return <CallSignSelect view={view} onSelect={(callSign) => controller.selectCallSign(callSign)} />;
-    case "READY":
-      return (
-        <ReadyScreens
-          controller={controller}
-          view={view}
-          router={router}
-          screen={screen}
-          onCloseScreen={closeScreen}
-          notice={notice}
-          onTapStatus={onTapStatus}
-        />
-      );
+  return (
+    <>
+      {renderPhase()}
+      <ScreenFocus />
+    </>
+  );
+
+  function renderPhase(): ReactNode {
+    switch (view.phase) {
+      case "LOADING":
+        return <Startup title={driverLabels.loadingTitle} message={driverLoadingMessage()} />;
+      case "CONFIG_ERROR":
+        return (
+          <Startup
+            title={driverLabels.configErrorTitle}
+            message={view.configError ?? ""}
+            action={<Button variant="primary" onClick={() => void controller.init()}>{driverLabels.retry}</Button>}
+            alert
+          />
+        );
+      case "AUDIO_FAULT":
+        return <AudioFault message={view.audioFault ?? ""} />;
+      case "SELECT_CALL_SIGN":
+        return <CallSignSelect view={view} onSelect={(callSign) => controller.selectCallSign(callSign)} />;
+      case "READY":
+        return (
+          <ReadyScreens
+            controller={controller}
+            view={view}
+            router={router}
+            screen={screen}
+            onCloseScreen={closeScreen}
+            notice={notice}
+            onTapStatus={onTapStatus}
+          />
+        );
+    }
   }
 }
 
@@ -138,7 +148,7 @@ interface StartupProps {
 function Startup({ title, message, action, alert }: StartupProps) {
   return (
     <main className={styles.startup} data-screen="Startup">
-      <h1 className={styles.title}>{title}</h1>
+      <h1 tabIndex={-1} className={styles.title}>{title}</h1>
       <p className={styles.message} role={alert ? "alert" : "status"}>{message}</p>
       {action}
     </main>

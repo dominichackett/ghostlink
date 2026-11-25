@@ -2,7 +2,7 @@
 // Menu sheet of the Driver App on the shared `Dialog`: Directions, Theme, Vibration and Change Driver
 // (design.md, Driver App layouts; Req 4.4, 15.1, 45.5, 45.12). Every row is a 48 px tap target.
 
-import { useState } from "react";
+import { useRef, useState, type KeyboardEvent } from "react";
 import { directionsUnavailableMessage, driverLabels } from "../../copy/terms";
 import { Button } from "../../ui/Button";
 import { Icon } from "../../ui/icons/Icon";
@@ -32,6 +32,16 @@ const THEME_CHOICES: ReadonlyArray<{ mode: ThemeMode; label: string }> = [
 export function MenuSheet({ controller, view, notice = null, onDirections }: MenuSheetProps) {
   const [open, setOpen] = useState(false);
   const directionsReason = onDirections ? null : directionsUnavailableMessage();
+  const choiceRefs = useRef<Partial<Record<ThemeMode, HTMLButtonElement | null>>>({});
+  const onChoiceKey = (e: KeyboardEvent<HTMLButtonElement>, mode: ThemeMode) => {
+    const i = THEME_CHOICES.findIndex((c) => c.mode === mode);
+    const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    if (step === 0) return;
+    e.preventDefault();
+    const next = THEME_CHOICES[(i + step + THEME_CHOICES.length) % THEME_CHOICES.length].mode;
+    controller.setThemeMode(next);
+    choiceRefs.current[next]?.focus();
+  };
 
   return (
     <Dialog
@@ -68,11 +78,17 @@ export function MenuSheet({ controller, view, notice = null, onDirections }: Men
               return (
                 <Button
                   key={c.mode}
+                  ref={(el) => {
+                    choiceRefs.current[c.mode] = el;
+                  }}
                   role="radio"
                   aria-checked={selected}
+                  // Roving focus: one tab stop, arrow keys move and select, as in a radio group (WAI-ARIA APG).
+                  tabIndex={selected ? 0 : -1}
                   data-pressed={selected ? "true" : undefined}
                   className={styles.choice}
                   onClick={() => controller.setThemeMode(c.mode)}
+                  onKeyDown={(e) => onChoiceKey(e, c.mode)}
                 >
                   {selected ? <Icon id="check" size="sm" /> : null}
                   <span>{c.label}</span>

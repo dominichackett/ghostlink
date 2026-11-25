@@ -7,8 +7,15 @@
   min-width: 0;
 }
 
+/* Two live regions (polite confirmation, assertive failure) share one cell, so the dock keeps the height of one line. */
 .feedback {
+  display: grid;
   min-height: var(--text-lg-lh);
+}
+
+.line {
+  grid-area: 1 / 1;
+  min-width: 0;
   margin: 0;
   overflow: hidden;
   font-size: var(--text-lg);
@@ -17,8 +24,12 @@
   white-space: nowrap;
 }
 
+.line:empty {
+  visibility: hidden;
+}
+
 /* A failure message names the status and the action, so it wraps instead of being cut. */
-.feedback[data-tone="bad"] {
+.line[data-tone="bad"] {
   white-space: normal;
   border-left: var(--border-3) solid var(--color-severity-critical);
   padding-left: var(--space-3);

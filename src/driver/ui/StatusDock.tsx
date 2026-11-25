@@ -9,6 +9,7 @@ import { useRef, useState } from "react";
 import { driverLabels } from "../../copy/terms";
 import { Button } from "../../ui/Button";
 import { Icon } from "../../ui/icons/Icon";
+import { createGhostTracker, type GhostTracker } from "../../ui/press-gate";
 import { StatusButton } from "../../ui/StatusButton";
 import { dockButtons } from "../ticket-screens";
 import { AllStatusesSheet } from "./AllStatusesSheet";
@@ -25,17 +26,26 @@ export interface StatusDockProps {
 export function StatusDock({ controller, view, onTapStatus, notice = null, className }: StatusDockProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const allRef = useRef<HTMLButtonElement | null>(null);
-  // The click that follows a tap in the sheet lands on the dock once the sheet is gone. A pointer click on ALL STATUSES
-  // counts only after a pointerdown on it, as in `useGhostTapGuard`, so that click does not reopen the sheet.
-  const pointerDownOnAll = useRef(false);
+  // The click that follows a tap in the sheet lands on the dock once the sheet is gone. A ghost mousedown on ALL STATUSES
+  // (no pointerdown before it) marks that click, as in `useGhostTapGuard`, so it does not reopen the sheet. A bare click
+  // from the keyboard or an assistive technology has no mousedown and opens the sheet.
+  const ghost = useRef<GhostTracker | null>(null);
+  if (ghost.current === null) ghost.current = createGhostTracker();
+  const allTracker = ghost.current;
   if (!view.callSignProvisioned || view.buttons.length === 0) return null;
   const items = dockButtons(view.buttons, view.currentStatus?.code);
-  const message = notice ?? view.confirmation?.text ?? "";
+  const confirmation = notice ? "" : (view.confirmation?.text ?? "");
   return (
     <section className={[styles.dock, className].filter(Boolean).join(" ")} data-part="status-dock" aria-label="Status buttons">
-      <p className={styles.feedback} role={notice ? "alert" : "status"} data-tone={notice ? "bad" : "info"}>
-        {message}
-      </p>
+      {/* Two regions that never change role, so a text change is announced (Req 49.1). The failure is assertive. */}
+      <div className={styles.feedback}>
+        <p className={styles.line} role="status" data-part="dock-confirmation" data-tone="info">
+          {confirmation}
+        </p>
+        <p className={styles.line} role="alert" data-part="dock-notice" data-tone="bad">
+          {notice ?? ""}
+        </p>
+      </div>
       <div className={styles.grid} data-buttons={items.length}>
         {items.map((item) => {
           if (item.kind === "all") {
@@ -44,14 +54,13 @@ export function StatusDock({ controller, view, onTapStatus, notice = null, class
                 <Button
                   className={styles.all}
                   data-part="all-statuses"
-                  onPointerDown={() => {
-                    pointerDownOnAll.current = true;
+                  onPointerDown={() => allTracker.pointerDown()}
+                  onMouseDown={(e) => {
+                    if (allTracker.mouseDown(e.detail)) e.preventDefault();
                   }}
                   onClick={(e) => {
                     allRef.current = e.currentTarget;
-                    const ghost = e.detail > 0 && !pointerDownOnAll.current;
-                    pointerDownOnAll.current = false;
-                    if (!ghost) setSheetOpen(true);
+                    if (!allTracker.click(e.detail)) setSheetOpen(true);
                   }}
                 >
                   <Icon id="menu" size="md" />

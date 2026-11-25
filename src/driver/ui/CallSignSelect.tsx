@@ -22,7 +22,7 @@ export function CallSignSelect({ view, onSelect }: CallSignSelectProps) {
   return (
     <main className={styles.screen} data-screen="CallSignSelect">
       <header className={styles.header}>
-        <h1 className={styles.title}>{driverLabels.callSignSelectTitle}</h1>
+        <h1 tabIndex={-1} className={styles.title}>{driverLabels.callSignSelectTitle}</h1>
         <p className={styles.hint}>{choices.length > 0 ? callSignSelectHint() : noCallSignsMessage()}</p>
       </header>
       <ul className={styles.list} aria-label={terms.callSign}>

@@ -4,7 +4,8 @@
 // Portrait stacks header, summary and the button grid. Landscape puts the summary left and the grid right.
 
 import { useRef, useState } from "react";
-import { callSignNotProvisionedMessage, driverLabels } from "../../copy/terms";
+import { callSignNotProvisionedMessage, driverLabels, driverScreenNames } from "../../copy/terms";
+import { VisuallyHidden } from "../../ui/primitives/VisuallyHidden";
 import { CallSign } from "../../ui/CallSign";
 import { IndicatorStrip } from "../../ui/IndicatorStrip";
 import { StatusButton } from "../../ui/StatusButton";
@@ -39,6 +40,10 @@ export function Main({ controller, view, router, notice, onTapStatus }: MainProp
   return (
     <main className={styles.main} data-screen="Main" data-buttons={count}>
       <div className={styles.summary} data-part="summary">
+        {/* First in reading order. Hidden visually, so the layout and the snapshots do not change (Req 49.1). */}
+        <VisuallyHidden asChild>
+          <h1 tabIndex={-1}>{driverScreenNames.Main}</h1>
+        </VisuallyHidden>
         <header className={styles.header}>
           {view.callSign ? <CallSign className={styles["call-sign"]}>{view.callSign}</CallSign> : <span />}
           <div className={styles.actions}>

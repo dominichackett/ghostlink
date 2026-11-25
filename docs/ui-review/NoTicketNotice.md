@@ -129,3 +129,8 @@ None.
 ## Defects found and fixed in this run
 
 - The notice message was 20 px (--text-xl), below the 24 px primary label size. It is now --text-2xl (src/driver/ui/NoTicketNotice.module.css .message); pour-entry-no-ticket baselines regenerated in the four driver projects.
+
+### UI-49.1 screen-reader pre-pass fixes (task 21)
+
+- Heading and title: the screen's h1 has tabIndex -1. When the screen replaces another, ScreenFocus (src/driver/ui/ScreenFocus.tsx) sets the page title to <screen name>, GhostLink and moves focus to the h1, so a screen reader speaks the screen name. Focus does not move on the first screen shown or when the startup screen is replaced. The h1 gets no focus ring (global.css), as it is not a control and is not in the tab order. Verified by tests/e2e/driver/screen-reader.spec.ts and tests/driver/screen-reader-markup.test.ts.
+- Activation: ghost-tap protection (Req 45.1) now keys on a ghost mousedown that has no pointerdown before it, not on click detail alone, so a screen reader's bare click (detail 0 or 1) reaches the keypad, CONFIRM, CANCEL and the other controls (src/ui/press-gate.ts, tests/ui/press-gate.test.ts).

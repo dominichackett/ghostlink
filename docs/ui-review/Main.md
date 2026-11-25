@@ -133,3 +133,12 @@ Unticked items are not verified yet: visual regression snapshots (step 4), items
 
 ## Visual regression (task 18.1 step 4)
 Baselines exist for all four driver projects and each passes 10/10 twice: tests/e2e/driver/main.spec.ts, tests/e2e/__screenshots__/<project>/driver/main.spec.ts/. Manual image review ticks above cite the images viewed. Open items are those the images cannot show (behaviour, timing, measured contrast or font size, keyboard, live regions) or that the images contradict.
+
+### UI-49.1 screen-reader pre-pass fixes (task 21)
+
+- Heading and title: the screen's h1 has tabIndex -1. When the screen replaces another, ScreenFocus (src/driver/ui/ScreenFocus.tsx) sets the page title to <screen name>, GhostLink and moves focus to the h1, so a screen reader speaks the screen name. Focus does not move on the first screen shown or when the startup screen is replaced. The h1 gets no focus ring (global.css), as it is not a control and is not in the tab order. Verified by tests/e2e/driver/screen-reader.spec.ts and tests/driver/screen-reader-markup.test.ts.
+- Main has a visually hidden h1 Status (Main.tsx), first in reading order, with no change to the layout or the snapshots.
+- The theme toggle is named with the current theme, Theme: DAY or Theme: NIGHT (ThemeToggle.tsx), and the name contains the visible text.
+- The BEACON caption stays. In the warning state MAY LOCK is in the value; in the compact strip the state (ACTIVE) is spoken but not drawn, because both do not fit 336 px (IndicatorStrip.tsx). The main-worst-case snapshot was regenerated in the four driver projects for this.
+- Status buttons activate on pointer-up (touch, mouse), once on a keyboard Enter or Space, and once on a bare click from VoiceOver or TalkBack. The trailing click after a pointer-up and the click after a slide-off are swallowed (src/ui/StatusButton.tsx, press-gate.ts). Playwright dispatches a bare click and counts one frame.
+- The Route dialog's close control is named Close route (RouteSelector.tsx).

@@ -47,7 +47,7 @@ export function RouteDialog({ open, onOpenChange, route, onChange, returnFocusTo
       open={open}
       onOpenChange={onOpenChange}
       title={driverLabels.routeTitle}
-      closeLabel={driverLabels.menuClose}
+      closeLabel={driverLabels.routeClose}
       returnFocusTo={returnFocusTo}
     >
       <RouteForm route={route} onChange={onChange} onDone={() => onOpenChange(false)} />

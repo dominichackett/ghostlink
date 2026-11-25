@@ -579,7 +579,8 @@ test.describe("header controls", () => {
     await openTickets(page, testInfo);
     const vp = page.viewportSize()!;
     for (const name of ["LISTEN", "TRANSMIT", "Theme", "Keyboard shortcuts"]) {
-      const box = await banner(page).getByRole("button", { name, exact: true }).boundingBox();
+      // The theme toggle is named with the current theme ("Theme: DARK"), so it is matched by its prefix (Req 49.1).
+      const box = await banner(page).getByRole("button", name === "Theme" ? { name: /^Theme: / } : { name, exact: true }).boundingBox();
       expect(box, name).not.toBeNull();
       expect(box!.x, `${name} left`).toBeGreaterThanOrEqual(0);
       expect(box!.x + box!.width, `${name} right`).toBeLessThanOrEqual(vp.width + 0.5);

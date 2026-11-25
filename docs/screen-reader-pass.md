@@ -208,7 +208,7 @@ Driver call signs in the configuration: DUMP-01, DUMP-02, DUMP-03 (dump trucks, 
 
 ## 2. Driver App (VoiceOver or TalkBack)
 
-All Driver screens are in `/driver`. Every screen replaces the previous one and none moves focus (`DriverApp.tsx`, no screen calls `focus()`), so "on arrival" in the tables means: note whether anything is spoken by itself, then go to Top and read forward. The page title is `GhostLink` on every screen (`src/app/layout.tsx`).
+All Driver screens are in `/driver`. Every screen replaces the previous one. When a screen changes, `ScreenFocus` (`ScreenFocus.tsx`) moves focus to the screen's level 1 heading and sets the page title to `<screen name>, GhostLink` (for example `Haul entry, GhostLink`), so "on arrival" in the tables means: the screen name is spoken as a heading, then go to Top or Next and read forward. Focus does not move on first load or when the startup screen is replaced. The screen names are in `driverScreenNames` (`src/copy/terms.ts`).
 
 ### 2.1 CallSignSelect
 
@@ -217,13 +217,13 @@ Open: `/driver` with no stored call sign (first launch or site data cleared). So
 | # | Step | Expected announcement | Result |
 |---|---|---|---|
 | CS-1 | Open the page and wait. | Briefly: heading level 1 `"STARTING"` and a status `"Driver App is loading the configuration. Wait a moment."` (may pass too quickly to hear; note it). | `[ ]` |
-| CS-2 | When `SELECT CALL SIGN` appears, do nothing. | No automatic announcement is expected (no focus move, no live region). Write down what you hear. | `[ ]` |
+| CS-2 | When `SELECT CALL SIGN` appears, do nothing. | No automatic announcement is expected on first load (focus is not moved). The page title is `Select call sign, GhostLink`. Write down what you hear. | `[ ]` |
 | CS-3 | Top, then Next. | Landmark `main`. Heading level 1 `"SELECT CALL SIGN"`. | `[ ]` |
 | CS-4 | Next. | Text `"Tap your vehicle call sign. The app keeps it until you tap Change Driver."` | `[ ]` |
 | CS-5 | Next. | A list named `"call sign"` with 5 items. | `[ ]` |
 | CS-6 | Next through the 5 buttons. | Buttons `"DUMP-01 DUMP_TRUCK"`, `"DUMP-02 DUMP_TRUCK"`, `"DUMP-03 DUMP_TRUCK"`, `"MIX-01 READY_MIX"`, `"MIX-02 READY_MIX"`, in that order. The truck icon is silent. Pattern: `"<CALL SIGN> <VEHICLE CLASS>"`. | `[ ]` |
 | CS-7 | Open the Headings rotor or reading control. | One heading only: `"SELECT CALL SIGN"`. | `[ ]` |
-| CS-8 | Activate `"MIX-01 READY_MIX"`. | Main replaces this screen. Focus is not placed on the new screen: note what is spoken. Then go to Top. `SELECT CALL SIGN` is gone. | `[ ]` |
+| CS-8 | Activate `"MIX-01 READY_MIX"`. | Main replaces this screen. Focus moves to its heading, so `"Status"`, heading level 1, is spoken. The page title is `Status, GhostLink`. `SELECT CALL SIGN` is gone. | `[ ]` |
 
 ### 2.2 Main
 
@@ -231,16 +231,16 @@ Open: select MIX-01 (with the ticket 10482 if you have MySQL). Source: `Main.tsx
 
 | # | Step | Expected announcement | Result |
 |---|---|---|---|
-| MA-1 | Top, Headings rotor. | Landmark `main`. **Risk:** Main has no heading, so the Headings list is expected to be empty (`Main.tsx` renders no `h1`). | `[ ]` |
-| MA-2 | Next from the top, three stops. | `"MIX-01"` (text). `"Theme"`, toggle button, not pressed (Day) or pressed (Night). `"Menu"`, button. **Risk:** the visible words DAY and NIGHT are not spoken because the control has `aria-label="Theme"` (`ThemeToggle.tsx:32`). | `[ ]` |
+| MA-1 | Top, Headings rotor. | Landmark `main`. One heading, level 1, `"Status"` (visually hidden, first in reading order). Page title `Status, GhostLink`. | `[ ]` |
+| MA-2 | Next from the top, three stops. | `"MIX-01"` (text). `"Theme: DAY"` (or `"Theme: NIGHT"`), button. The name carries the visible word and there is no pressed state. `"Menu"`, button. Activate the theme button: the name changes to the other theme. | `[ ]` |
 | MA-3 | Next. | Button `"NO STATUS SENT. ROUTE NOT SET. Change route"`. After a status and a route: `"<STATUS>. <SOURCE> > <DESTINATION>. Change route"`. | `[ ]` |
-| MA-4 | Next. | Group `"Link status"`: `"TX"` `"INTERNET"` (or `"VHF"`), `"GPS"` `"FIX"` `"<n> s"` (or `"NO FIX"`), `"BEACON"` `"ACTIVE"`, then button `"PAUSE"`. | `[ ]` |
+| MA-4 | Next. | Group `"Link status"`: `"TX"` `"INTERNET"` (or `"VHF"`), `"GPS"` `"FIX"` `"<n> s"` (or `"NO FIX"`), `"BEACON"` `"ACTIVE"`, then button `"PAUSE"`. With Wake Lock rejected the beacon cell reads `"BEACON"` `"ACTIVE"` `"MAY LOCK"` (the caption stays; the state is spoken, not drawn). | `[ ]` |
 | MA-5 | Activate `"PAUSE"`. | The button is now named `"RESUME"` and BEACON reads `"PAUSED"`. The strip is not a live region, so no automatic announcement is expected. Activate `"RESUME"` to restore. | `[ ]` |
 | MA-6 | Next (with a ticket). | Region `"Active ticket"`. Button `"TICKET 10482 r1 KAMAL CONSTRUCTION 6.0 m³ ARIMA"`. Button `"DIRECTIONS"`. | `[ ]` |
 | MA-7 | Next through the status buttons. | `"LOADED"`, `"EN ROUTE"`, `"ARRIVED ON SITE"`, `"POUR STARTED"`, `"POUR COMPLETE"`, `"RETURNING"`, `"RETURNED TO PLANT"`, each a button and none dimmed. (Dump trucks: `"LOADED"`, `"EN ROUTE"`, `"DUMPED AT HOPPER"`, `"RETURNING"`.) | `[ ]` |
-| MA-8 | Activate `"EN ROUTE"`. | Polite live region (`aria-live="polite"` on the status block): `"SENT: EN ROUTE / VHF"` (or `/ INTERNET`) and the time `HH:mm:ss`. While sending, the second line reads `"SENDING OVER VHF"` and the status buttons are dimmed. **Risk:** `StatusButton.tsx:51-74` activates on pointer-up or Enter/Space key-up and cancels `click`. A screen reader double-tap sends a click, so the button may do nothing. If nothing is sent, mark `[!]` and say so. | `[ ]` |
+| MA-8 | Activate `"EN ROUTE"`. | Polite live region (`aria-live="polite"` on the status block): `"SENT: EN ROUTE / VHF"` (or `/ INTERNET`) and the time `HH:mm:ss`. While sending, the second line reads `"SENDING OVER VHF"` and the status buttons are dimmed. A screen reader double-tap sends a bare `click`, and the button sends exactly one frame (`StatusButton.tsx`, `press-gate.ts`). If nothing is sent, or two frames are sent, mark `[!]` and say so. | `[ ]` |
 | MA-9 | Wait 5 s. | The confirmation line is replaced by the idle button `"EN ROUTE. <ROUTE>. Change route"`. Note whether this is read out a second time. | `[ ]` |
-| MA-10 | Activate the status block button. | Dialog `"Route"`. Focus on `"Close menu"`, button (the Route dialog reuses that label). Then combo boxes `"From"` and `"To"`, button `"DONE"`. Activate `"DONE"`: focus returns to the status block button. | `[ ]` |
+| MA-10 | Activate the status block button. | Dialog `"Route"`. Focus on `"Close route"`, button. Then combo boxes `"From"` and `"To"`, button `"DONE"`. Activate `"DONE"`: focus returns to the status block button. | `[ ]` |
 | MA-11 | With the microphone refused, on arrival or after reload. | Assertive alert (`role="alert"`) `"VHF ticket receipt is off. Tap Enable to allow the microphone."` then button `"ENABLE"`. | `[ ]` |
 | MA-12 | Rotate to landscape. | Same reading order and names as MA-2 to MA-7. | `[ ]` |
 
@@ -252,7 +252,7 @@ Open: Main, activate `"Menu"`. Source: `MenuSheet.tsx`, `ui/primitives/Dialog.ts
 |---|---|---|---|
 | MS-1 | Activate `"Menu"`. | Dialog `"Menu"`. Focus moves into the dialog, onto the first control, `"Close menu"`, button. | `[ ]` |
 | MS-2 | Next. | Button `"DIRECTIONS"`. | `[ ]` |
-| MS-3 | Next. | Radio group `"Theme"`: `"AUTO"`, `"DAY"`, `"NIGHT"`, each a radio button. Exactly one is checked. The text `"Theme"` is also read once as plain text. **Risk:** the radios are separate tab and swipe stops with no arrow-key movement (`MenuSheet.tsx:63-83`). | `[ ]` |
+| MS-3 | Next. | Radio group `"Theme"`: `"AUTO"`, `"DAY"`, `"NIGHT"`, each a radio button. Exactly one is checked. The text `"Theme"` is also read once as plain text. With a keyboard the three radios are one tab stop (the checked one) and the arrow keys move and select. | `[ ]` |
 | MS-4 | Activate `"NIGHT"`. | `"NIGHT"`, radio button, checked. The page changes theme. | `[ ]` |
 | MS-5 | Next. | `"Vibration"`, switch, on or off. The words ON and OFF are hidden from the reader (`aria-hidden`), so the state comes from the switch role only. | `[ ]` |
 | MS-6 | Activate the switch. | State flips (`"Vibration"`, switch, off or on). | `[ ]` |
@@ -267,7 +267,7 @@ Open: use the plain-HTTP LAN address (section 1.4), `http://<LAN-IP>:3000/driver
 
 | # | Step | Expected announcement | Result |
 |---|---|---|---|
-| AF-1 | Choose a call sign and wait. | The new screen contains an assertive alert, so `"Audio subsystem failed to start. Transmission is disabled. Reload the app and allow audio."` is expected to be spoken without you moving. Note whether it is. | `[ ]` |
+| AF-1 | Choose a call sign and wait. | The new screen contains an assertive alert, and focus moves to its heading `"AUDIO FAULT"` (page title `Audio fault, GhostLink`), so `"Audio subsystem failed to start. Transmission is disabled. Reload the app and allow audio."` is expected to be spoken without you moving. Note whether it is. | `[ ]` |
 | AF-2 | Top, then Next. | Landmark `main`. Heading level 1 `"AUDIO FAULT"` (icon silent). | `[ ]` |
 | AF-3 | Next. | Text `"Audio subsystem failed to start. Transmission is disabled. Reload the app and allow audio."` | `[ ]` |
 | AF-4 | Next. | Button `"RELOAD"` (icon silent). | `[ ]` |
@@ -280,7 +280,7 @@ Open: DUMP-01 on Main (set a Route first with TAPANA_QTZ as From, so the source 
 
 | # | Step | Expected announcement | Result |
 |---|---|---|---|
-| HE-1 | Activate `"LOADED"` on Main. | Haul Entry replaces Main and nothing is sent yet. No focus move: note what is spoken. **Risk:** same activation path as MA-8. | `[ ]` |
+| HE-1 | Activate `"LOADED"` on Main. | Haul Entry replaces Main and nothing is sent yet. Focus moves to its heading: `"HAUL ENTRY"`, heading level 1, is spoken. Page title `Haul entry, GhostLink`. | `[ ]` |
 | HE-2 | Top, then Next. | Landmark `main`. Heading level 1 `"HAUL ENTRY"`. Then `"DUMP-01 TAPANA_QTZ Quartzite"` (the source part only when a source is chosen). | `[ ]` |
 | HE-3 | Next. | `"NET TONNAGE"`, status (an `output`, polite live region), `"20.0 t"` (the last tonnage for the call sign, else the nominal load). | `[ ]` |
 | HE-4 | Next. | `"Source"`, combo box, `"Quartzite"`. Activate: a list with `"Quartzite"` and `"Blue limestone"`, the chosen one marked selected. Choose one. | `[ ]` |
@@ -298,10 +298,10 @@ Open: MIX-01 with ticket 10482 (6.0 m³) on Main, activate `"POUR COMPLETE"`. Ne
 
 | # | Step | Expected announcement | Result |
 |---|---|---|---|
-| PE-1 | Activate `"POUR COMPLETE"` on Main. | Pour Entry replaces Main. No focus move: note what is spoken. | `[ ]` |
+| PE-1 | Activate `"POUR COMPLETE"` on Main. | Pour Entry replaces Main. Focus moves to its heading: `"POUR COMPLETE"`, heading level 1, is spoken. Page title `Pour complete, GhostLink`. | `[ ]` |
 | PE-2 | Top, then Next. | Landmark `main`. Heading level 1 `"POUR COMPLETE"`. Then `"TICKET VOLUME"` `"6.0 m³"`. | `[ ]` |
-| PE-3 | Next. | Toggle button, pressed, for the volume poured: `"VOLUME POURED 6.0 m³ EDITING"`. **Risk:** the value is an `output` with `aria-labelledby` that points at the button's own label (`PourEntry.tsx:131`), so the name may be read as `"VOLUME POURED VOLUME POURED EDITING"` with no number. | `[ ]` |
-| PE-4 | Next. | Toggle button, not pressed: `"VOLUME RETURNED 0.0 m³ OVERRIDE"`, with `"OVERRIDE"` as its description. **Risk:** same as PE-3 (`PourEntry.tsx:154`). | `[ ]` |
+| PE-3 | Next. | Toggle button, pressed, named `"Volume poured, 6.0 m³"`, with `"EDITING"` as its description (state, not part of the name). The value inside it is a polite live region. | `[ ]` |
+| PE-4 | Next. | Toggle button, not pressed, named `"Volume returned, 0.0 m³"`, with `"OVERRIDE"` as its description. | `[ ]` |
 | PE-5 | Next to the keypad group. | `"Volume poured keypad"`, group, with buttons `"1"` to `"9"`, `"Decimal point"`, `"0"`, `"Delete last digit"`. | `[ ]` |
 | PE-6 | Activate `"4"`, `"Decimal point"`, `"0"`. | Polite live regions: the poured value reads `"4.0 m³"` and the returned value follows to `"2.0 m³"`. A group `"Return reason"` appears with 6 options, none checked. | `[ ]` |
 | PE-7 | Activate `"CONFIRM"` with no reason. | Assertive alert `"Volume Returned 2.0 m³ needs a return reason. Select a reason."` followed by `"Poured 4.0 m³ · Returned 2.0 m³ · Ticket 6.0 m³ · Max total 6.5 m³"`. The `"Return reason"` group is described by the alert and marked invalid. | `[ ]` |
@@ -317,7 +317,7 @@ Open: MIX-01 with no Active Ticket and no stored pour entry, on Main, activate `
 
 | # | Step | Expected announcement | Result |
 |---|---|---|---|
-| NT-1 | Activate `"POUR COMPLETE"`. | The notice replaces Main. Note whether anything is spoken by itself. The message has `role="status"` but is present from the first render, so an automatic announcement is not certain. | `[ ]` |
+| NT-1 | Activate `"POUR COMPLETE"`. | The notice replaces Main. Focus moves to its heading, so `"POUR COMPLETE"`, heading level 1, is spoken. Page title `No ticket, GhostLink`. The message has `role="status"` but is present from the first render, so a separate announcement of it is not certain. | `[ ]` |
 | NT-2 | Top, then Next. | Landmark `main`. Heading level 1 `"POUR COMPLETE"`. | `[ ]` |
 | NT-3 | Next. | `"No ticket is active, so dispatch will enter the volumes. Tap Confirm to report the pour complete, or Cancel."` (the info icon is silent). | `[ ]` |
 | NT-4 | Next. | `"CONFIRM"`, button, with the message of NT-3 read as its description. | `[ ]` |
@@ -330,7 +330,7 @@ Open: MIX-01 with ticket 10482 on Main, activate the ticket card button. Needs M
 
 | # | Step | Expected announcement | Result |
 |---|---|---|---|
-| TV-1 | Activate `"TICKET 10482 r1 KAMAL CONSTRUCTION 6.0 m³ ARIMA"`. | Ticket View replaces Main. No focus move: note what is spoken. | `[ ]` |
+| TV-1 | Activate `"TICKET 10482 r1 KAMAL CONSTRUCTION 6.0 m³ ARIMA"`. | Ticket View replaces Main. Focus moves to its heading, so `"TICKET 10482 r1"`, heading level 1, is spoken. Page title `Ticket, GhostLink`. | `[ ]` |
 | TV-2 | Top, then Next. | Landmark `main`. Heading level 1 `"TICKET 10482 r1"` (pattern `"TICKET <id> r<revision>"`). Then button `"CLOSE"`. | `[ ]` |
 | TV-3 | Next. | Region `"Active ticket"` (a focus stop). | `[ ]` |
 | TV-4 | Next through its contents. | Term and value pairs: `"Customer"` `"KAMAL CONSTRUCTION"`, `"Job site"` `"ARIMA"`, `"Mix design"` `"C25"`, `"Volume"` `"6.0 m³"`, `"Batch time"` `"<HH:mm>"`, `"Notes"` `"Gate B. Call the site foreman 30 min before arrival."` (`"NO NOTES"` when the ticket has none). | `[ ]` |
@@ -338,8 +338,8 @@ Open: MIX-01 with ticket 10482 on Main, activate the ticket card button. Needs M
 | TV-6 | Next. | Region `"Status buttons"`. An empty status line. With no status sent: `"LOADED"`, `"EN ROUTE"`, `"ARRIVED ON SITE"` and `"ALL STATUSES"`, all buttons. | `[ ]` |
 | TV-7 | Activate `"ALL STATUSES"`. | Dialog `"ALL STATUSES"`. Focus on `"Close all statuses"`, button. Then the 7 status buttons of the ready-mix truck. | `[ ]` |
 | TV-8 | Activate `"Close all statuses"`. | Dialog closes. Focus returns to `"ALL STATUSES"`, button. | `[ ]` |
-| TV-9 | Activate `"EN ROUTE"` in the dock. | The status line under the region name is a polite status: `"SENT: EN ROUTE / VHF"` (or INTERNET). The three buttons move on to the next statuses. **Risk:** the same element flips between `role="status"` and `role="alert"` when a send fails (`StatusDock.tsx:36`), and a role change on an existing element is often not announced. | `[ ]` |
-| TV-10 | Activate `"CLOSE"`. | Back to Main. No focus move. | `[ ]` |
+| TV-9 | Activate `"EN ROUTE"` in the dock. | The polite status line under the region name speaks `"SENT: EN ROUTE / VHF"` (or INTERNET). The three buttons move on to the next statuses. A failed send is spoken by a separate assertive alert line (two fixed regions, `StatusDock.tsx`), not by a role change. | `[ ]` |
+| TV-10 | Activate `"CLOSE"`. | Back to Main. Focus moves to the Main heading: `"Status"`. | `[ ]` |
 
 ### 2.9 Directions
 
@@ -347,14 +347,14 @@ Open: ticket card icon button `"DIRECTIONS"` on Main, or `"DIRECTIONS"` in Ticke
 
 | # | Step | Expected announcement | Result |
 |---|---|---|---|
-| DI-1 | Activate `"DIRECTIONS"`. | Directions replaces the screen. No focus move: note what is spoken. | `[ ]` |
+| DI-1 | Activate `"DIRECTIONS"`. | Directions replaces the screen. Focus moves to its heading, so `"DIRECTIONS"`, heading level 1, is spoken. Page title `Directions, GhostLink`. | `[ ]` |
 | DI-2 | Top, then Next. | Landmark `main`. Heading level 1 `"DIRECTIONS"`. Button `"DISMISS"`. | `[ ]` |
 | DI-3 | Next. | `"Destination"` `"ARIMA"` (pattern: the job site, or the route destination, in capitals). | `[ ]` |
 | DI-4 | Online, with a GPS fix. Next. | `"Open in"`, then links `"Open in Google Maps"`, `"Open in Apple Maps"`, `"Open in Waze"`. The visible words are GOOGLE, APPLE and WAZE. The links open a new tab with no spoken warning. | `[ ]` |
 | DI-5 | Refuse location (or no fix), reopen. | Status `"GPS has no fix, so directions cannot start. Wait for a GPS fix. Status buttons still work."` and no links. | `[ ]` |
 | DI-6 | With the page open and a GPS fix, switch off Wi-Fi and mobile data, then reopen Directions. | Image `"Destination is 12.4 km away. Turn to bearing 87 deg relative to your heading."` (pattern `"Destination is <distance> away. Turn to bearing <n> deg relative to your heading."`). Then `"DISTANCE"` `"12.4 km"`, `"BEARING"` `"87 deg"`, `"ETA"` `"17 min"` (or `"UNAVAILABLE"` when you are not moving). The image label is not a live region: it is not announced again when the heading changes. | `[ ]` |
 | DI-7 | Next. | Region `"Status buttons"` as in TV-6. Activating a status here sends it as on Main. | `[ ]` |
-| DI-8 | Activate `"DISMISS"`. | Back to Main. No focus move. | `[ ]` |
+| DI-8 | Activate `"DISMISS"`. | Back to Main. Focus moves to the Main heading: `"Status"`. | `[ ]` |
 
 ### 2.10 CancelNotice
 
@@ -362,13 +362,13 @@ Open: MIX-01 with ticket 10482 on Main (or TicketView or Directions). On the Das
 
 | # | Step | Expected announcement | Result |
 |---|---|---|---|
-| CN-1 | Leave the phone on Main, untouched, and cancel the ticket on the Dashboard. | The notice replaces Main by itself. Its alert is mounted with the screen, so `"Ticket 10482 for KAMAL CONSTRUCTION at ARIMA is cancelled. Directions now use the route destination. Tap Dismiss."` is expected to be spoken without any gesture. Pattern: `"Ticket <id> for <CUSTOMER> at <JOB SITE> is cancelled. ..."`. | `[ ]` |
+| CN-1 | Leave the phone on Main, untouched, and cancel the ticket on the Dashboard. | The notice replaces Main by itself. Focus moves to its heading `"TICKET CANCELLED"` (page title `Ticket cancelled, GhostLink`) and its alert is mounted with the screen, so `"Ticket 10482 for KAMAL CONSTRUCTION at ARIMA is cancelled. Directions now use the route destination. Tap Dismiss."` is expected to be spoken without any gesture. Pattern: `"Ticket <id> for <CUSTOMER> at <JOB SITE> is cancelled. ..."`. | `[ ]` |
 | CN-2 | Top, then Next. | Landmark `main`. Heading level 1 `"TICKET CANCELLED"` (warning icon silent). | `[ ]` |
 | CN-3 | Next. | The message of CN-1 as text. | `[ ]` |
 | CN-4 | Next. | Button `"DISMISS"`. | `[ ]` |
 | CN-5 | Next. | Region `"Status buttons"` with the status buttons (ticket gone, so the first three statuses and `"ALL STATUSES"`). | `[ ]` |
 | CN-6 | Repeat CN-1 with TicketView open, then with Directions open. | Same announcement. The notice replaces the open screen. | `[ ]` |
-| CN-7 | Activate `"DISMISS"`. | Back to Main. The ticket card is gone. No focus move. | `[ ]` |
+| CN-7 | Activate `"DISMISS"`. | Back to Main. The ticket card is gone. Focus moves to the Main heading: `"Status"`. | `[ ]` |
 
 ---
 

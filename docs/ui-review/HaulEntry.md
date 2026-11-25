@@ -111,7 +111,7 @@ Each later screen record must name its own primary labels in its UI-45.14 row.
 | UI-48.1 | General icons come from one icon set at one stroke weight | lint | [x] | ESLint icon-registry-only passes on src/driver/ui/HaulEntry.tsx
 | UI-48.2 | Dump truck, ready-mix truck, quarry, hopper and silo use custom icons at the same stroke weight | lint, visual | [x] | n/a: the screen uses no truck, quarry, hopper or silo icon (severity and chevron icons from the registry)
 | UI-48.3 | Each load status uses the operational term of the System Configuration | manual | [x] | n/a: the screen shows no load status label (the title is HAUL ENTRY); the sent status is named on Main
-| UI-48.4 | Every quantity has a unit (`t` for tonnes, `m³` for cubic metres) | lint, manual | [x] | tests/e2e/driver/haul-entry.spec.ts asserts the entered value with its unit (20.0 t, 99.9 t) and the message quotes the range in t (5.0 t to 30.0 t)
+| UI-48.4 | Every quantity has a unit (`t` for tonnes, `mï¿½` for cubic metres) | lint, manual | [x] | tests/e2e/driver/haul-entry.spec.ts asserts the entered value with its unit (20.0 t, 99.9 t) and the message quotes the range in t (5.0 t to 30.0 t)
 | UI-48.5 | Times are 24-hour in America/Port_of_Spain and every report and export header states the time zone | manual | [x] | n/a: no times on this screen
 | UI-48.6 | Messages, labels and errors name the object and the condition, state the action, and use one term per Glossary concept | lint, manual | [x] | tests/e2e/driver/haul-entry.spec.ts invalid case: message names the entered value and range, then states the action (Enter the net tonnage ...); scale ticket case: permitted format and action; copy in src/copy/terms.ts and src/driver/haul-validation.ts; ESLint no-placeholder-copy passes
 
@@ -137,3 +137,9 @@ None. UI-42.1, 42.2, 42.3, 42.5, 42.7, 42.8, 42.9, 42.11, 44.3, 45.3 and 45.6 we
 - Scale ticket input was 46 px high (44 px when invalid) inside its 48 px wrapper. Fixed in the shared TextInput: the input carries the border and is 48 px in every state, and it draws the focus ring.
 - Error text contrast was 6.41:1 in Day (critical red). It now uses the text colour with a red icon.
 - Numbers in the error message (99.9 t, 30.0 t) were in proportional Plex Sans and the scale ticket input used the sans face (UI-43.4). The message quantities now render through Num and the input is monospace tabular. haul-entry-invalid baselines were regenerated in the four driver projects; the only visual change is the quantities in the message and, none visible, the empty input.
+
+
+### UI-49.1 screen-reader pre-pass fixes (task 21)
+
+- Heading and title: the screen's h1 has tabIndex -1. When the screen replaces another, ScreenFocus (src/driver/ui/ScreenFocus.tsx) sets the page title to <screen name>, GhostLink and moves focus to the h1, so a screen reader speaks the screen name. Focus does not move on the first screen shown or when the startup screen is replaced. The h1 gets no focus ring (global.css), as it is not a control and is not in the tab order. Verified by tests/e2e/driver/screen-reader.spec.ts and tests/driver/screen-reader-markup.test.ts.
+- Activation: ghost-tap protection (Req 45.1) now keys on a ghost mousedown that has no pointerdown before it, not on click detail alone, so a screen reader's bare click (detail 0 or 1) reaches the keypad, CONFIRM, CANCEL and the other controls (src/ui/press-gate.ts, tests/ui/press-gate.test.ts).

@@ -80,6 +80,12 @@ table {
   outline-offset: var(--size-focus-offset);
 }
 
+/* A screen heading takes focus from script when the Driver screen changes, so a screen reader speaks it (Req 49.1). It is
+   not a control and is not in the tab order, so it gets no ring. Every control keeps the ring above (Req 49.3). */
+h1[tabindex="-1"]:focus {
+  outline: none;
+}
+
 .num {
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum";

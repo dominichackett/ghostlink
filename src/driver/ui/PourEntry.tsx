@@ -7,7 +7,8 @@
 // buttons. Landscape puts the volumes on the left, the reasons and the signee name in the middle and the keypad on the right.
 
 import { useEffect, useId, useState } from "react";
-import { pourLabels } from "../../copy/terms";
+import { formatQuantity } from "../../copy/format";
+import { pourLabels, pourVolumeName } from "../../copy/terms";
 import { defaultReturned, effectiveReasonCode, shownReturned, type PourEntryError } from "../pour-validation";
 import { Button } from "../../ui/Button";
 import { Field } from "../../ui/Field";
@@ -52,8 +53,7 @@ export function PourEntry({ controller, onClose }: DriverScreenProps) {
   const [signee, setSignee] = useState(() => d?.prefill.signee ?? "");
   const [error, setError] = useState<{ code: PourEntryError | null; message: string; valuesLine?: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const pouredId = useId();
-  const returnedId = useId();
+  const pouredStateId = useId();
   const stateId = useId();
   const errorId = useId();
   const guard = useGhostTapGuard();
@@ -105,7 +105,7 @@ export function PourEntry({ controller, onClose }: DriverScreenProps) {
   return (
     <main className={styles.screen} data-screen="PourEntry" {...guard}>
       <header className={styles.head} data-part="head">
-        <h1 className={styles.title}>{pourLabels.title}</h1>
+        <h1 tabIndex={-1} className={styles.title}>{pourLabels.title}</h1>
         <p className={styles.context} data-part="context">
           <span className={styles["context-label"]}>{pourLabels.ticketVolume}</span>
           <Num className={styles["context-value"]} value={tenthsToEntry(d.ticketTenths)} unit="m³" />
@@ -116,8 +116,9 @@ export function PourEntry({ controller, onClose }: DriverScreenProps) {
         <button
           type="button"
           className={styles.row}
+          aria-label={pourVolumeName(pourLabels.volumePouredName, formatQuantity(pouredTenths, "m³"))}
           aria-pressed={target === "poured"}
-          aria-describedby={volumeInvalid ? describedBy : undefined}
+          aria-describedby={[volumeInvalid ? describedBy : null, pouredStateId].filter(Boolean).join(" ")}
           data-target={target === "poured"}
           data-invalid={volumeInvalid}
           data-severity={volumeInvalid ? "critical" : undefined}
@@ -126,12 +127,12 @@ export function PourEntry({ controller, onClose }: DriverScreenProps) {
             clearError();
           }}
         >
-          <span id={pouredId} className={styles["row-label"]}>{pourLabels.volumePoured}</span>
+          <span className={styles["row-label"]}>{pourLabels.volumePoured}</span>
           <span className={styles["row-line"]}>
-            <output className={styles.entry} aria-labelledby={pouredId} aria-live="polite" data-prefilled={pouredPrefilled}>
+            <output className={styles.entry} aria-live="polite" data-prefilled={pouredPrefilled}>
               <Num value={pouredEntry === "" ? "0.0" : pouredEntry} unit="m³" />
             </output>
-            <span className={styles["row-state"]}>
+            <span id={pouredStateId} className={styles["row-state"]}>
               {target === "poured" ? <Icon id="check" size="sm" /> : null}
               {target === "poured" ? pourLabels.editing : pourLabels.edit}
             </span>
@@ -141,6 +142,7 @@ export function PourEntry({ controller, onClose }: DriverScreenProps) {
         <button
           type="button"
           className={styles.row}
+          aria-label={pourVolumeName(pourLabels.volumeReturnedName, formatQuantity(returnedTenths, "m³"))}
           aria-pressed={target === "returned"}
           aria-describedby={[volumeInvalid ? describedBy : null, stateId].filter(Boolean).join(" ")}
           data-target={target === "returned"}
@@ -149,9 +151,9 @@ export function PourEntry({ controller, onClose }: DriverScreenProps) {
           data-severity={volumeInvalid ? "critical" : undefined}
           onClick={selectReturned}
         >
-          <span id={returnedId} className={styles["row-label"]}>{pourLabels.volumeReturned}</span>
+          <span className={styles["row-label"]}>{pourLabels.volumeReturned}</span>
           <span className={styles["row-line"]}>
-            <output className={styles.entry} aria-labelledby={returnedId} aria-live="polite">
+            <output className={styles.entry} aria-live="polite">
               <Num value={overridden ? (returnedEntry === "" ? "0.0" : returnedEntry) : tenthsToEntry(returnedTenths)} unit="m³" />
             </output>
             <span id={stateId} className={styles["row-state"]}>

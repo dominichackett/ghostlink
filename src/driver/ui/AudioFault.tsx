@@ -15,7 +15,7 @@ export interface AudioFaultProps {
 export function AudioFault({ message }: AudioFaultProps) {
   return (
     <main className={styles.screen} data-screen="AudioFault">
-      <h1 className={styles.title} data-severity="critical">
+      <h1 tabIndex={-1} className={styles.title} data-severity="critical">
         <Icon id="severity-critical" size="xl" className={styles.icon} />
         <span>{driverLabels.audioFaultTitle}</span>
       </h1>

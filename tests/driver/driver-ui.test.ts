@@ -256,12 +256,15 @@ describe("GPS status strings (Req 5.4, 24.3)", () => {
 // --- Wake Lock fallback warning (Req 24.6) ---------------------------------------------------------------------------------
 
 describe("Wake Lock fallback warning (Req 24.6, 24.7)", () => {
-  it("the strip shows MAY LOCK with an icon in place of BEACON, and keeps the state value", () => {
+  it("the strip keeps the BEACON caption and shows MAY LOCK with an icon in the value, beside the state (Req 49.1)", () => {
     const out = strip({ beaconingWarning: driverLabels.stripMayLock, beaconing: "ACTIVE" });
     expect(driverLabels.stripMayLock).toBe("MAY LOCK");
     expect(out).toContain(`<span>${driverLabels.stripMayLock}</span>`);
-    expect(out).not.toContain(">BEACON<");
-    expect(out).toContain(">ACTIVE<");
+    expect(out).toContain(">BEACON<");
+    expect(out).toContain(">ACTIVE<"); // spoken only in the compact strip, which has no room for the lamp beside the warning
+    // Reading order: caption, then state, then the warning.
+    expect(out.indexOf(">BEACON<")).toBeLessThan(out.indexOf(">ACTIVE<"));
+    expect(out.indexOf(">ACTIVE<")).toBeLessThan(out.indexOf(">MAY LOCK<"));
     expect(out).toMatch(/data-warning="true"[^>]*data-part="beaconing"/);
   });
 

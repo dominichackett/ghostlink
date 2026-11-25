@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, type PointerEvent, type KeyboardEvent } from "react";
+import { useRef, useState, type PointerEvent, type MouseEvent, type KeyboardEvent } from "react";
 import { LOAD_STATUS_VISUALS, type LoadStatusName } from "../design/status";
 import type { IconId } from "./icons/registry";
 import { Icon } from "./icons/Icon";
 import { cx } from "./cx";
+import { createPressGate, type PressGate } from "./press-gate";
 import styles from "./StatusButton.module.css";
 
 export type StatusButtonState = "idle" | "pressed" | "disabled" | "confirmed";
@@ -15,7 +16,10 @@ export interface StatusButtonProps {
   label?: string;
   /** `pressed` is also shown while the pointer is down. `disabled` holds during a Status Transmission (Req 5.7). */
   state?: StatusButtonState;
-  /** Called on `pointerup` inside the button, or on keyboard activation (Req 45.9). */
+  /**
+   * Called once per activation: on `pointerup` inside the button (touch, mouse), or on a `click` that no pointer
+   * sequence preceded (keyboard Enter and Space, VoiceOver and TalkBack double-tap) (Req 45.9, 49.1).
+   */
   onActivate: (status: LoadStatusName) => void;
   /** Spans both columns of the button grid. */
   wide?: boolean;
@@ -30,16 +34,20 @@ function insideBounds(e: PointerEvent<HTMLButtonElement>): boolean {
 /**
  * Driver status button, 64 px minimum (Req 45.1, 45.9, 45.10). The pressed state is set in the
  * `pointerdown` handler with a 0 ms transition. A finger that slides off the button cancels the tap.
- * There is no hover style (Req 45.7).
+ * There is no hover style (Req 45.7). The activation rules are in `press-gate.ts`.
  */
 export function StatusButton({ status, label, state = "idle", onActivate, wide, className }: StatusButtonProps) {
   const [down, setDown] = useState(false);
+  const gate = useRef<PressGate | null>(null);
+  if (gate.current === null) gate.current = createPressGate();
+  const g = gate.current;
   const visual = LOAD_STATUS_VISUALS[status];
   const disabled = state === "disabled";
   const shown: StatusButtonState = !disabled && down ? "pressed" : state;
 
   const onPointerDown = (e: PointerEvent<HTMLButtonElement>) => {
     if (disabled || e.button > 0) return;
+    if (!g.pointerDown({ inside: insideBounds(e), time: e.timeStamp })) return;
     // A mouse or pen released outside the button would otherwise leave it pressed. Touch captures implicitly.
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
@@ -49,13 +57,21 @@ export function StatusButton({ status, label, state = "idle", onActivate, wide, 
     setDown(true);
   };
   const onPointerUp = (e: PointerEvent<HTMLButtonElement>) => {
-    if (!down) return;
+    const activate = g.pointerUp({ inside: insideBounds(e), time: e.timeStamp });
     setDown(false);
-    if (!disabled && insideBounds(e)) onActivate(status);
+    if (!disabled && activate) onActivate(status);
   };
-  const onKeyUp = (e: KeyboardEvent<HTMLButtonElement>) => {
-    if (disabled) return;
-    if (e.key === "Enter" || e.key === " ") onActivate(status);
+  const onPointerCancel = () => {
+    g.pointerCancel();
+    setDown(false);
+  };
+  const onClick = (e: MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    if (g.click({ time: e.timeStamp }) && !disabled) onActivate(status);
+  };
+  // Holding Enter repeats `click` in browsers. One press activates once.
+  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+    if (e.repeat && e.key === "Enter") e.preventDefault();
   };
 
   return (
@@ -69,9 +85,9 @@ export function StatusButton({ status, label, state = "idle", onActivate, wide, 
       disabled={disabled}
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
-      onPointerCancel={() => setDown(false)}
-      onKeyUp={onKeyUp}
-      onClick={(e) => e.preventDefault()}
+      onPointerCancel={onPointerCancel}
+      onKeyDown={onKeyDown}
+      onClick={onClick}
     >
       <Icon id={visual.iconId as IconId} size="xl" className={styles.icon} />
       <span className={styles.label}>{label ?? visual.label.toUpperCase()}</span>

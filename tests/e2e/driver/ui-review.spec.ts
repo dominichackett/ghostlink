@@ -53,7 +53,7 @@ const minus = (hhmm: string, minutes: number) => {
 
 const themeOf = (page: Page) => page.locator("html").getAttribute("data-theme");
 const stored = (page: Page, key: string) => page.evaluate((k) => localStorage.getItem(k), key);
-const toggle = (page: Page) => page.getByRole("button", { name: "Theme", exact: true });
+const toggle = (page: Page) => page.getByRole("button", { name: /^Theme: (DAY|NIGHT)$/ });
 const bgOf = (page: Page, selector: string) => page.evaluate((s) => getComputedStyle(document.querySelector(s)!).backgroundColor, selector);
 const rgb = (hex: string) => {
   const n = parseInt(hex.slice(1), 16);

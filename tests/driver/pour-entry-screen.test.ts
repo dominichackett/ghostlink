@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { formatQuantity } from "../../src/copy/format";
-import { pourMessages } from "../../src/copy/terms";
+import { pourLabels, pourMessages, pourVolumeName } from "../../src/copy/terms";
 import { MAX_SIGNEE_LEN } from "../../src/protocol/constants";
 import { SCREENS } from "../../src/design/screens";
 import {
@@ -192,6 +192,27 @@ describe("PourEntry markup (Req 35.2, 35.3, 35.7, 35.8, 43.4, 48.4)", () => {
 
   it("opens nothing without defaults", () => {
     expect(render(PourEntry, null)).toBe("");
+  });
+
+  it("names each volume toggle with its quantity, exposes the pressed state and keeps EDITING out of the name (Req 49.1)", () => {
+    const html = nb(render(PourEntry, defaults({ pouredTenths: 45, returnedTenths: 15, persisted: true })));
+    const buttons = html.match(/<button[^>]*aria-pressed[^>]*>/g) ?? [];
+    expect(buttons).toHaveLength(2);
+    expect(buttons[0]).toContain('aria-label="Volume poured, 4.5 m³"');
+    expect(buttons[0]).toContain('aria-pressed="true"');
+    expect(buttons[1]).toContain('aria-label="Volume returned, 1.5 m³"');
+    expect(buttons[1]).toContain('aria-pressed="false"');
+    for (const b of buttons) expect(b).not.toContain("EDITING");
+    // No output refers to the button label any more: that reference made the name "VOLUME POURED VOLUME POURED EDITING".
+    expect(html).not.toContain("aria-labelledby");
+    // EDITING and OVERRIDE are state, described by the button.
+    const describedBy = (/aria-describedby="([^"]+)"/.exec(buttons[0]!)?.[1] ?? "").split(" ");
+    for (const id of describedBy) expect(html).toContain(`id="${id}"`);
+    expect(html).toMatch(/id="[^"]+" class="[^"]*row-state[^"]*">(?:<svg.*?<\/svg>)?EDITING</);
+  });
+
+  it("builds the toggle name from copy and format: `Volume poured, 6.0 m³`", () => {
+    expect(nb(pourVolumeName(pourLabels.volumePouredName, formatQuantity(60, "m³")))).toBe("Volume poured, 6.0 m³");
   });
 });
 
