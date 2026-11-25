@@ -57,6 +57,9 @@ export const DOWNLINK_SESSION_LIMIT = 30;
 /** Upper bound on the Pour and Returned Concrete lists in the snapshot. */
 export const SNAPSHOT_LIST_LIMIT = 500;
 
+/** Demurrage events in the snapshot. The newest are kept, which is as many as the dashboard billing log holds. */
+export const SNAPSHOT_DEMURRAGE_LIMIT = 200;
+
 interface Entry {
   id: string;
   client: SyncClient;
@@ -142,7 +145,7 @@ export class SyncHub {
     const { repo } = this.o;
     const now = this.o.now?.() ?? new Date();
     const { start, end } = operationalDayBounds(now, this.o.getOffsetMinutes());
-    const [fleet, inventory, alerts, hydration, tonnage, pours, returned, volume, tickets] = await Promise.all([
+    const [fleet, inventory, alerts, hydration, tonnage, pours, returned, volume, tickets, demurrage] = await Promise.all([
       repo.listTrucks(),
       repo.listInventory(),
       repo.findAlerts({}),
@@ -152,6 +155,7 @@ export class SyncHub {
       repo.listReturnedConcrete({ limit: SNAPSHOT_LIST_LIMIT }),
       this.o.volumeReport.summaryToday(now),
       this.o.listTickets?.() ?? Promise.resolve<TicketRow[]>([]),
+      repo.listDemurrage(),
     ]);
     return {
       type: "snapshot",
@@ -164,6 +168,7 @@ export class SyncHub {
       tonnageToday: toWire(tonnage),
       pours: toWire(pours),
       returnedConcrete: toWire(returned),
+      demurrage: toWire(demurrage.slice(-SNAPSHOT_DEMURRAGE_LIMIT)),
       volumeSummaryToday: toWire(volume) as unknown as Wire,
     };
   }

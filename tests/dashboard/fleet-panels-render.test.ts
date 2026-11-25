@@ -40,7 +40,7 @@ function ready(): FleetSnapshot {
     fleet: [truck("DT-03", StatusCode.EN_ROUTE), truck("DT-11", StatusCode.LOADED, 20), truck("RM-07", StatusCode.POUR_STARTED)],
     inventory: [], alerts: [], tickets: [],
     counts: { statusFrames: { RADIO: 311, INTERNET: 893 }, beacons: { RADIO: 1000, INTERNET: 1310 }, acks: { RADIO: 20, INTERNET: 21 }, validStatusFrames: 1204, discards: 7 },
-    hydration: [], tonnageToday: [{ id: 1, callSign: "DT-03", tonnageTenths: 185 }], pours: [], returnedConcrete: [], volumeSummaryToday: { pouredTenths: 0 },
+    hydration: [], tonnageToday: [{ id: 1, callSign: "DT-03", tonnageTenths: 185 }], pours: [], returnedConcrete: [], demurrage: [], volumeSummaryToday: { pouredTenths: 0 },
   };
   s.applySnapshot(m);
   s.applyMessage({ type: "noContact", callSign: "DT-11", flag: true });
@@ -141,7 +141,7 @@ describe("FramesTab and FrameList markup (Req 6.1, 6.8)", () => {
 
   it("renders the tab states with the logs messages", () => {
     const empty = new FleetState({ now: () => T0 });
-    empty.applySnapshot({ type: "snapshot", fleet: [], inventory: [], alerts: [], tickets: [], counts: snap.counts, hydration: [], tonnageToday: [], pours: [], returnedConcrete: [], volumeSummaryToday: {} });
+    empty.applySnapshot({ type: "snapshot", fleet: [], inventory: [], alerts: [], tickets: [], counts: snap.counts, hydration: [], tonnageToday: [], pours: [], returnedConcrete: [], demurrage: [], volumeSummaryToday: {} });
     const e = empty.getSnapshot();
     const p = (over: Partial<PanelSlotProps>) => html(FramesTab, slotProps(e, { panel: "logs", tab: "FRAMES", ...over }));
     expect(p({})).toContain("FRAMES: no frame has been received in this session.");

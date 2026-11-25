@@ -29,7 +29,7 @@ function snapshot(fleet: Wire[], over: Partial<SnapshotMessage> = {}): SnapshotM
   return {
     type: "snapshot", fleet, inventory: [], alerts: [], tickets: [],
     counts: { statusFrames: { RADIO: 0, INTERNET: 0 }, beacons: { RADIO: 0, INTERNET: 0 }, acks: { RADIO: 0, INTERNET: 0 }, validStatusFrames: 0, discards: 0 },
-    hydration: [], tonnageToday: [], pours: [], returnedConcrete: [], volumeSummaryToday: { pouredTenths: 0 }, ...over,
+    hydration: [], tonnageToday: [], pours: [], returnedConcrete: [], demurrage: [], volumeSummaryToday: { pouredTenths: 0 }, ...over,
   };
 }
 

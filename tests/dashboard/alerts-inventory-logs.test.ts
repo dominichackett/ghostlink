@@ -9,7 +9,7 @@ import {
 import { buildAuditRows, buildTonnageRows, cumulativeByRoute } from "../../src/dashboard/panels/tonnage-model";
 import { DestinationCode, SourceCode } from "../../src/protocol/types";
 import type { SnapshotMessage, Wire } from "../../src/server/sync/messages";
-import { severityOf, type AlertItem } from "../../src/ui/alerts/severity";
+import { AlertStore, severityOf, type AlertItem } from "../../src/ui/alerts/severity";
 
 const T0 = Date.parse("2025-03-12T18:32:07.000Z"); // 14:32:07 in Port of Spain
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -23,8 +23,13 @@ const COUNTS = {
 function snapshot(over: Partial<SnapshotMessage> = {}): SnapshotMessage {
   return {
     type: "snapshot", fleet: [], inventory: [], alerts: [], tickets: [], counts: COUNTS, hydration: [],
-    tonnageToday: [], pours: [], returnedConcrete: [], volumeSummaryToday: { pouredTenths: 0 }, ...over,
+    tonnageToday: [], pours: [], returnedConcrete: [], demurrage: [], volumeSummaryToday: { pouredTenths: 0 }, ...over,
   };
+}
+
+function memoryStorage() {
+  const m = new Map<string, string>();
+  return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
 }
 
 const lowStock: Wire = {
@@ -66,6 +71,10 @@ describe("Alert Area contents (Req 8.4, 11.6, 30.18, 31.13, 36.7, 46.6)", () => 
   it("lists every alert kind the Alert Area names", () => {
     const types = new Set(loaded().alerts.getSnapshot().active.map((a) => a.type));
     for (const t of ["UNDELIVERED", "HYDRATION_EXPIRY", "LOW_STOCK", "TONNAGE_REVIEW", "VOLUME_REVIEW"]) expect(types.has(t as never)).toBe(true);
+  });
+
+  it("identifies an UNDELIVERED alert by Ticket ID and target call sign (Req 31.13)", () => {
+    expect(loaded().alerts.get("undelivered-10470")!.subject).toBe("10470 MIX-03");
   });
 
   it("shows a Tonnage Review Alert with call sign, reported tonnage, bounds and the entry to correct", () => {
@@ -110,6 +119,43 @@ describe("Alert Area contents (Req 8.4, 11.6, 30.18, 31.13, 36.7, 46.6)", () => 
     expect(ids()).toContain("undelivered-10470");
     s.applyMessage({ type: "ticket", ticket: { ...undelivered, revision: 2, deliveryState: "DELIVERED" } });
     expect(ids()).not.toContain("undelivered-10470");
+  });
+
+  it("keeps an acknowledged UNDELIVERED or NO CONTACT alert acknowledged after a reload while the condition holds (Req 31.13, 46.7)", () => {
+    const storage = memoryStorage();
+    const page = () => new FleetState({ now: () => T0, alerts: new AlertStore({ storage }) });
+    const first = page();
+    first.applySnapshot(snapshot({ tickets: [undelivered] }));
+    first.seedNoContact([{ callSign: "DUMP-05", noContact: true }]);
+    expect(first.alerts.getSnapshot().active.map((a) => a.id).sort()).toEqual(["no-contact-DUMP-05", "undelivered-10470"]);
+    first.alerts.acknowledge("undelivered-10470", T0 + 1000);
+    first.alerts.acknowledge("no-contact-DUMP-05", T0 + 1000);
+
+    const reloaded = page(); // a new page load reads the same browser storage
+    reloaded.applySnapshot(snapshot({ tickets: [undelivered] }));
+    reloaded.seedNoContact([{ callSign: "DUMP-05", noContact: true }]);
+    expect(reloaded.alerts.getSnapshot().active).toEqual([]);
+    expect(reloaded.alerts.getSnapshot().acknowledged.map((a) => a.id).sort()).toEqual(["no-contact-DUMP-05", "undelivered-10470"]);
+
+    // The condition ends and then returns: that is a new alert and it is ACTIVE.
+    reloaded.applyMessage({ type: "ticket", ticket: { ...undelivered, revision: 2, deliveryState: "PENDING" } });
+    reloaded.applyMessage({ type: "ticket", ticket: { ...undelivered, revision: 2, deliveryState: "UNDELIVERED" } });
+    expect(reloaded.alerts.get("undelivered-10470")!.status).toBe("ACTIVE");
+    reloaded.applyMessage({ type: "noContact", callSign: "DUMP-05", flag: false });
+    reloaded.applyMessage({ type: "noContact", callSign: "DUMP-05", flag: true });
+    expect(reloaded.alerts.get("no-contact-DUMP-05")!.status).toBe("ACTIVE");
+  });
+
+  it("does not keep the acknowledgement of a delivery notice, which is an event and not a condition", () => {
+    const storage = memoryStorage();
+    const a = new FleetState({ now: () => T0, alerts: new AlertStore({ storage }) });
+    a.applySnapshot(snapshot());
+    a.applyMessage({ type: "notice", code: "NO_TRANSMIT_STATION", message: "No Transmit Station is enabled." });
+    a.alerts.acknowledge("notice-NO_TRANSMIT_STATION", T0 + 1);
+    const b = new FleetState({ now: () => T0, alerts: new AlertStore({ storage }) });
+    b.applySnapshot(snapshot());
+    b.applyMessage({ type: "notice", code: "NO_TRANSMIT_STATION", message: "No Transmit Station is enabled." });
+    expect(b.alerts.get("notice-NO_TRANSMIT_STATION")!.status).toBe("ACTIVE");
   });
 
   it("does not drop a new alert event: it is held as ACTIVE", () => {
@@ -168,7 +214,7 @@ describe("OPEN action (Req 30.18, 36.7)", () => {
 
 describe("billing rows (Req 9.5, 9.8, 39.6)", () => {
   const loading: Wire = {
-    kind: "LOADING", callSign: "DUMP-01", loadingSite: "Tapana Quarry", freeMinutes: 60, waitSeconds: 4530, excessMinutes: 16,
+    id: 7, kind: "LOADING", callSign: "DUMP-01", loadingSite: "Tapana Quarry", freeMinutes: 60, waitSeconds: 4530, excessMinutes: 16,
     chargeCents: 8000, createdAt: iso(T0 - min(10)),
   };
   const site: Wire = {
@@ -205,6 +251,26 @@ describe("billing rows (Req 9.5, 9.8, 39.6)", () => {
     const bare = Object.fromEntries(Object.entries(loading).filter(([k]) => k !== "createdAt"));
     s.applyMessage({ type: "demurrage", event: bare });
     expect(buildBillingRows(s.getSnapshot().demurrage)[0]!.atMs).toBe(T0);
+  });
+
+  it("fills the billing log from the snapshot, so it survives a reload (Req 9.6)", () => {
+    const s = new FleetState({ now: () => T0 });
+    s.applySnapshot(snapshot({ demurrage: [loading, site, { ...site, ticketId: 10483, excessMinutes: 0, chargeCents: 0 }] }));
+    expect(buildBillingRows(s.getSnapshot().demurrage).map((r) => r.kind)).toEqual(["SITE", "LOADING"]);
+    // A second snapshot replaces the list, and a later event is added to it.
+    s.applySnapshot(snapshot({ demurrage: [loading] }));
+    expect(s.getSnapshot().demurrage).toHaveLength(1);
+    s.applyMessage({ type: "demurrage", event: site });
+    expect(s.getSnapshot().demurrage).toHaveLength(2);
+  });
+
+  it("shows a row once when an event repeats a row of the snapshot (Req 9.5, 9.6)", () => {
+    const s = new FleetState({ now: () => T0 });
+    s.applySnapshot(snapshot({ demurrage: [loading, site] }));
+    s.applyMessage({ type: "demurrage", event: loading });
+    s.applyMessage({ type: "demurrage", event: { ...site, excessMinutes: 11, chargeCents: 5500 } });
+    expect(s.getSnapshot().demurrage).toHaveLength(2);
+    expect(buildBillingRows(s.getSnapshot().demurrage).map((r) => r.chargeCents)).toEqual([5500, 8000]);
   });
 
   it("formats the wait", () => {

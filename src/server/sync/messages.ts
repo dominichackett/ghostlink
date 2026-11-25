@@ -38,6 +38,8 @@ export interface SnapshotMessage {
   tonnageToday: Wire[];
   pours: Wire[];
   returnedConcrete: Wire[];
+  /** Latest loading and Site Demurrage events, oldest first, so the billing log survives a reload (Req 9.6, 9.8). */
+  demurrage: Wire[];
   /** `DailyVolumeSummary` of the current operational day (Req 39.5). */
   volumeSummaryToday: Wire;
 }

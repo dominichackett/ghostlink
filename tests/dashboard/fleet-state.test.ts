@@ -20,6 +20,7 @@ function snapshot(over: Partial<SnapshotMessage> = {}): SnapshotMessage {
     tonnageToday: [],
     pours: [],
     returnedConcrete: [],
+    demurrage: [],
     volumeSummaryToday: { pouredTenths: 0 },
     ...over,
   };

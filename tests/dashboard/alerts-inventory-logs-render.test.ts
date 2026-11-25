@@ -27,7 +27,7 @@ const COUNTS = {
 
 function seeded(): SnapshotMessage {
   return {
-    type: "snapshot", fleet: [], counts: COUNTS, pours: [], returnedConcrete: [], volumeSummaryToday: { pouredTenths: 0 },
+    type: "snapshot", fleet: [], counts: COUNTS, pours: [], returnedConcrete: [], demurrage: [], volumeSummaryToday: { pouredTenths: 0 },
     inventory: [
       { plantCode: "BLOCK_PLANT", aggregate: "QUARTZITE", levelTenths: 800, updatedAt: iso(T0) },
       { plantCode: "BLOCK_PLANT", aggregate: "LIMESTONE", levelTenths: 1500, updatedAt: iso(T0) },

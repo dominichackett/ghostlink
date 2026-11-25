@@ -86,6 +86,27 @@ export function alertAnnouncement(alert: Pick<AlertItem, "type" | "subject" | "d
   return `${SEVERITY_WORD[severityOf(alert.type)]}: ${alertTypeLabel(alert.type)} ${alert.subject}. ${alert.detail}`;
 }
 
+export type AlertStorage = Pick<Storage, "getItem" | "setItem">;
+export interface AlertStoreOptions {
+  /** Where browser-local acknowledgements are kept across a reload. None: they last for the page load. */
+  storage?: AlertStorage | null;
+}
+
+export const LOCAL_ACKS_KEY = "ghostlink_dash_local_acks";
+
+function readLocalAcks(storage: AlertStorage): Map<string, number> {
+  const out = new Map<string, number>();
+  try {
+    const raw: unknown = JSON.parse(storage.getItem(LOCAL_ACKS_KEY) ?? "[]");
+    if (Array.isArray(raw)) {
+      for (const e of raw) if (Array.isArray(e) && typeof e[0] === "string" && typeof e[1] === "number") out.set(e[0], e[1]);
+    }
+  } catch {
+    // Unreadable record: start with none.
+  }
+  return out;
+}
+
 export interface AlertStoreSnapshot {
   /** Active alerts in display order. */
   active: readonly AlertItem[];
@@ -101,14 +122,30 @@ export class AlertStore {
   private readonly items = new Map<string, AlertItem>();
   private readonly listeners = new Set<() => void>();
   private snapshot: AlertStoreSnapshot = { active: [], acknowledged: [] };
+  /**
+   * Acknowledgements of the alerts the dashboard derives from a condition and the server does not keep
+   * (`UNDELIVERED`, `NO_CONTACT`), id to time (Req 31.13, 28.9, 46.7). Delivery notices are events, not conditions,
+   * so they are not kept.
+   */
+  private readonly localAcks: Map<string, number>;
+  private readonly storage: AlertStorage | null;
 
-  /** Adds an alert, or updates its text. An acknowledged alert stays acknowledged. */
+  constructor(options: AlertStoreOptions = {}) {
+    this.storage = options.storage ?? null;
+    this.localAcks = this.storage ? readLocalAcks(this.storage) : new Map();
+  }
+
+  /**
+   * Adds an alert, or updates its text. An acknowledged alert stays acknowledged. An alert the dispatcher acknowledged
+   * in an earlier page load comes back acknowledged while its condition still holds (Req 46.7).
+   */
   upsert(alert: Omit<AlertItem, "status" | "acknowledgedMs"> & Partial<Pick<AlertItem, "status" | "acknowledgedMs">>): void {
     const prev = this.items.get(alert.id);
+    const kept = this.localAcks.get(alert.id);
     this.items.set(alert.id, {
       ...alert,
-      status: prev?.status ?? alert.status ?? "ACTIVE",
-      acknowledgedMs: prev?.acknowledgedMs ?? alert.acknowledgedMs,
+      status: prev?.status ?? (kept !== undefined ? "ACKNOWLEDGED" : alert.status) ?? "ACTIVE",
+      acknowledgedMs: prev?.acknowledgedMs ?? kept ?? alert.acknowledgedMs,
     });
     this.emit();
   }
@@ -117,11 +154,25 @@ export class AlertStore {
     const a = this.items.get(id);
     if (!a || a.status === "ACKNOWLEDGED") return;
     this.items.set(id, { ...a, status: "ACKNOWLEDGED", acknowledgedMs: nowMs });
+    if (this.storage && (a.type === "UNDELIVERED" || a.type === "NO_CONTACT")) {
+      this.localAcks.set(id, nowMs);
+      this.saveLocalAcks();
+    }
     this.emit();
   }
 
+  /** The system resolved the alert, so its condition ended. A later return of the condition is a new alert. */
   resolve(id: string): void {
+    if (this.localAcks.delete(id)) this.saveLocalAcks();
     if (this.items.delete(id)) this.emit();
+  }
+
+  private saveLocalAcks(): void {
+    try {
+      this.storage?.setItem(LOCAL_ACKS_KEY, JSON.stringify([...this.localAcks]));
+    } catch {
+      // Storage full or unavailable: the acknowledgement lasts for this page load only.
+    }
   }
 
   get(id: string): AlertItem | undefined {

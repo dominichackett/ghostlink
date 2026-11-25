@@ -8,9 +8,17 @@ import type { PanelId } from "../copy/panel-states";
 import type {
   BroadcastMessage, Channel, SessionCounts, SnapshotMessage, Wire,
 } from "../server/sync/messages";
-import { ALERT_TYPE_NAMES, AlertStore, type AlertTypeName } from "../ui/alerts/severity";
+import { ALERT_TYPE_NAMES, AlertStore, type AlertStorage, type AlertTypeName } from "../ui/alerts/severity";
 
 export type { Channel, SessionCounts, Wire };
+
+function browserStorage(): AlertStorage | null {
+  try {
+    return typeof localStorage !== "undefined" ? localStorage : null;
+  } catch {
+    return null;
+  }
+}
 export type ConnectionState = "online" | "offline";
 /** Data load state of one panel (Req 46.9, 46.10). */
 export type LoadState = "loading" | "ready" | "error";
@@ -148,7 +156,7 @@ export class FleetState {
 
   constructor(options: FleetStateOptions = {}) {
     this.now = options.now ?? Date.now;
-    this.alerts = options.alerts ?? new AlertStore();
+    this.alerts = options.alerts ?? new AlertStore({ storage: browserStorage() });
     this.view = this.build();
   }
 
@@ -209,6 +217,8 @@ export class FleetState {
     for (const w of m.pours!) if (isObj(w) && num(w, "ticketId") !== null) this.pours.set(num(w, "ticketId")!, w);
     this.returned = new Map();
     for (const w of m.returnedConcrete!) if (isObj(w) && num(w, "ticketId") !== null) this.returned.set(num(w, "ticketId")!, w);
+    // The billing log survives a reload, because the server lists its events (Req 9.6). An older server sends none.
+    this.demurrage = Array.isArray(m.demurrage) ? m.demurrage.filter(isObj).slice(-MAX_DEMURRAGE) : [];
     this.volumeSummary = m.volumeSummaryToday!;
     this.counts = structuredClone(m.counts);
     this.syncAlertsFromSnapshot(m.alerts!.filter(isObj), at);
@@ -231,6 +241,8 @@ export class FleetState {
       const callSign = str(r, "callSign");
       if (callSign === null || typeof r.noContact !== "boolean" || this.flagTouched.has(callSign)) continue;
       if (this.setFlag(callSign, r.noContact)) changed = true;
+      // The alert follows the flag, so a `NO CONTACT` truck is listed after a reload too (Req 46.6, 46.7).
+      if (r.noContact !== (this.alerts.get(`no-contact-${callSign}`) !== undefined)) this.syncNoContactAlert(callSign, r.noContact, this.now());
     }
     if (changed) this.emit();
   }
@@ -457,7 +469,9 @@ export class FleetState {
     if (str(ticket, "deliveryState") === "UNDELIVERED" && str(ticket, "ticketStatus") !== "CANCELLED") {
       const attempts = num(ticket, "attemptCount") ?? 0;
       this.alerts.upsert({
-        id, type: "UNDELIVERED", createdMs: this.alerts.get(id)?.createdMs ?? at, subject: String(ticketId),
+        // The alert is identified by Ticket ID and target call sign (Req 31.13).
+        id, type: "UNDELIVERED", createdMs: this.alerts.get(id)?.createdMs ?? at,
+        subject: str(ticket, "callSign") ? `${ticketId} ${str(ticket, "callSign")}` : String(ticketId),
         detail: `Ticket ${ticketId} is undelivered after ${attempts} attempts. Resend the ticket or call the driver.`,
       });
     } else {
@@ -543,8 +557,17 @@ export class FleetState {
     this.tickets.set(id, ticket);
   }
 
-  /** Site Demurrage is keyed by Ticket ID and replaced on update. Loading demurrage events are appended (Req 9.8). */
+  /** Site Demurrage is keyed by Ticket ID and replaced on update. Loading events are keyed by `id` and appended (Req 9.8). */
   private putDemurrage(event: Wire): void {
+    // A loading event has an `id`. One already listed by the snapshot replaces its row, so it shows once (Req 9.5, 9.6).
+    const id = num(event, "id");
+    if (id !== null && num(event, "ticketId") === null) {
+      const i = this.demurrage.findIndex((e) => num(e, "id") === id && num(e, "ticketId") === null);
+      if (i >= 0) {
+        this.demurrage = this.demurrage.map((e, j) => (j === i ? event : e));
+        return;
+      }
+    }
     const ticketId = num(event, "ticketId");
     if (ticketId !== null) {
       const i = this.demurrage.findIndex((e) => num(e, "ticketId") === ticketId);

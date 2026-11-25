@@ -3,7 +3,7 @@ import { InMemoryRepo } from "../../src/server/db/memory-repo";
 import { initServices, resetServices } from "../../src/server/container";
 import type { AgentEvent } from "../../src/server/agent/crew-agent";
 import type { PourRecord } from "../../src/server/db/agent-repo";
-import { SyncHub, type SyncClient } from "../../src/server/sync/sync-hub";
+import { SNAPSHOT_DEMURRAGE_LIMIT, SyncHub, type SyncClient } from "../../src/server/sync/sync-hub";
 import type { ServerMessage } from "../../src/server/sync/messages";
 import { VolumeReportService } from "../../src/server/reports/volume-report";
 import { encodeTicketAckPayload } from "../../src/protocol/ticket-ack-payload";
@@ -76,6 +76,38 @@ describe("SyncHub snapshot (Req 7.3, 39.5)", () => {
     expect(s.volumeSummaryToday).toMatchObject({ day: "2024-03-10", siteDemurrageCents: 0 });
     expect(s.counts.discards).toBe(0);
     expect(s.tickets).toEqual([]);
+  });
+});
+
+describe("SyncHub snapshot demurrage list (Req 9.6, 9.8)", () => {
+  it("lists loading and Site Demurrage events so the billing log survives a reload", async () => {
+    const { repo, hub } = setup();
+    await repo.insertDemurrage({
+      frameId: "E1", callSign: "DUMP-01", loadingSite: "Tapana Quarry", freeMinutes: 60, waitSeconds: 4530,
+      excessMinutes: 16, chargeCents: 8000, createdAt: T,
+    });
+    await repo.upsertSiteDemurrage({
+      ticketId: 10482, callSign: "MIX-01", loadingSite: "Couva Pour Site", freeMinutes: 30, waitSeconds: 2400,
+      excessMinutes: 10, chargeCents: 5000, at: T,
+    });
+    const s = await hub.snapshot();
+    expect(s.demurrage).toHaveLength(2);
+    expect(s.demurrage[0]).toMatchObject({ kind: "LOADING", callSign: "DUMP-01", chargeCents: 8000, createdAt: T.toISOString() });
+    expect(s.demurrage[1]).toMatchObject({ kind: "SITE", ticketId: 10482, loadingSite: "Couva Pour Site", chargeCents: 5000 });
+  });
+
+  it("sends an empty list when there are no events and keeps only the newest events", async () => {
+    const { repo, hub } = setup();
+    expect((await hub.snapshot()).demurrage).toEqual([]);
+    for (let i = 0; i < SNAPSHOT_DEMURRAGE_LIMIT + 5; i++) {
+      await repo.insertDemurrage({
+        frameId: `E${i}`, callSign: "DUMP-01", loadingSite: "Tapana Quarry", freeMinutes: 60, waitSeconds: 3700,
+        excessMinutes: 1, chargeCents: 100 + i, createdAt: T,
+      });
+    }
+    const s = await hub.snapshot();
+    expect(s.demurrage).toHaveLength(SNAPSHOT_DEMURRAGE_LIMIT);
+    expect((s.demurrage[SNAPSHOT_DEMURRAGE_LIMIT - 1] as { chargeCents: number }).chargeCents).toBe(100 + SNAPSHOT_DEMURRAGE_LIMIT + 4);
   });
 });
 
