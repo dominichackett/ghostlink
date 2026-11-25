@@ -175,31 +175,28 @@ describe("OPEN action (Req 30.18, 36.7)", () => {
   });
 
   it("opens the tonnage correction of the linked entry with the Vehicle Class bounds", () => {
-    const r = resolveOpen(alert("alert-2", { ref: { serverId: 2, tonnageLogId: 7, callSign: "DUMP-01" } }), tonnageRows, false);
+    const r = resolveOpen(alert("alert-2", { ref: { serverId: 2, tonnageLogId: 7, callSign: "DUMP-01" } }), tonnageRows);
     expect(r).toEqual({ kind: "tonnage", target: { id: 7, callSign: "DUMP-01", currentTenths: 185, bounds: { minTenths: 50, maxTenths: 300 } } });
   });
 
   it("says so when the tonnage entry does not exist yet", () => {
-    const r = resolveOpen(alert("alert-2", { ref: { serverId: 2, tonnageLogId: null } }), tonnageRows, false);
+    const r = resolveOpen(alert("alert-2", { ref: { serverId: 2, tonnageLogId: null } }), tonnageRows);
     expect(r).toMatchObject({ kind: "notice" });
     expect((r as { text: string }).text).toContain("DUMP-01 has no tonnage entry yet");
   });
 
-  it("states that the volume correction control is not available until task 20.7 registers it", () => {
-    const a = alert("alert-3", { type: "VOLUME_REVIEW", subject: "MIX-01", ref: { serverId: 3, ticketId: 10482, callSign: "MIX-01" } });
-    expect(currentVolumeCorrectionOpener()).toBeNull();
-    const r = resolveOpen(a, tonnageRows, currentVolumeCorrectionOpener() !== null);
-    expect(r).toEqual({
+  it("says so when the pour names no ticket, because there is no ticket volume to correct against", () => {
+    const a = alert("alert-3", { type: "VOLUME_REVIEW", subject: "MIX-01", ref: { serverId: 3, ticketId: null, callSign: "MIX-01" } });
+    expect(resolveOpen(a, tonnageRows)).toEqual({
       kind: "notice",
-      text: "The volume correction control for ticket 10482 is not available in this version. The alert stays active until the volumes are corrected or you acknowledge it.",
+      text: "The pour of MIX-01 names no ticket, so its volumes cannot be corrected here. Check the pour with the driver, then acknowledge the alert.",
     });
   });
-
   it("hands a Volume Review Alert to the control once it is registered", () => {
     const seen: unknown[] = [];
     const unregister = registerVolumeCorrectionOpener((t) => seen.push(t));
     const a = alert("alert-3", { type: "VOLUME_REVIEW", subject: "MIX-01", ref: { serverId: 3, ticketId: 10482, callSign: "MIX-01" } });
-    const r = resolveOpen(a, tonnageRows, currentVolumeCorrectionOpener() !== null);
+    const r = resolveOpen(a, tonnageRows);
     expect(r).toEqual({ kind: "volume", target: { alertId: "alert-3", ticketId: 10482, callSign: "MIX-01" } });
     if (r?.kind === "volume") currentVolumeCorrectionOpener()?.(r.target);
     expect(seen).toEqual([{ alertId: "alert-3", ticketId: 10482, callSign: "MIX-01" }]);
@@ -208,7 +205,7 @@ describe("OPEN action (Req 30.18, 36.7)", () => {
   });
 
   it("has no OPEN result for other alert types", () => {
-    expect(resolveOpen(alert("x", { type: "LOW_STOCK" }), tonnageRows, true)).toBeNull();
+    expect(resolveOpen(alert("x", { type: "LOW_STOCK" }), tonnageRows)).toBeNull();
   });
 });
 

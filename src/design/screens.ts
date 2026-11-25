@@ -34,7 +34,7 @@ export const SCREENS: readonly ScreenEntry[] = [
   {
     id: "VolumeCorrectionDialog",
     app: "dashboard",
-    module: "src/dashboard/ui/VolumeCorrectionDialog.tsx",
+    module: "src/dashboard/panels/VolumeCorrectionDialog.tsx",
   },
   {
     id: "TonnageCorrectionDialog",

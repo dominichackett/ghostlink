@@ -41,12 +41,11 @@ export function tonnageEntryMissingMessage(callSign: string): string {
   return `${callSign} has no tonnage entry yet. The entry is created when the truck reports Dumped at Hopper. Acknowledge the alert or open it again after that.`;
 }
 
-/** `OPEN` on a Volume Review Alert while the volume correction control (task 20.7) is not installed. */
-export function volumeCorrectionUnavailableMessage(ticketId: number | null): string {
-  const which = ticketId === null ? "this pour" : `ticket ${ticketId}`;
-  return `The volume correction control for ${which} is not available in this version. The alert stays active until the volumes are corrected or you acknowledge it.`;
+/** `OPEN` on a Volume Review Alert of a pour frame that names no ticket: there is no ticket volume to correct against. */
+export function volumeCorrectionNoTicketMessage(callSign: string | null): string {
+  const which = callSign ? `The pour of ${callSign}` : "This pour";
+  return `${which} names no ticket, so its volumes cannot be corrected here. Check the pour with the driver, then acknowledge the alert.`;
 }
-
 /** An `ACK` the server refused or could not receive. The alert stays active (Req 8.5). */
 export function acknowledgeFailedMessage(subject: string, reason: string): string {
   return `Alert ${subject} was not acknowledged. ${reason} Press ACK again.`;

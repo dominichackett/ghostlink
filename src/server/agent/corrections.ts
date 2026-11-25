@@ -11,7 +11,8 @@ import { evaluateLowStock } from "./alerts";
 import type { AgentEvent } from "./crew-agent";
 import { plantForDestination } from "./inventory";
 
-export const MAX_DISPATCHER_LENGTH = 64;
+import { MAX_DISPATCHER_LENGTH } from "./volume-correction-rules";
+export { MAX_DISPATCHER_LENGTH };
 /** Largest tonnage a `LOADED` frame can carry: 6553.5 t (Req 3.15). Used when a class has no configured bounds. */
 export const MAX_TENTHS = 0xffff;
 

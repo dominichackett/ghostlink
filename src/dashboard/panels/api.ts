@@ -92,6 +92,43 @@ export function defaultDashboardApi(): DashboardApi {
   return (shared ??= createDashboardApi());
 }
 
+export interface VolumeCorrectionRequest {
+  ticketId: number;
+  correctionId: string;
+  /** New Volume Poured and Volume Returned in m³ with one decimal (the wire unit of the route). */
+  newPoured: number;
+  newReturned: number;
+  /** Return Reason Code, `0` for NONE. */
+  reasonCode: number;
+  dispatcher: string;
+}
+
+/** Volume correction route of task 11.7 (Req 38.1-38.7). The success body is the Pour Record. */
+export interface VolumeApi {
+  /** `POST /api/pours/{ticketId}/corrections`. 400 names the field, 404 for an unknown ticket, 409 for a Correction ID used elsewhere. */
+  correctVolume(request: VolumeCorrectionRequest): Promise<ApiResult<Wire>>;
+}
+
+export function createVolumeApi(fetchFn: FetchLike = (input, init) => fetch(input, init)): VolumeApi {
+  return {
+    correctVolume: (r) =>
+      call(fetchFn, `/api/pours/${r.ticketId}/corrections`, {
+        method: "POST",
+        body: {
+          correctionId: r.correctionId, newPoured: r.newPoured, newReturned: r.newReturned,
+          reasonCode: r.reasonCode, dispatcher: r.dispatcher,
+        },
+      }),
+  };
+}
+
+let sharedVolume: VolumeApi | null = null;
+
+/** The volume api the correction dialog uses. */
+export function defaultVolumeApi(): VolumeApi {
+  return (sharedVolume ??= createVolumeApi());
+}
+
 /** Ticket REST routes of task 14.5 (Req 31, 34). Every success body is the stored ticket row. */
 export interface TicketApi {
   /** `POST /api/tickets`: 201 with revision 1. 400 names the field, 409 for a Ticket ID in use. */

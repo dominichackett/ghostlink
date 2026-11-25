@@ -10,7 +10,11 @@ export interface ReturnReasonEntry {
 }
 
 export interface TicketConfig extends TicketValidationConfig {
-  pour: { returnReasons: readonly ReturnReasonEntry[] };
+  pour: {
+    returnReasons: readonly ReturnReasonEntry[];
+    /** Volume Tolerance in m³ (Req 36.6, 38.6). Absent when the config body does not carry it. */
+    volumeToleranceM3?: number;
+  };
 }
 
 export const CONFIG_PATH = "/api/config";
@@ -41,7 +45,7 @@ export function parseTicketConfig(body: unknown): TicketConfig | null {
   return {
     callSigns, vehicleClasses,
     tickets: { maxVolumeM3: t.maxVolumeM3, notesMaxBytes: t.notesMaxBytes, fragmentSizeBytes: t.fragmentSizeBytes },
-    pour: { returnReasons: reasons },
+    pour: { returnReasons: reasons, ...(isNum(pour.volumeToleranceM3) ? { volumeToleranceM3: pour.volumeToleranceM3 } : {}) },
   };
 }
 

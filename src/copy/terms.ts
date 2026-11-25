@@ -567,3 +567,54 @@ export function ticketUndeliveredLine(ticketId: number, callSign: string, attemp
 export function ticketActionFailed(ticketId: number, reason: string): string {
   return `Ticket ${ticketId} was not changed. ${reason}`;
 }
+
+// Volume correction dialog (task 20.7; Req 36.7, 38.1, 38.4, 38.6, 48.4, 49.3). Messages follow object, condition,
+// action, name only the failed rule and carry a unit on every volume.
+export const volumeDialogLabels = {
+  title: "CORRECT VOLUMES",
+  newPoured: "NEW VOLUME POURED",
+  newReturned: "NEW VOLUME RETURNED",
+  reason: "RETURN REASON",
+  reasonNone: "NONE",
+  dispatcher: "DISPATCHER NAME",
+  apply: "APPLY",
+  applying: "APPLYING",
+  cancel: "CANCEL",
+  close: "CLOSE",
+  retry: "RETRY",
+  loadingConfig: "Loading the return reasons and the Volume Tolerance.",
+  configError: "Ticket volume rules could not be read from the server. Press RETRY, then check the server log.",
+} as const;
+
+export function volumeDialogDescription(
+  ticketId: number, callSign: string | null, ordered: string, tolerance: string, poured: string | null, returned: string | null,
+): string {
+  const who = callSign ? ` of ${callSign}` : "";
+  const now = poured === null || returned === null ? " It has no pour record yet." : ` It is now poured ${poured}, returned ${returned}.`;
+  return `Ticket ${ticketId}${who}. Ordered ${ordered}, tolerance ${tolerance}.${now}`;
+}
+
+export function volumeDialogHint(kind: "poured" | "returned"): string {
+  return kind === "poured" ? "In steps of 0.1\u00A0m³." : "In steps of 0.1\u00A0m³. Enter 0.0\u00A0m³ when nothing came back.";
+}
+
+export const volumeMessages = {
+  notANumber: (field: string) => `${field} is not a number. Enter a volume in m³ such as 5.5.`,
+  negative: (field: string) => `${field} is negative. Enter 0.0\u00A0m³ or more.`,
+  notTenths: (field: string, entered: string) =>
+    `${field} ${entered} is not a multiple of 0.1\u00A0m³. Enter at most one decimal digit.`,
+  sumAboveLimit: (poured: string, returned: string, limit: string) =>
+    `Poured ${poured} plus returned ${returned} is above the ticket volume plus tolerance of ${limit}. Lower one of the volumes.`,
+  reasonRequired: (returned: string) =>
+    `Return reason is not set with ${returned} returned. Choose a reason from the list.`,
+  reasonWithoutReturn: () => "Return reason is set with 0.0\u00A0m³ returned. Choose NONE or enter a returned volume.",
+  dispatcherEmpty: () => "Dispatcher name is empty. Enter the name of the dispatcher who corrects the volumes.",
+  dispatcherLong: (n: number, max: number) => `Dispatcher name has ${n} characters. Enter ${max} characters or fewer.`,
+  ticketMissing: (ticketId: number) =>
+    `Ticket ${ticketId} is not in the ticket list of this page. Close the dialog, wait for the list to load, then open the alert again.`,
+  conflict: (ticketId: number, server: string) =>
+    `Ticket ${ticketId} volumes were not corrected. ${server} Press APPLY to send the correction again with a new Correction ID.`,
+  notFound: (ticketId: number, server: string) => `Ticket ${ticketId} was not found. ${server} Close the dialog and check the ticket.`,
+  failed: (ticketId: number, server: string) =>
+    `Ticket ${ticketId} volumes were not corrected. ${server} Press APPLY to retry. The same Correction ID is sent, so a repeat cannot apply twice.`,
+} as const;
