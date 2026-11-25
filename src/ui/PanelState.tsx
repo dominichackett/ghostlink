@@ -19,6 +19,11 @@ export interface PanelStateProps {
   placeholderRows?: number;
   placeholderColumns?: number;
   className?: string;
+  /**
+   * Text that replaces the panel message, for a state of one object inside a panel, such as a ticket detail that names
+   * its Ticket ID. It states the object, the condition and the action, like the panel messages.
+   */
+  message?: string;
 }
 
 const STATE_ICON: Record<PanelStateKind, IconId> = {
@@ -35,8 +40,9 @@ const STATE_ICON: Record<PanelStateKind, IconId> = {
  */
 export function PanelState({
   panel, state, lastUpdateMs, retrySeconds, tab, action, placeholderRows = 6, placeholderColumns = 4, className,
+  message: messageOverride,
 }: PanelStateProps) {
-  const message = panelStateMessage(panel, state, { lastUpdateMs, retrySeconds, tab });
+  const message = messageOverride ?? panelStateMessage(panel, state, { lastUpdateMs, retrySeconds, tab });
   return (
     <div
       className={cx(styles.state, className)}

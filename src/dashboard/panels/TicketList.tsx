@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatLocalDateTime, formatLocalTime, formatMoney } from "../../copy/format";
-import { ticketActionFailed, ticketListLabels as L, ticketUndeliveredLine } from "../../copy/terms";
+import { ticketActionFailed, ticketDetailLabels as TD, ticketListLabels as L, ticketUndeliveredLine } from "../../copy/terms";
 import { Button } from "../../ui/Button";
 import { DataTable, type DataTableColumn } from "../../ui/DataTable";
 import { Icon } from "../../ui/icons/Icon";
@@ -12,7 +12,7 @@ import { Dialog } from "../../ui/primitives/Dialog";
 import { Menu, type MenuItemSpec } from "../../ui/primitives/Menu";
 import { StatusBadge } from "../../ui/StatusBadge";
 import type { PanelSlotProps } from "../console/slots";
-import { defaultTicketApi, type ApiResult, type TicketApi } from "./api";
+import { defaultTicketApi, type ApiResult, type TicketApi, type TicketDetailApi, type VolumeApi } from "./api";
 import { formatWait } from "./billing-model";
 import { panelStatusFor } from "./panel-view";
 import { quantityParts } from "./quantity";
@@ -21,6 +21,7 @@ import { reasonLabels, type TicketConfigLoad } from "./ticket-config";
 import {
   buildTicketRows, sortByBatchTimeDesc, statusDisplay, undeliveredRows, type TicketListRow, type TicketRowAction,
 } from "./ticket-model";
+import { TicketDetail } from "./TicketDetail";
 import { TicketForm } from "./TicketForm";
 import { useTicketConfig } from "./use-ticket-config";
 import styles from "./TicketList.module.css";
@@ -30,6 +31,12 @@ export interface TicketListProps extends PanelSlotProps {
   api?: TicketApi;
   /** Ticket config. Without it the panel reads `GET /api/config`. */
   config?: TicketConfigLoad;
+  /** Read routes of the ticket detail. Tests pass a fake. */
+  detailApi?: TicketDetailApi;
+  /** Volume correction route of the detail. Tests pass a fake. */
+  volumeApi?: VolumeApi;
+  /** Time source of the detail. Tests pass a fake clock. */
+  now?: () => number;
 }
 
 const volume = (tenths: number | null) => {
@@ -46,12 +53,19 @@ const wait = (seconds: number | null) => (seconds === null ? null : <Num value={
  */
 function buildColumns(
   busyId: number | null, onAction: (row: TicketListRow, action: TicketRowAction, opener: HTMLElement | null) => void,
+  onOpen: (row: TicketListRow, opener: HTMLElement) => void,
 ): readonly DataTableColumn<TicketListRow>[] {
   return [
     {
-      id: "ticket", header: L.ticket, kind: "code", weight: 0.7,
+      id: "ticket", header: L.ticket, kind: "code", weight: 0.9,
       // Zero-padded so the text sort orders Ticket IDs as numbers.
-      value: (r) => String(r.ticketId).padStart(10, "0"), render: (r) => String(r.ticketId),
+      value: (r) => String(r.ticketId).padStart(10, "0"),
+      // The Ticket ID opens the ticket detail (task 20.8). The visible text is part of the accessible name.
+      render: (r) => (
+        <Button className={styles["ticket-link"]} aria-label={TD.open(r.ticketId)} onClick={(e) => onOpen(r, e.currentTarget)}>
+          {String(r.ticketId)}
+        </Button>
+      ),
     },
     { id: "callSign", header: L.callSign, kind: "code", value: (r) => r.callSign, weight: 0.9 },
     { id: "status", header: L.status, kind: "code", value: (r) => statusDisplay(r.status), weight: 1.4 },
@@ -143,7 +157,9 @@ type FormState = { open: false } | { open: true; editing: TicketListRow | null; 
  * status actions, edit and cancel of each row (Req 31.7-31.14, 36.15, 39.4, 39.6). `N` opens the new-ticket form
  * (Req 46.8). The table is wider than the panel and scrolls sideways inside its own frame.
  */
-export function TicketList({ snapshot, status, offline, lastUpdateMs, api: apiProp, config: configProp }: TicketListProps) {
+export function TicketList({
+  client, snapshot, status, offline, lastUpdateMs, api: apiProp, config: configProp, detailApi, volumeApi, now,
+}: TicketListProps) {
   const api = useMemo(() => apiProp ?? defaultTicketApi(), [apiProp]);
   const loaded = useTicketConfig();
   const config = configProp ?? loaded.load;
@@ -160,6 +176,13 @@ export function TicketList({ snapshot, status, offline, lastUpdateMs, api: apiPr
   const [busyId, setBusyId] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
+  const [detailId, setDetailId] = useState<number | null>(null);
+  const detailFocus = useRef<HTMLElement | null>(null);
+
+  const openDetail = useCallback((row: TicketListRow, opener: HTMLElement) => {
+    detailFocus.current = opener;
+    setDetailId(row.ticketId);
+  }, []);
 
   const openNew = useCallback((opener?: HTMLElement | null) => {
     returnFocus.current = opener ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
@@ -217,7 +240,7 @@ export function TicketList({ snapshot, status, offline, lastUpdateMs, api: apiPr
     if (!res.ok) setNotice(ticketActionFailed(row.ticketId, res.message));
   }, [api, cancelTarget]);
 
-  const columns = useMemo(() => buildColumns(busyId, (r, a, o) => void run(r, a, o)), [busyId, run]);
+  const columns = useMemo(() => buildColumns(busyId, (r, a, o) => void run(r, a, o), openDetail), [busyId, run, openDetail]);
 
   const newButton = (
     <Button className={styles["head-button"]} aria-keyshortcuts="N" onClick={(e) => openNew(e.currentTarget)}>
@@ -271,6 +294,16 @@ export function TicketList({ snapshot, status, offline, lastUpdateMs, api: apiPr
         nowMs={form.open ? form.openedMs : 0}
         onSaved={() => setForm({ open: false })}
         returnFocusTo={returnFocus}
+      />
+      <TicketDetail
+        ticketId={detailId}
+        source={client}
+        config={config}
+        api={detailApi}
+        volumeApi={volumeApi}
+        now={now}
+        onClose={() => setDetailId(null)}
+        returnFocusTo={detailFocus}
       />
       <Dialog
         open={cancelTarget !== null}

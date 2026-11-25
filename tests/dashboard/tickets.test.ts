@@ -317,7 +317,7 @@ describe("TicketList markup (Req 31.12, 31.13, 43.6, 46.4, 46.9)", () => {
   });
 
   it("orders the rows by batch time descending by default and marks the column sorted", () => {
-    const ids = [...html.matchAll(/data-index="\d+"[^>]*>\s*<div role="gridcell"[^>]*>(\d+)</g)].map((m) => Number(m[1]));
+    const ids = [...html.matchAll(/data-index="\d+"[^>]*>\s*<div role="gridcell"[^>]*><button[^>]*>(\d+)<\/button>/g)].map((m) => Number(m[1]));
     expect(ids).toEqual([103, 102, 101, 104, 105]);
     expect(html).toMatch(/aria-sort="descending"/);
   });

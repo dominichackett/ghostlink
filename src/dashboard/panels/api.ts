@@ -159,3 +159,25 @@ let sharedTickets: TicketApi | null = null;
 export function defaultTicketApi(): TicketApi {
   return (sharedTickets ??= createTicketApi());
 }
+
+/** Read routes of the ticket detail: `GET /api/tickets/{id}` (task 14.5) and `GET /api/pours/{id}/audit` (task 11.7). */
+export interface TicketDetailApi {
+  /** Latest revision, every revision, every delivery attempt and the Pour Record (Req 34.6). 404 for an unknown ticket. */
+  ticketDetail(ticketId: number): Promise<ApiResult<Wire>>;
+  /** Volume Audit Entries, ascending time (Req 38.8, 40.3). */
+  volumeAudit(ticketId: number): Promise<ApiResult<{ audit: Wire[] }>>;
+}
+
+export function createTicketDetailApi(fetchFn: FetchLike = (input, init) => fetch(input, init)): TicketDetailApi {
+  return {
+    ticketDetail: (id) => call(fetchFn, `/api/tickets/${id}`),
+    volumeAudit: (id) => call(fetchFn, `/api/pours/${id}/audit`),
+  };
+}
+
+let sharedDetail: TicketDetailApi | null = null;
+
+/** The api the ticket detail uses. */
+export function defaultTicketDetailApi(): TicketDetailApi {
+  return (sharedDetail ??= createTicketDetailApi());
+}

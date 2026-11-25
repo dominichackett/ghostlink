@@ -19,6 +19,10 @@
   transform: translate(-50%, -50%);
 }
 
+.content[data-size="wide"] {
+  width: min(calc(var(--size-dialog-width) * 2.25), calc(100vw - var(--space-6)));
+}
+
 .header {
   display: flex;
   align-items: flex-start;

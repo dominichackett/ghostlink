@@ -30,7 +30,7 @@ export const SCREENS: readonly ScreenEntry[] = [
   // Dispatch Dashboard
   { id: "Console", app: "dashboard", module: "src/dashboard/console/Console.tsx" },
   { id: "TicketForm", app: "dashboard", module: "src/dashboard/panels/TicketForm.tsx" },
-  { id: "TicketDetail", app: "dashboard", module: "src/dashboard/ui/TicketDetail.tsx" },
+  { id: "TicketDetail", app: "dashboard", module: "src/dashboard/panels/TicketDetail.tsx" },
   {
     id: "VolumeCorrectionDialog",
     app: "dashboard",

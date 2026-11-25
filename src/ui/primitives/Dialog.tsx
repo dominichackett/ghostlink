@@ -22,11 +22,14 @@ export interface DialogProps {
    * the element that had focus when it opened, so a keyboard user does not lose their place (WCAG 2.4.3).
    */
   returnFocusTo?: { current: HTMLElement | null };
+  /** `wide` is 2.25 times the default width, for a dialog that holds tables. */
+  size?: "default" | "wide";
 }
 
 /** Modal dialog on Radix Dialog. Radius 3, overlay elevation, 120 ms fade (Req 41.4, 42.6, 42.7). */
 export function Dialog({
   open, defaultOpen, onOpenChange, trigger, title, description, closeLabel = "Close", children, footer, returnFocusTo,
+  size = "default",
 }: DialogProps) {
   return (
     <RadixDialog.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
@@ -35,6 +38,7 @@ export function Dialog({
         <RadixDialog.Overlay className={styles.overlay} />
         <RadixDialog.Content
           className={`${overlay.surface} ${styles.content}`}
+          data-size={size === "wide" ? "wide" : undefined}
           // Radix moves focus with `preventScroll`, so when Tab wraps inside a dialog taller than the viewport the
           // focused control can stay scrolled out of view. Scroll it in (WCAG 2.4.7, 2.4.11).
           onFocus={(event) => {

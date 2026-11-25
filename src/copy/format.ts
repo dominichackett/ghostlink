@@ -48,6 +48,12 @@ export function formatLocalDateTime(utcMs: number): string {
   return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`;
 }
 
+/** `YYYY-MM-DD HH:mm:ss` in 24-hour America/Port_of_Spain time: a Pour Record time or an audit time (Req 38.8, 48.5). */
+export function formatLocalDateTimeSeconds(utcMs: number): string {
+  const p = partsOf(utcMs);
+  return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second}`;
+}
+
 const LOCAL_DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})$/;
 
 /**

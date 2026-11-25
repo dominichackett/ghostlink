@@ -618,3 +618,79 @@ export const volumeMessages = {
   failed: (ticketId: number, server: string) =>
     `Ticket ${ticketId} volumes were not corrected. ${server} Press APPLY to retry. The same Correction ID is sent, so a repeat cannot apply twice.`,
 } as const;
+
+// Ticket detail (task 20.8; Req 38.8, 39.1, 39.4, 39.5, 46.9, 46.11, 48.4, 48.5, 49.3). Field names that the ticket
+// list already has (ORDERED, RETURN REASON, ON-SITE WAIT, SITE DEMURRAGE, CORRECTED) come from `ticketListLabels`.
+export const ticketDetailLabels = {
+  open: (ticketId: number) => `Open ticket ${ticketId}`,
+  title: (ticketId: number) => `TICKET ${ticketId}`,
+  latest: "LATEST REVISION",
+  history: "REVISION HISTORY",
+  attempts: "DELIVERY ATTEMPTS",
+  pour: "POUR RECORD",
+  audit: "VOLUME AUDIT",
+  correct: "CORRECT VOLUMES",
+  retry: "RETRY",
+  callSign: "CALL SIGN",
+  customer: "CUSTOMER",
+  jobSite: "JOB SITE",
+  mix: "MIX",
+  volume: "VOLUME",
+  batchTime: "BATCH TIME",
+  plant: "BATCHING PLANT",
+  notes: "NOTES",
+  status: "STATUS",
+  delivery: "DELIVERY",
+  revision: "REV",
+  action: "ACTION",
+  stored: "STORED",
+  attempt: "NO",
+  transport: "TRANSPORT",
+  started: "STARTED",
+  ended: "ENDED",
+  result: "RESULT",
+  acked: "ACKNOWLEDGED",
+  signee: "SIGNEE NAME",
+  arrived: "ARRIVED",
+  pourStarted: "POUR STARTED",
+  pourComplete: "POUR COMPLETE",
+  returnedAt: "RETURN TIME",
+  poured: "VOLUME POURED",
+  returned: "VOLUME RETURNED",
+  auditAt: "TIME",
+  auditBy: "CHANGED BY",
+  pouredBefore: "POURED BEFORE",
+  pouredAfter: "POURED AFTER",
+  returnedBefore: "RETURNED BEFORE",
+  returnedAfter: "RETURNED AFTER",
+  reasonBefore: "REASON BEFORE",
+  reasonAfter: "REASON AFTER",
+  /** A value the driver or dispatcher has not reported. */
+  noValue: "NOT REPORTED",
+  /** An old value of the first audit entry of a ticket, which had no Pour Record before (Req 38.7). */
+  notSet: "NOT SET",
+  noReason: "NONE",
+  unassigned: "UNASSIGNED",
+  historyTable: "Revisions",
+  attemptsTable: "Delivery attempts",
+  auditTable: "Volume audit entries",
+  offlineLine: (ticketId: number, last: string | null) =>
+    `TICKET ${ticketId}: no connection to the server. Showing ticket data${last ? ` from ${last}` : ""}. History, attempts and audit are not refreshed.`,
+} as const;
+
+/** One state of a ticket detail section. Each names the ticket, the condition and the action (Req 46.9, 48.6). */
+export const ticketDetailStates = {
+  loading: (ticketId: number, what: string) => `TICKET ${ticketId}: loading the ${what}.`,
+  error: (ticketId: number, what: string, reason: string) =>
+    `TICKET ${ticketId}: the ${what} could not be read. ${reason} Press RETRY.`,
+  offline: (ticketId: number, what: string) =>
+    `TICKET ${ticketId}: no connection to the server. The ${what} loads when the connection returns.`,
+  missing: (ticketId: number) =>
+    `TICKET ${ticketId}: the ticket is not in the ticket list. Close this window and check the Ticket ID.`,
+  noPour: (ticketId: number) =>
+    `TICKET ${ticketId}: no Pour Record. The driver has not reported a pour. The record appears when the pour is reported.`,
+  noAudit: (ticketId: number) =>
+    `TICKET ${ticketId}: no Volume Audit Entry. An entry appears when a dispatcher or the driver changes the volumes.`,
+  noAttempts: (ticketId: number) => `TICKET ${ticketId}: no delivery attempt yet. The first attempt starts when the ticket is sent.`,
+  sections: { ticket: "ticket", history: "revision history", attempts: "delivery attempts", audit: "volume audit entries" },
+} as const;

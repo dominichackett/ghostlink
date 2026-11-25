@@ -65,7 +65,8 @@
 }
 
 /* Row controls fit the 28 px row. They are above the 24 px minimum target of WCAG 2.5.8. */
-.row-button {
+.row-button,
+.ticket-link {
   min-width: 0;
   min-height: var(--size-row-compact);
   padding: 0 var(--space-4);
