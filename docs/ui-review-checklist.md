@@ -129,3 +129,4 @@ Each later screen record must name its own primary labels in its UI-45.14 row.
 | UI-49.7 | Zero serious or critical axe-core violations in every theme | axe | [ ] |
 
 > UI-49.1 manual screen-reader pass: the NVDA or VoiceOver pass over all Driver and Dashboard screens moved from checkpoint 19 to the final checkpoint (task 21). Until it is done, a [x] on UI-49.1 covers the automated subset only (axe-core and the layout, contrast, keyboard and motion checks). No manual screen-reader item is ticked.
+> The script for that pass, with setup and the expected announcements for all 16 screens, is `docs/screen-reader-pass.md`.

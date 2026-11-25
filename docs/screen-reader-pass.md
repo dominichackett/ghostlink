@@ -1,0 +1,501 @@
+# Manual screen-reader pass (UI-49.1, Req 49.1)
+
+You run this script yourself. NVDA covers the Dashboard. VoiceOver (iOS Safari) or TalkBack (Android Chrome) covers the Driver App. Nothing here is ticked. Every Result cell starts as `[ ]`, and `docs/ui-review-checklist.md` stays unticked until you have run the pass and decided.
+
+Every expected announcement below comes from the code in `src/copy/terms.ts`, `src/copy/panel-states.ts`, `src/copy/alert-text.ts`, `src/driver/ui/`, `src/dashboard/` and `src/ui/`. Where the text depends on data, the table gives the pattern with the value of the fixture in this document.
+
+Contents: [1 Setup](#1-setup) | [2 Driver App](#2-driver-app-voiceover-or-talkback) | [3 Dashboard](#3-dashboard-nvda) | [4 How to report](#4-how-to-report)
+
+---
+
+## 1. Setup
+
+### 1.1 How to read the tables
+
+| Mark | Meaning |
+|---|---|
+| `[ ]` | Not run (the state in which this file ships). |
+| `[x]` | You heard the name, role and state in the Expected column. |
+| `[!]` | You heard something else, or nothing. Write the step ID and what you heard (section 4). |
+| `[-]` | The step could not be reached. Say why. |
+
+- Names are in double quotes. Roles and states follow after commas. NVDA, VoiceOver and TalkBack word the role differently ("toggle button", "switch", "check box", "edit", "combo box", "pop-up button"). Compare the **name**, the **role** and the **state** (pressed, checked, selected, invalid, dimmed or disabled, collapsed or expanded), not the exact phrase.
+- Driver App gestures: **Next** is swipe right and **Previous** is swipe left (VoiceOver and TalkBack). **Activate** is double-tap. **Top** is touch the top of the screen, or on VoiceOver a two-finger tap to stop speech followed by touching the top of the screen.
+- Dashboard keys (NVDA): **Next control** is `Tab`. **Read next line** is `Down Arrow` in browse mode. `H` jumps to the next heading and `D` to the next landmark. `NVDA+F7` opens the Elements list. `NVDA+Space` switches between browse and focus mode. `NVDA+F2`, then a key, passes that key to the page.
+- A row marked **Risk** has a mismatch that the code review expects. It is still a step. Record what you hear.
+
+### 1.2 Settings
+
+**NVDA** (Windows, Edge or Chrome, current stable):
+
+- Settings, Browse Mode: "Use screen layout" off, "Automatic focus mode for focus changes" on.
+- Settings, Object Presentation: "Report dynamic content changes" on. Live regions are not spoken without it.
+- Settings, Document Formatting: report headings, landmarks and regions, tables, lists, and table row and column headers.
+- Settings, Speech: symbol level "most", so codes such as `DUMP_TRUCK` and `AST (UTC-4)` are spoken as written.
+- Tools, Speech Viewer: switch it on. Copy the exact lines from it into your report.
+- Single-letter Dashboard shortcuts (`1`-`4`, `N`, `A`, `D`, `/`, `?`) clash with NVDA browse-mode quick keys. Press `NVDA+F2` first, or switch to focus mode with `NVDA+Space`, whenever a step says "pass-through". Report if a shortcut works without it, or fails with it.
+
+**VoiceOver** (iPhone, Safari):
+
+- Settings, Accessibility, VoiceOver, Verbosity: hints on, punctuation "some".
+- Settings, Accessibility, VoiceOver, Rotor: add Headings, Landmarks, Form Controls and Links.
+- Settings, Accessibility, VoiceOver, Caption Panel: on. It shows the spoken text so you can copy it.
+- Portrait first. Repeat the Main screen and the entry screens once in landscape.
+
+**TalkBack** (Android, Chrome):
+
+- TalkBack settings, Verbosity: high.
+- TalkBack settings, Advanced, Developer settings, Display speech output: on.
+- Reading controls: add Headings, Controls and Landmarks.
+- Do not use the system Back gesture to close a dialog. The page does not handle it and Back leaves the page. Use the dialog's close or cancel button.
+
+### 1.3 Dashboard: get realistic state without MySQL
+
+`npm run dev` starts `server.ts` without a database when no `MYSQL_*` variables are set (the log says `MySQL is not configured, running without a database`). `/ws` then closes with code 1013 and every panel shows its OFFLINE state with no data. That is useful for the offline wording only.
+
+The e2e stubs (`tests/e2e/helpers/dashboard.ts`) are Playwright `page.route` and `routeWebSocket` handlers. A normal browser cannot load them. A browser that Playwright starts can, and Playwright can leave that browser open for you. The simplest route is a scratch spec:
+
+1. Create `tests/e2e/dashboard/zz-sr-manual.spec.ts` with the code below. Do not commit it. Delete it after the pass.
+2. Start NVDA, then run in PowerShell from the repository root:
+
+```powershell
+$env:SR_PASS = "1"          # visible browser, stays open until you close the window
+$env:SR_STEP_S = "45"       # seconds between the three timed events (see below)
+$env:SR_CHANNEL = "msedge"  # or "chrome"
+npx playwright test tests/e2e/dashboard/zz-sr-manual.spec.ts --project=dash-dark-compact
+```
+
+3. Playwright starts its own server on `127.0.0.1:3100` (`webServer` in `playwright.config.ts`, reused if one is already running) and opens Edge or Chrome. The window is 1366 x 768 in the dark theme, so the compact layout applies: INVENTORY and VOLUMES are tabs, not side by side. Close the window to end the run.
+4. Do not press LISTEN unless a step says so. It asks the browser for the real microphone.
+
+What you will see: the clock reads `14:32:07 AST (UTC-4)` and does not move. There are 10 trucks, 6 tickets, 7 alerts (3 critical, 4 warning), inventory, hydration, billing and tonnage data, and the pour records of tickets 10482 and 10470. `GET /api/config` is answered by the real server, so call signs, return reasons and the 0.5 m³ tolerance are the configured ones. The first volume correction and the first tonnage correction fail with 503 on purpose, and the retry succeeds, so the error announcement can be checked. Ticket creation, edit, resend and cancel reach the real server without a database and come back with an error.
+
+Timed events (printed in the terminal as `[sr-pass] +45 s: ...`), at 1, 2 and 3 times `SR_STEP_S`:
+
+| Time | Event | Expected live announcement |
+|---|---|---|
+| +45 s | Critical alert `HYDRATION_EXPIRY` for MIX-04 | Assertive (`role="alert"`): `Critical: HYDRATION EXPIRY MIX-04. Truck MIX-04 passed its hydration limit. Call the driver.` |
+| +90 s | Warning alert `LOW_STOCK` at CONCRETE_PLANT_2 | Polite (`role="status"`): `Warning: LOW STOCK CONCRETE_PLANT_2. CONCRETE_PLANT_2 LIMESTONE stock is 90.0 t, below 100.0 t. Order aggregate.` |
+| +135 s | Connection to the server lost | Polite panel lines such as `ALERTS: no connection to the server. New alerts will not appear until the connection returns.` and `FLEET: no connection to the server. Showing data from 14:31:07.` |
+
+<details>
+<summary>Code of <code>tests/e2e/dashboard/zz-sr-manual.spec.ts</code></summary>
+
+```ts
+import { test } from "@playwright/test";
+import { TICKET_FIXTURE, openConsole } from "../helpers/dashboard";
+
+// Scratch file for the manual screen-reader pass (docs/screen-reader-pass.md). Do not commit it.
+// With SR_PASS=1 it opens the Dashboard in a visible browser with the e2e stubs and keeps the window open until you
+// close it. Without SR_PASS it runs headless, loads the same state and ends.
+// Timed events, so the live regions can be checked: a critical alert at STEP s, a warning alert at 2 x STEP s and a
+// lost connection at 3 x STEP s. Each one is printed in the terminal when it fires.
+
+const STEP_S = Number(process.env.SR_STEP_S ?? 45);
+
+test.use({
+  channel: (process.env.SR_CHANNEL as "msedge" | "chrome" | undefined) ?? "msedge",
+  headless: process.env.SR_PASS !== "1",
+  launchOptions: { args: ["--force-renderer-accessibility"] },
+});
+
+const json = (status: number, body: unknown) => ({ status, contentType: "application/json", body: JSON.stringify(body) });
+const NOW = "2025-03-12T18:32:00.000Z";
+
+test("dashboard state for the screen-reader pass", async ({ page }, testInfo) => {
+  test.setTimeout(0);
+  let volumePosts = 0;
+  let tonnagePosts = 0;
+  const handle = await openConsole(page, testInfo, {
+    state: "ready",
+    ops: true,
+    ticketData: { tickets: TICKET_FIXTURE.tickets, pours: TICKET_FIXTURE.pours, demurrage: TICKET_FIXTURE.demurrage },
+    before: async (p) => {
+      // Ticket detail reads. Each ticket has one revision and one delivery attempt, and no audit entry.
+      await p.route(/\/api\/tickets\/\d+$/, (r) => {
+        const id = Number(/tickets\/(\d+)/.exec(r.request().url())![1]);
+        const t = TICKET_FIXTURE.tickets.find((x) => x.ticketId === id) ?? TICKET_FIXTURE.tickets[0];
+        return r.fulfill(json(200, {
+          ticket: t,
+          revisions: [{
+            revision: t.revision, action: "ISSUE", ticketStatus: t.ticketStatus, deliveryState: t.deliveryState,
+            customer: t.customer, jobSite: t.jobSite, mixDesign: t.mixDesign, volumeTenths: t.volumeTenths,
+            batchTime: t.batchTime, createdAt: t.batchTime,
+          }],
+          attempts: [{ revision: t.revision, attemptNo: 1, transport: "INTERNET", startedAt: t.batchTime, endedAt: t.batchTime, result: "PUSHED" }],
+        }));
+      });
+      await p.route(/\/api\/pours\/\d+\/audit$/, (r) => r.fulfill(json(200, { audit: [] })));
+      // The first correction of each kind fails with 503 so the error announcement can be checked. The retry succeeds.
+      await p.route(/\/api\/pours\/10482\/corrections$/, (r) => {
+        volumePosts += 1;
+        if (volumePosts === 1) return r.fulfill(json(503, { error: "The database is unavailable." }));
+        return r.fulfill(json(200, { ...TICKET_FIXTURE.pours[0], corrected: true }));
+      });
+      await p.route(/\/api\/tonnage\/2\/corrections$/, (r) => {
+        tonnagePosts += 1;
+        if (tonnagePosts === 1) return r.fulfill(json(503, { error: "The database is unavailable." }));
+        return r.fulfill(json(200, { id: 2, callSign: "DUMP-01", tonnageTenths: 185, tonnageSource: "ENTERED", corrected: true }));
+      });
+    },
+  });
+
+  const at = (n: number, what: string, run: () => void) =>
+    setTimeout(() => {
+      console.log(`[sr-pass] +${n * STEP_S} s: ${what}`);
+      run();
+    }, n * STEP_S * 1000);
+  at(1, "critical alert HYDRATION EXPIRY MIX-04", () =>
+    handle.send({ type: "alert", alert: { id: 6, type: "HYDRATION_EXPIRY", status: "ACTIVE", callSign: "MIX-04", remainingSeconds: 0, createdAt: NOW } }));
+  at(2, "warning alert LOW STOCK CONCRETE_PLANT_2", () =>
+    handle.send({ type: "alert", alert: { id: 7, type: "LOW_STOCK", status: "ACTIVE", plantCode: "CONCRETE_PLANT_2", aggregate: "LIMESTONE", levelTenths: 900, thresholdTenths: 1000, createdAt: NOW } }));
+  at(3, "connection to the server lost", () => handle.disconnect());
+
+  if (process.env.SR_PASS === "1") await page.waitForEvent("close", { timeout: 0 });
+});
+```
+
+</details>
+
+### 1.4 Driver App: start the server and reach it from a phone
+
+Use a production build, not `npm run dev`. Next.js blocks `/_next/*` requests from another origin in dev mode unless `allowedDevOrigins` is set (this repository does not set it), so a phone gets a page that never becomes interactive. `npm start` runs `cross-env NODE_ENV=production tsx server.ts` and listens on `0.0.0.0:3000`.
+
+```powershell
+npm run build
+npm start
+```
+
+Find the LAN address and let the phone in (second command needs an administrator PowerShell; remove the rule afterwards):
+
+```powershell
+Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -match '^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)' } | Select-Object IPAddress, InterfaceAlias
+New-NetFirewallRule -DisplayName "GhostLink SR pass" -Direction Inbound -Protocol TCP -LocalPort 3000 -Action Allow -Profile Private
+Remove-NetFirewallRule -DisplayName "GhostLink SR pass"   # after the pass
+```
+
+URLs: Driver App `http://<LAN-IP>:3000/driver`, Dashboard `http://localhost:3000/dashboard`. The phone and the PC must be on the same network.
+
+**A plain-HTTP LAN address is not a secure context.** `navigator.mediaDevices` and geolocation are missing there, and `AudioContext.audioWorklet` is undefined, so `ModemHost.initTx` (`src/modem/modem-host.ts`) fails and the app shows the AUDIO FAULT screen after you choose a call sign. Use that on purpose for the AudioFault section. For every other Driver screen, open the app from a secure origin:
+
+- **Android (TalkBack):** connect by USB with USB debugging on, run `adb reverse tcp:3000 tcp:3000`, and open `http://localhost:3000/driver` on the phone. `localhost` is a secure context.
+- **iPhone (VoiceOver):** needs HTTPS. Either (a) run `cloudflared tunnel --url http://localhost:3000` and open the `https://....trycloudflare.com/driver` address it prints (internet needed, the address is public while it runs, stop it after the pass), or (b) install mkcert, run `mkcert -install; mkcert <LAN-IP>`, run `npx local-ssl-proxy --source 3443 --target 3000 --cert <LAN-IP>.pem --key <LAN-IP>-key.pem`, install `rootCA.pem` on the iPhone and enable full trust for it (Settings, General, About, Certificate Trust Settings), then open `https://<LAN-IP>:3443/driver`.
+
+Allow the microphone and location when the browser asks, except where a step says to refuse. Reset between runs: Menu, then CHANGE DRIVER, or clear the site data for the host.
+
+**State without MySQL.** The server answers `/api/config` without a database, so call signs, buttons and Route work. `GET /api/tickets/pending` and the ticket stream fail, so there is no Active Ticket, and `POST /api/frames` fails, so a status goes out over VHF (audio from the phone speaker) and the confirmation reads `SENT: <STATUS> / VHF`.
+
+| Reachable without MySQL | Needs an Active Ticket (needs MySQL) |
+|---|---|
+| CallSignSelect, Main, MenuSheet, AudioFault, HaulEntry, NoTicketNotice, Directions (from the menu, destination is the route destination) | PourEntry, TicketView, CancelNotice, and Directions to a ticket site |
+
+The e2e stubs of the Driver App also live in the browser that Playwright starts and cannot reach a phone. The simplest way to get the ticket screens is a throwaway MySQL 8 in Docker (database `ghostlink` is the default name in `src/server/db/pool.ts`; migrations run on first connect):
+
+```powershell
+docker run -d --name ghostlink-sr -e MYSQL_ROOT_PASSWORD=sr-pass -e MYSQL_DATABASE=ghostlink -p 3306:3306 mysql:8
+docker logs ghostlink-sr --tail 3          # wait for "ready for connections" (about 30 s)
+$env:MYSQL_HOST = "127.0.0.1"; $env:MYSQL_USER = "root"; $env:MYSQL_PASSWORD = "sr-pass"
+npm start
+# after the pass
+docker rm -f ghostlink-sr
+```
+
+Never point these variables at a real database. Then open `http://localhost:3000/dashboard` on the PC, press `N`, and create this ticket for MIX-01: Ticket ID `10482`, Customer `Kamal Construction`, Job site `Arima`, Site latitude `10.6373`, Site longitude `-61.2819`, Mix design `C25`, Volume `6.0`, Batch time as filled in, Notes `Gate B. Call the site foreman 30 min before arrival.`, Batching plant None. With the Driver App open as MIX-01, the ticket arrives within seconds. To get the cancellation notice, use the ticket row's Actions menu, "Cancel ticket", then CANCEL TICKET. If you cannot run Docker, mark PourEntry, TicketView and CancelNotice `[-]` with the reason, and say so in your report.
+
+Driver call signs in the configuration: DUMP-01, DUMP-02, DUMP-03 (dump trucks, status buttons LOADED, EN ROUTE, DUMPED AT HOPPER, RETURNING) and MIX-01, MIX-02 (ready-mix trucks, buttons LOADED, EN ROUTE, ARRIVED ON SITE, POUR STARTED, POUR COMPLETE, RETURNING, RETURNED TO PLANT). Dump trucks haul 5.0 t to 30.0 t, with 20.0 t as the nominal load.
+
+---
+
+## 2. Driver App (VoiceOver or TalkBack)
+
+All Driver screens are in `/driver`. Every screen replaces the previous one and none moves focus (`DriverApp.tsx`, no screen calls `focus()`), so "on arrival" in the tables means: note whether anything is spoken by itself, then go to Top and read forward. The page title is `GhostLink` on every screen (`src/app/layout.tsx`).
+
+### 2.1 CallSignSelect
+
+Open: `/driver` with no stored call sign (first launch or site data cleared). Source: `CallSignSelect.tsx`, `DriverApp.tsx`.
+
+| # | Step | Expected announcement | Result |
+|---|---|---|---|
+| CS-1 | Open the page and wait. | Briefly: heading level 1 `"STARTING"` and a status `"Driver App is loading the configuration. Wait a moment."` (may pass too quickly to hear; note it). | `[ ]` |
+| CS-2 | When `SELECT CALL SIGN` appears, do nothing. | No automatic announcement is expected (no focus move, no live region). Write down what you hear. | `[ ]` |
+| CS-3 | Top, then Next. | Landmark `main`. Heading level 1 `"SELECT CALL SIGN"`. | `[ ]` |
+| CS-4 | Next. | Text `"Tap your vehicle call sign. The app keeps it until you tap Change Driver."` | `[ ]` |
+| CS-5 | Next. | A list named `"call sign"` with 5 items. | `[ ]` |
+| CS-6 | Next through the 5 buttons. | Buttons `"DUMP-01 DUMP_TRUCK"`, `"DUMP-02 DUMP_TRUCK"`, `"DUMP-03 DUMP_TRUCK"`, `"MIX-01 READY_MIX"`, `"MIX-02 READY_MIX"`, in that order. The truck icon is silent. Pattern: `"<CALL SIGN> <VEHICLE CLASS>"`. | `[ ]` |
+| CS-7 | Open the Headings rotor or reading control. | One heading only: `"SELECT CALL SIGN"`. | `[ ]` |
+| CS-8 | Activate `"MIX-01 READY_MIX"`. | Main replaces this screen. Focus is not placed on the new screen: note what is spoken. Then go to Top. `SELECT CALL SIGN` is gone. | `[ ]` |
+
+### 2.2 Main
+
+Open: select MIX-01 (with the ticket 10482 if you have MySQL). Source: `Main.tsx`, `StatusBlock.tsx`, `IndicatorStrip.tsx`, `TicketCard.tsx`, `Notices.tsx`, `StatusButton.tsx`. For the notice steps, refuse the microphone when the browser asks.
+
+| # | Step | Expected announcement | Result |
+|---|---|---|---|
+| MA-1 | Top, Headings rotor. | Landmark `main`. **Risk:** Main has no heading, so the Headings list is expected to be empty (`Main.tsx` renders no `h1`). | `[ ]` |
+| MA-2 | Next from the top, three stops. | `"MIX-01"` (text). `"Theme"`, toggle button, not pressed (Day) or pressed (Night). `"Menu"`, button. **Risk:** the visible words DAY and NIGHT are not spoken because the control has `aria-label="Theme"` (`ThemeToggle.tsx:32`). | `[ ]` |
+| MA-3 | Next. | Button `"NO STATUS SENT. ROUTE NOT SET. Change route"`. After a status and a route: `"<STATUS>. <SOURCE> > <DESTINATION>. Change route"`. | `[ ]` |
+| MA-4 | Next. | Group `"Link status"`: `"TX"` `"INTERNET"` (or `"VHF"`), `"GPS"` `"FIX"` `"<n> s"` (or `"NO FIX"`), `"BEACON"` `"ACTIVE"`, then button `"PAUSE"`. | `[ ]` |
+| MA-5 | Activate `"PAUSE"`. | The button is now named `"RESUME"` and BEACON reads `"PAUSED"`. The strip is not a live region, so no automatic announcement is expected. Activate `"RESUME"` to restore. | `[ ]` |
+| MA-6 | Next (with a ticket). | Region `"Active ticket"`. Button `"TICKET 10482 r1 KAMAL CONSTRUCTION 6.0 m³ ARIMA"`. Button `"DIRECTIONS"`. | `[ ]` |
+| MA-7 | Next through the status buttons. | `"LOADED"`, `"EN ROUTE"`, `"ARRIVED ON SITE"`, `"POUR STARTED"`, `"POUR COMPLETE"`, `"RETURNING"`, `"RETURNED TO PLANT"`, each a button and none dimmed. (Dump trucks: `"LOADED"`, `"EN ROUTE"`, `"DUMPED AT HOPPER"`, `"RETURNING"`.) | `[ ]` |
+| MA-8 | Activate `"EN ROUTE"`. | Polite live region (`aria-live="polite"` on the status block): `"SENT: EN ROUTE / VHF"` (or `/ INTERNET`) and the time `HH:mm:ss`. While sending, the second line reads `"SENDING OVER VHF"` and the status buttons are dimmed. **Risk:** `StatusButton.tsx:51-74` activates on pointer-up or Enter/Space key-up and cancels `click`. A screen reader double-tap sends a click, so the button may do nothing. If nothing is sent, mark `[!]` and say so. | `[ ]` |
+| MA-9 | Wait 5 s. | The confirmation line is replaced by the idle button `"EN ROUTE. <ROUTE>. Change route"`. Note whether this is read out a second time. | `[ ]` |
+| MA-10 | Activate the status block button. | Dialog `"Route"`. Focus on `"Close menu"`, button (the Route dialog reuses that label). Then combo boxes `"From"` and `"To"`, button `"DONE"`. Activate `"DONE"`: focus returns to the status block button. | `[ ]` |
+| MA-11 | With the microphone refused, on arrival or after reload. | Assertive alert (`role="alert"`) `"VHF ticket receipt is off. Tap Enable to allow the microphone."` then button `"ENABLE"`. | `[ ]` |
+| MA-12 | Rotate to landscape. | Same reading order and names as MA-2 to MA-7. | `[ ]` |
+
+### 2.3 MenuSheet
+
+Open: Main, activate `"Menu"`. Source: `MenuSheet.tsx`, `ui/primitives/Dialog.tsx`, `Notices.tsx`.
+
+| # | Step | Expected announcement | Result |
+|---|---|---|---|
+| MS-1 | Activate `"Menu"`. | Dialog `"Menu"`. Focus moves into the dialog, onto the first control, `"Close menu"`, button. | `[ ]` |
+| MS-2 | Next. | Button `"DIRECTIONS"`. | `[ ]` |
+| MS-3 | Next. | Radio group `"Theme"`: `"AUTO"`, `"DAY"`, `"NIGHT"`, each a radio button. Exactly one is checked. The text `"Theme"` is also read once as plain text. **Risk:** the radios are separate tab and swipe stops with no arrow-key movement (`MenuSheet.tsx:63-83`). | `[ ]` |
+| MS-4 | Activate `"NIGHT"`. | `"NIGHT"`, radio button, checked. The page changes theme. | `[ ]` |
+| MS-5 | Next. | `"Vibration"`, switch, on or off. The words ON and OFF are hidden from the reader (`aria-hidden`), so the state comes from the switch role only. | `[ ]` |
+| MS-6 | Activate the switch. | State flips (`"Vibration"`, switch, off or on). | `[ ]` |
+| MS-7 | Next. | Region `"Notices"`. It always contains the status `"Beaconing pauses while the app is in the background or the screen is locked. Keep the app open."` With the microphone refused it also has `"VHF ticket receipt is off because the microphone is blocked. Tap Enable to receive tickets by radio."` (alert) and button `"ENABLE"`. With no GPS fix after a send: `"GPS has no fix. Move to open sky. Frames send with position 0.0, 0.0."` | `[ ]` |
+| MS-8 | Next. | Button `"CHANGE DRIVER"`. | `[ ]` |
+| MS-9 | Next once more. | Focus stays inside the dialog (it wraps or stops). Main behind it, such as `"Theme"` or the status buttons, is not reachable. | `[ ]` |
+| MS-10 | Activate `"Close menu"`. | Dialog closes. Focus returns to `"Menu"`, button. | `[ ]` |
+
+### 2.4 AudioFault
+
+Open: use the plain-HTTP LAN address (section 1.4), `http://<LAN-IP>:3000/driver`, and choose a call sign. If Main loads instead, the fault did not occur: mark the section `[-]` and say what the address was. Source: `AudioFault.tsx`, `modem-host.ts`.
+
+| # | Step | Expected announcement | Result |
+|---|---|---|---|
+| AF-1 | Choose a call sign and wait. | The new screen contains an assertive alert, so `"Audio subsystem failed to start. Transmission is disabled. Reload the app and allow audio."` is expected to be spoken without you moving. Note whether it is. | `[ ]` |
+| AF-2 | Top, then Next. | Landmark `main`. Heading level 1 `"AUDIO FAULT"` (icon silent). | `[ ]` |
+| AF-3 | Next. | Text `"Audio subsystem failed to start. Transmission is disabled. Reload the app and allow audio."` | `[ ]` |
+| AF-4 | Next. | Button `"RELOAD"` (icon silent). | `[ ]` |
+| AF-5 | Next once more, and open the Headings list. | Nothing else is on the screen. No status buttons. One heading: `"AUDIO FAULT"`. | `[ ]` |
+| AF-6 | Activate `"RELOAD"`. | The page reloads and starts again (`"STARTING"`). | `[ ]` |
+
+### 2.5 HaulEntry
+
+Open: DUMP-01 on Main (set a Route first with TAPANA_QTZ as From, so the source is chosen), activate `"LOADED"`. Source: `HaulEntry.tsx`, `Keypad.tsx`, `ui/primitives/Select.tsx`, `copy/terms.ts` (`haulLabels`, `tonnageMessages`).
+
+| # | Step | Expected announcement | Result |
+|---|---|---|---|
+| HE-1 | Activate `"LOADED"` on Main. | Haul Entry replaces Main and nothing is sent yet. No focus move: note what is spoken. **Risk:** same activation path as MA-8. | `[ ]` |
+| HE-2 | Top, then Next. | Landmark `main`. Heading level 1 `"HAUL ENTRY"`. Then `"DUMP-01 TAPANA_QTZ Quartzite"` (the source part only when a source is chosen). | `[ ]` |
+| HE-3 | Next. | `"NET TONNAGE"`, status (an `output`, polite live region), `"20.0 t"` (the last tonnage for the call sign, else the nominal load). | `[ ]` |
+| HE-4 | Next. | `"Source"`, combo box, `"Quartzite"`. Activate: a list with `"Quartzite"` and `"Blue limestone"`, the chosen one marked selected. Choose one. | `[ ]` |
+| HE-5 | Next. | `"Scale ticket number"`, edit. | `[ ]` |
+| HE-6 | Next. | Group `"Net tonnage keypad"` with buttons `"1"` to `"9"`, `"Decimal point"`, `"0"`, `"Delete last digit"`. | `[ ]` |
+| HE-7 | Activate `"3"`, `"5"`, `"Decimal point"`, `"0"`. | Each key press updates the value. The polite live region reads the entry so far followed by `"t"`: `"3 t"`, `"35 t"`, ending with `"35.0 t"`. The first key replaces the `20.0 t` prefill. | `[ ]` |
+| HE-8 | Next to `"CONFIRM"`, activate it. | Assertive alert (`role="alert"`) `"Net tonnage 35.0 t is above the 30.0 t maximum. Enter 30.0 t or less."` The tonnage value is marked invalid. Focus does not move. | `[ ]` |
+| HE-9 | Activate `"Delete last digit"` until empty, enter `1`, `8`, `Decimal point`, `5`. Choose a source. Activate `"CONFIRM"`. | The error is cleared. The button reads `"SENDING"` while busy. The screen closes to Main and the status block says `"SENT: LOADED / VHF"` (or INTERNET) and the time. | `[ ]` |
+| HE-10 | Reopen, with no source chosen, and activate `"CONFIRM"`. | Alert `"Source is not selected. Select the source quarry, then tap Confirm."` and the `"Source"` combo box is marked invalid. | `[ ]` |
+| HE-11 | Next after `"CONFIRM"`. | Button `"CANCEL"`. Activate: back to Main, nothing sent. | `[ ]` |
+
+### 2.6 PourEntry
+
+Open: MIX-01 with ticket 10482 (6.0 m³) on Main, activate `"POUR COMPLETE"`. Needs MySQL. Source: `PourEntry.tsx`, `ui/primitives/ToggleGroup.tsx`, `copy/terms.ts` (`pourLabels`, `pourMessages`, `pourValuesLine`). Return reasons are those of the configuration: Customer refused, Site not ready, Excess order, Rejected, quality, Hydration expired, Other.
+
+| # | Step | Expected announcement | Result |
+|---|---|---|---|
+| PE-1 | Activate `"POUR COMPLETE"` on Main. | Pour Entry replaces Main. No focus move: note what is spoken. | `[ ]` |
+| PE-2 | Top, then Next. | Landmark `main`. Heading level 1 `"POUR COMPLETE"`. Then `"TICKET VOLUME"` `"6.0 m³"`. | `[ ]` |
+| PE-3 | Next. | Toggle button, pressed, for the volume poured: `"VOLUME POURED 6.0 m³ EDITING"`. **Risk:** the value is an `output` with `aria-labelledby` that points at the button's own label (`PourEntry.tsx:131`), so the name may be read as `"VOLUME POURED VOLUME POURED EDITING"` with no number. | `[ ]` |
+| PE-4 | Next. | Toggle button, not pressed: `"VOLUME RETURNED 0.0 m³ OVERRIDE"`, with `"OVERRIDE"` as its description. **Risk:** same as PE-3 (`PourEntry.tsx:154`). | `[ ]` |
+| PE-5 | Next to the keypad group. | `"Volume poured keypad"`, group, with buttons `"1"` to `"9"`, `"Decimal point"`, `"0"`, `"Delete last digit"`. | `[ ]` |
+| PE-6 | Activate `"4"`, `"Decimal point"`, `"0"`. | Polite live regions: the poured value reads `"4.0 m³"` and the returned value follows to `"2.0 m³"`. A group `"Return reason"` appears with 6 options, none checked. | `[ ]` |
+| PE-7 | Activate `"CONFIRM"` with no reason. | Assertive alert `"Volume Returned 2.0 m³ needs a return reason. Select a reason."` followed by `"Poured 4.0 m³ · Returned 2.0 m³ · Ticket 6.0 m³ · Max total 6.5 m³"`. The `"Return reason"` group is described by the alert and marked invalid. | `[ ]` |
+| PE-8 | Activate `"Excess order"`. | `"Excess order"`, radio button, checked. The alert is removed. | `[ ]` |
+| PE-9 | Activate the volume returned toggle. | It becomes pressed and its state word changes to `"EDITING"`. The keypad group is now `"Volume returned keypad"`. | `[ ]` |
+| PE-10 | Set poured to `7.0` with the poured toggle, then `"CONFIRM"`. | Alert `"Volume Poured plus Volume Returned is above the permitted maximum total. Lower a volume."` and the values line `"Poured 7.0 m³ · Returned 0.0 m³ · Ticket 6.0 m³ · Max total 6.5 m³"`. Both volume toggles are described by the alert. | `[ ]` |
+| PE-11 | Next after the keypad. | `"Signee name"`, edit. Then `"CANCEL"` button, then `"CONFIRM"` button (DOM order: cancel first). | `[ ]` |
+| PE-12 | Enter valid volumes (`6.0`, returned `0.0`) and activate `"CONFIRM"`. | The screen closes to Main. Status block: `"SENT: POUR COMPLETE / VHF"` (or INTERNET). The ticket card is gone. | `[ ]` |
+
+### 2.7 NoTicketNotice
+
+Open: MIX-01 with no Active Ticket and no stored pour entry, on Main, activate `"POUR COMPLETE"`. Source: `NoTicketNotice.tsx`, `terms.ts` (`noTicketMessage`).
+
+| # | Step | Expected announcement | Result |
+|---|---|---|---|
+| NT-1 | Activate `"POUR COMPLETE"`. | The notice replaces Main. Note whether anything is spoken by itself. The message has `role="status"` but is present from the first render, so an automatic announcement is not certain. | `[ ]` |
+| NT-2 | Top, then Next. | Landmark `main`. Heading level 1 `"POUR COMPLETE"`. | `[ ]` |
+| NT-3 | Next. | `"No ticket is active, so dispatch will enter the volumes. Tap Confirm to report the pour complete, or Cancel."` (the info icon is silent). | `[ ]` |
+| NT-4 | Next. | `"CONFIRM"`, button, with the message of NT-3 read as its description. | `[ ]` |
+| NT-5 | Next. | `"CANCEL"`, button. Activate: back to Main, nothing sent. | `[ ]` |
+| NT-6 | Reopen, activate `"CONFIRM"`. | The button reads `"SENDING"`, then Main shows `"SENT: POUR COMPLETE / VHF"` (or INTERNET). | `[ ]` |
+
+### 2.8 TicketView
+
+Open: MIX-01 with ticket 10482 on Main, activate the ticket card button. Needs MySQL. Source: `TicketView.tsx`, `StatusDock.tsx`, `AllStatusesSheet.tsx`. Ticket values are those of section 1.4. The batch time is shown as `HH:mm` in Port of Spain time.
+
+| # | Step | Expected announcement | Result |
+|---|---|---|---|
+| TV-1 | Activate `"TICKET 10482 r1 KAMAL CONSTRUCTION 6.0 m³ ARIMA"`. | Ticket View replaces Main. No focus move: note what is spoken. | `[ ]` |
+| TV-2 | Top, then Next. | Landmark `main`. Heading level 1 `"TICKET 10482 r1"` (pattern `"TICKET <id> r<revision>"`). Then button `"CLOSE"`. | `[ ]` |
+| TV-3 | Next. | Region `"Active ticket"` (a focus stop). | `[ ]` |
+| TV-4 | Next through its contents. | Term and value pairs: `"Customer"` `"KAMAL CONSTRUCTION"`, `"Job site"` `"ARIMA"`, `"Mix design"` `"C25"`, `"Volume"` `"6.0 m³"`, `"Batch time"` `"<HH:mm>"`, `"Notes"` `"Gate B. Call the site foreman 30 min before arrival."` (`"NO NOTES"` when the ticket has none). | `[ ]` |
+| TV-5 | Next. | Button `"DIRECTIONS"`. | `[ ]` |
+| TV-6 | Next. | Region `"Status buttons"`. An empty status line. With no status sent: `"LOADED"`, `"EN ROUTE"`, `"ARRIVED ON SITE"` and `"ALL STATUSES"`, all buttons. | `[ ]` |
+| TV-7 | Activate `"ALL STATUSES"`. | Dialog `"ALL STATUSES"`. Focus on `"Close all statuses"`, button. Then the 7 status buttons of the ready-mix truck. | `[ ]` |
+| TV-8 | Activate `"Close all statuses"`. | Dialog closes. Focus returns to `"ALL STATUSES"`, button. | `[ ]` |
+| TV-9 | Activate `"EN ROUTE"` in the dock. | The status line under the region name is a polite status: `"SENT: EN ROUTE / VHF"` (or INTERNET). The three buttons move on to the next statuses. **Risk:** the same element flips between `role="status"` and `role="alert"` when a send fails (`StatusDock.tsx:36`), and a role change on an existing element is often not announced. | `[ ]` |
+| TV-10 | Activate `"CLOSE"`. | Back to Main. No focus move. | `[ ]` |
+
+### 2.9 Directions
+
+Open: ticket card icon button `"DIRECTIONS"` on Main, or `"DIRECTIONS"` in TicketView. Without a ticket: Menu, `"DIRECTIONS"`, with a Route destination set. Source: `Directions.tsx`, `ticket-screens.ts`, `terms.ts` (`directionsLabels`). Destination coordinates for the sample ticket are those of section 1.4.
+
+| # | Step | Expected announcement | Result |
+|---|---|---|---|
+| DI-1 | Activate `"DIRECTIONS"`. | Directions replaces the screen. No focus move: note what is spoken. | `[ ]` |
+| DI-2 | Top, then Next. | Landmark `main`. Heading level 1 `"DIRECTIONS"`. Button `"DISMISS"`. | `[ ]` |
+| DI-3 | Next. | `"Destination"` `"ARIMA"` (pattern: the job site, or the route destination, in capitals). | `[ ]` |
+| DI-4 | Online, with a GPS fix. Next. | `"Open in"`, then links `"Open in Google Maps"`, `"Open in Apple Maps"`, `"Open in Waze"`. The visible words are GOOGLE, APPLE and WAZE. The links open a new tab with no spoken warning. | `[ ]` |
+| DI-5 | Refuse location (or no fix), reopen. | Status `"GPS has no fix, so directions cannot start. Wait for a GPS fix. Status buttons still work."` and no links. | `[ ]` |
+| DI-6 | With the page open and a GPS fix, switch off Wi-Fi and mobile data, then reopen Directions. | Image `"Destination is 12.4 km away. Turn to bearing 87 deg relative to your heading."` (pattern `"Destination is <distance> away. Turn to bearing <n> deg relative to your heading."`). Then `"DISTANCE"` `"12.4 km"`, `"BEARING"` `"87 deg"`, `"ETA"` `"17 min"` (or `"UNAVAILABLE"` when you are not moving). The image label is not a live region: it is not announced again when the heading changes. | `[ ]` |
+| DI-7 | Next. | Region `"Status buttons"` as in TV-6. Activating a status here sends it as on Main. | `[ ]` |
+| DI-8 | Activate `"DISMISS"`. | Back to Main. No focus move. | `[ ]` |
+
+### 2.10 CancelNotice
+
+Open: MIX-01 with ticket 10482 on Main (or TicketView or Directions). On the Dashboard, cancel the ticket from the row's Actions menu. Needs MySQL. Source: `CancelNotice.tsx`, `ticket-screens.ts` (`resolveScreen`), `terms.ts` (`cancelNoticeMessage`).
+
+| # | Step | Expected announcement | Result |
+|---|---|---|---|
+| CN-1 | Leave the phone on Main, untouched, and cancel the ticket on the Dashboard. | The notice replaces Main by itself. Its alert is mounted with the screen, so `"Ticket 10482 for KAMAL CONSTRUCTION at ARIMA is cancelled. Directions now use the route destination. Tap Dismiss."` is expected to be spoken without any gesture. Pattern: `"Ticket <id> for <CUSTOMER> at <JOB SITE> is cancelled. ..."`. | `[ ]` |
+| CN-2 | Top, then Next. | Landmark `main`. Heading level 1 `"TICKET CANCELLED"` (warning icon silent). | `[ ]` |
+| CN-3 | Next. | The message of CN-1 as text. | `[ ]` |
+| CN-4 | Next. | Button `"DISMISS"`. | `[ ]` |
+| CN-5 | Next. | Region `"Status buttons"` with the status buttons (ticket gone, so the first three statuses and `"ALL STATUSES"`). | `[ ]` |
+| CN-6 | Repeat CN-1 with TicketView open, then with Directions open. | Same announcement. The notice replaces the open screen. | `[ ]` |
+| CN-7 | Activate `"DISMISS"`. | Back to Main. The ticket card is gone. No focus move. | `[ ]` |
+
+---
+
+## 3. Dashboard (NVDA)
+
+Run with the stubbed console of section 1.3 (`dash-dark-compact`). Dialogs are Radix dialogs: focus goes to the first focusable control, which is the `"Close"` icon button, and the page behind is hidden from the reader.
+
+### 3.1 Console
+
+Source: `Console.tsx`, `ConsoleHeader.tsx`, `AlertArea.tsx`, `AlertRow.tsx`, `FleetPanel.tsx`, `TicketList.tsx`, `DataTable.tsx`, `Panel.tsx`, `PanelState.tsx`, `shortcuts.ts`.
+
+| # | Step | Expected announcement | Result |
+|---|---|---|---|
+| CO-1 | Page loads. `NVDA+T`. | Title `"GhostLink"` (the same title as the Driver App). | `[ ]` |
+| CO-2 | `NVDA+F7`, Landmarks. | Navigation `"Skip links"`. Banner. Main `"Dispatch console"`, containing regions `"ALERTS"`, `"FLEET"`, `"TICKETS"`, `"MAP"`, `"INVENTORY"` and `"FRAMES"`. Content info (footer). (`VOLUMES` is a tab at this width, so it is not a region until selected.) | `[ ]` |
+| CO-3 | `NVDA+F7`, Headings. | Level 1 `"GHOSTLINK DISPATCH"`. Level 2, in this order: `"ALERTS"`, `"FLEET"`, `"TICKETS"`, `"MAP"`, `"INVENTORY"`, `"FRAMES"`. | `[ ]` |
+| CO-4 | `Tab` from the top of the page. | Link `"Skip to Alert Area"`. `Tab`: link `"Skip to fleet table"`. Activate the first: focus moves to the alerts cell, a container with no role. Write down what is read. | `[ ]` |
+| CO-5 | Read the header in browse mode, then `Tab` through its controls. | `"GHOSTLINK DISPATCH"` (heading 1). `"14:32:07 AST (UTC-4)"` (time). `"ONLINE updated <HH:mm:ss>"`, `"RADIO OFF"`, `"TX STATION: NONE"`. Controls: `"LISTEN"`, button. `"TRANSMIT"`, toggle button, not pressed. `"Theme"`, toggle button, not pressed. `"Keyboard shortcuts"`, button. | `[ ]` |
+| CO-6 | Activate `"Theme"`. | Now `"Theme"`, toggle button, pressed. The page turns light. **Risk:** the visible words DARK and LIGHT are not spoken (`ThemeToggle.tsx:32`), so the state does not say which theme is on. Activate again to restore. | `[ ]` |
+| CO-7 | Move into the Alert Area. | Counts `"CRITICAL 3"`, `"WARNING 4"`. List `"Active alerts"` with 7 items. Critical rows come first. | `[ ]` |
+| CO-8 | `Tab` to the current alert row (focus mode). | The row text is read in this order: severity, age, type, subject, detail, buttons. Pattern: `"CRITICAL <n> min HYDRATION EXPIRY MIX-02 Truck MIX-02 passed its hydration limit. Call the driver. ACK"`. **Risk:** the row is a `li` with `tabindex` and no role or name (`AlertRow.tsx:36`). Record exactly what is read when it takes focus. | `[ ]` |
+| CO-9 | `Down Arrow` and `Up Arrow`, `End`, `Home` on a row. | Focus moves between the active rows and each row is read as in CO-8. `UNDELIVERED 10471 MIX-02` reads `"Ticket 10471 is undelivered after 5 attempts. Resend the ticket or call the driver."` and `NO CONTACT DUMP-05` reads `"Truck DUMP-05 has sent no frame since <HH:mm:ss>. Call the driver on voice."` | `[ ]` |
+| CO-10 | Open the warning rows (`TONNAGE REVIEW`, `VOLUME REVIEW`). `Tab` inside a row. | Buttons `"OPEN"` then `"ACK"`. **Risk:** every row has buttons with the same names, and they do not say which alert they act on (`AlertRow.tsx:50-53`). | `[ ]` |
+| CO-11 | On a row, pass-through `A`. | The alert is acknowledged. The row leaves the list, `"ACKNOWLEDGED (1)"` appears as a collapsed summary below the list, and focus moves to the next active row (read as in CO-8). | `[ ]` |
+| CO-12 | Pass-through `2`. | Focus goes into the fleet table: `"Fleet"`, grid, with column headers `"CALL SIGN"`, `"STATUS"`, `"LAST SEEN"`, `"AGE"`, `"LOAD"` (sortable headers are buttons with a sort state). The first row is `"DUMP-05"` with `"NO CONTACT"`. Other rows read for example `"DUMP-01 LOADED <HH:mm:ss> <n> min 18.5 t"`. | `[ ]` |
+| CO-13 | Pass-through `/`, then type `xyz`. | `"FILTER /"`, search edit. The table is replaced by the status `"No call sign or status matches "xyz". Clear the filter to see the whole fleet."` (polite, read when it appears). Clear the text to restore. | `[ ]` |
+| CO-14 | Pass-through `3`. | Focus goes into the tickets grid: `"Tickets"`, grid, 6 rows. Above it, the list `"Undelivered tickets"` with `"UNDELIVERED 10471 MIX-02. Ticket 10471 is undelivered after 5 attempts. Resend the ticket or call the driver."` and button `"Resend ticket 10471"`. In rows: buttons `"Open ticket 10490"` (visible text is the number), `"Resend ticket 10471"` and `"Actions for ticket 10490"`. The panel button is `"NEW TICKET"`. | `[ ]` |
+| CO-15 | Activate `"Actions for ticket 10490"`. | A menu opens with menu items such as `"Edit ticket"`, `"Mark ARRIVED/POURING"`, `"Mark COMPLETED"`, `"Cancel ticket"` (only the legal ones for that status). `Esc` closes it and focus returns to `"Actions for ticket 10490"`. | `[ ]` |
+| CO-16 | Pass-through `4`. | Focus goes to the map: `"Fleet map. The fleet table lists the same positions."`, application. Markers are images named like `"DUMP-01, Loaded, position at <HH:mm>"` and `"DUMP-05, NO CONTACT 14:09, last status En Route"`. | `[ ]` |
+| CO-17 | Move to INVENTORY, then to the tab list. | Tab list `"Inventory and volumes"` with tabs `"INVENTORY"` (selected) and `"VOLUMES"`. `Right Arrow` selects `"VOLUMES"`, tab, selected, and the region changes to `"VOLUMES"`. Inventory grid `"Inventory"` marks a low level with the word `"LOW"` (BLOCK_PLANT QUARTZITE, 80.0 t). | `[ ]` |
+| CO-18 | Move to the logs tab list. | Tab list `"Logs"`: `"FRAMES"` (selected), `"BILLING"`, `"TONNAGE"`, `"RETURNED"`, `"HYDRATION"`. Selecting a tab changes the level 2 heading to its name (for example `"BILLING"`). | `[ ]` |
+| CO-19 | Footer. | Content info. List `"Session counters"` (`FRAMES OK`, `DISCARDED`, `STATUS`, `BEACONS`, `ACKS` with their RADIO and INTERNET counts), then `"LAST SYNC <HH:mm:ss>"`. | `[ ]` |
+| CO-20 | At +45 s, with focus in any panel. | The critical alert is spoken at once, interrupting current speech, with no focus change: `"Critical: HYDRATION EXPIRY MIX-04. Truck MIX-04 passed its hydration limit. Call the driver."` The Alert Area count becomes `"CRITICAL 4"`. | `[ ]` |
+| CO-21 | At +90 s. | The warning is spoken after the current speech, without interrupting it: `"Warning: LOW STOCK CONCRETE_PLANT_2. CONCRETE_PLANT_2 LIMESTONE stock is 90.0 t, below 100.0 t. Order aggregate."` **Risk:** two alerts arriving in one render announce only the last one, and an identical text is not announced twice (`AlertArea.tsx:55-58`). | `[ ]` |
+| CO-22 | At +135 s. | The header lamp changes to `"OFFLINE last update <HH:mm:ss>"` (not a live region). Panels add polite status lines, one per visible panel: `"ALERTS: no connection to the server. New alerts will not appear until the connection returns."`, `"FLEET: no connection to the server. Showing data from 14:31:07."`, the same for `"TICKETS"` (data), `"MAP"` (positions), `"INVENTORY"` (levels) and `"FRAMES"` (data). Count how many are spoken and whether they run over each other. | `[ ]` |
+
+### 3.2 TicketForm
+
+Open: tickets panel, activate `"NEW TICKET"` or pass-through `N`. Source: `TicketForm.tsx`, `Field.tsx`, `NumberInput.tsx`, `ticket-form-model.ts`, `ticket-validation.ts`, `terms.ts` (`ticketFormLabels`).
+
+| # | Step | Expected announcement | Result |
+|---|---|---|---|
+| TF-1 | Activate `"NEW TICKET"`. | Dialog `"NEW TICKET"`, with the description `"Create a delivery ticket. It is sent to the driver when saved."` Focus lands on `"Close"`, button. The title is a level 2 heading. | `[ ]` |
+| TF-2 | `Tab` through the fields. | `"Ticket ID"`, edit, with the hint `"Leave blank to assign the next ID."`. `"Call sign"`, combo box. `"Customer"`, edit. `"Job site"`, edit. `"Site latitude"`, edit. `"Site longitude"`, edit. `"Mix design"`, edit. `"Volume"`, edit. `"Batch time"`, edit, with `"YYYY-MM-DD HH:mm, 24-hour, Port of Spain time."` and the current local time as its value. `"Batching plant"`, combo box, `"None"`. `"Notes (optional)"`, edit. Buttons `"CLOSE"` and `"CREATE TICKET"`. **Risk:** the suffixes `deg` and `m³` on the latitude, longitude and volume fields are plain text beside the input and are not part of the name or a description (`NumberInput.tsx`), so no unit is spoken. | `[ ]` |
+| TF-3 | Open `"Call sign"`. | A list with `"MIX-01"` and `"MIX-02"`. The chosen one is marked selected. | `[ ]` |
+| TF-4 | Activate `"CREATE TICKET"` with the form empty. | Focus moves to the first invalid field, `"Call sign"`, combo box, invalid. The assertive alert `"Target call sign "" is not a provisioned ready-mix call sign. Choose a ready-mix truck."` is also announced. Note whether it is read once or twice. | `[ ]` |
+| TF-5 | Choose `"MIX-01"`, activate `"CREATE TICKET"`. | Focus moves to `"Customer"`, edit, invalid. Alert `"Customer name is empty. Enter a customer name."` | `[ ]` |
+| TF-6 | Fill every field (section 1.4 values) except Batch time `tomorrow`. Activate `"CREATE TICKET"`. | Focus moves to `"Batch time"`, edit, invalid. Alert `"Batch time is not a valid time. Enter the date and time as YYYY-MM-DD HH:mm in 24-hour Port of Spain time."` | `[ ]` |
+| TF-7 | Fix the batch time and activate `"CREATE TICKET"`. | The button reads `"SAVING"` while busy. In the stubbed console the server has no database, so a general error is announced as an alert (text from the server; write it down). Focus stays on the button. | `[ ]` |
+| TF-8 | `Tab` past `"CREATE TICKET"`. | Focus wraps to `"Close"`. In browse mode the console behind is not reachable. | `[ ]` |
+| TF-9 | `Esc`. | Dialog closes. Focus returns to the control that was focused when it opened: `"NEW TICKET"`, button (or the element you pressed `N` on). | `[ ]` |
+| TF-10 | Open the Actions menu of ticket 10490, `"Edit ticket"`. | Dialog `"EDIT TICKET 10490"`, description `"Ticket 10490 is at revision 1. Saving stores revision 2 and sends it again."` `"Ticket ID"` is dimmed (disabled). The submit button reads `"SAVE CHANGES"`. `Esc` returns focus to the Actions button. | `[ ]` |
+
+### 3.3 TicketDetail
+
+Open: tickets grid, activate `"Open ticket 10482"` (or `Enter` on its row). Source: `TicketDetail.tsx`, `DataTable.tsx`, `PanelState.tsx`, `terms.ts` (`ticketDetailLabels`, `ticketDetailStates`).
+
+| # | Step | Expected announcement | Result |
+|---|---|---|---|
+| TD-1 | Activate `"Open ticket 10482"`. | Dialog `"TICKET 10482"` (level 2 heading) with the description `"Ticket 10482 for Maharaj Homes at Couva Pour Site, call sign MIX-01."` Focus lands on `"Close"`, button. | `[ ]` |
+| TD-2 | Read the dialog in browse mode. | Sections are regions with level 3 headings, in this order: `"LATEST REVISION"`, `"POUR RECORD"`, `"REVISION HISTORY"`, `"DELIVERY ATTEMPTS"`, `"VOLUME AUDIT"`. | `[ ]` |
+| TD-3 | Read `"LATEST REVISION"`. | Term and value pairs: `"STATUS"` `"ARRIVED/POURING"`, `"DELIVERY"` `"Delivered"`, `"REV"` `"1"`, `"CALL SIGN"` `"MIX-01"`, `"CUSTOMER"` `"Maharaj Homes"`, `"JOB SITE"` `"Couva Pour Site"`, `"MIX"` `"C25"`, `"VOLUME"` `"6.0 m³"`, `"BATCH TIME"` `"<YYYY-MM-DD HH:mm>"`, `"BATCHING PLANT"` `"CONCRETE_PLANT_2"`, `"NOTES"` `"NONE"`. | `[ ]` |
+| TD-4 | Read `"POUR RECORD"`. | Button `"CORRECT VOLUMES"`. Pairs include `"ORDERED"` `"6.0 m³"`, `"VOLUME POURED"` `"5.0 m³"`, `"VOLUME RETURNED"` `"1.0 m³"`, `"RETURN REASON"` `"Customer refused"`. Times the stub does not give read `"NOT REPORTED"`. No `"CORRECTED"` text for this ticket. | `[ ]` |
+| TD-5 | `Tab` to the history table. | Region `"Revisions"` (a focus stop), then a table with column headers `"REV"`, `"ACTION"`, `"STORED"`, `"CUSTOMER"`, `"JOB SITE"`, `"MIX"`, `"VOLUME"`, `"BATCH TIME"`. With `Ctrl+Alt+Arrow`, each cell is read with its column header. | `[ ]` |
+| TD-6 | `Tab` to the attempts table. | Region `"Delivery attempts"`, table headers `"REV"`, `"NO"`, `"TRANSPORT"`, `"STARTED"`, `"ENDED"`, `"RESULT"`, one row `1`, `1`, `INTERNET`, ..., `PUSHED`. | `[ ]` |
+| TD-7 | Read `"VOLUME AUDIT"`. | Status `"TICKET 10482: no Volume Audit Entry. An entry appears when a dispatcher or the driver changes the volumes."` While it loads you may first hear `"TICKET 10482: loading the volume audit entries."` | `[ ]` |
+| TD-8 | Activate `"CORRECT VOLUMES"`. | A second dialog opens (see 3.4). `Esc` there returns focus to `"CORRECT VOLUMES"`, button, inside the first dialog. | `[ ]` |
+| TD-9 | With the dialog open at the +135 s event. | Polite status inside the dialog: `"TICKET 10482: no connection to the server. Showing ticket data from <HH:mm:ss>. History, attempts and audit are not refreshed."` | `[ ]` |
+| TD-10 | `Esc`. | Dialog closes. Focus returns to `"Open ticket 10482"`, button, in the tickets grid. | `[ ]` |
+
+### 3.4 VolumeCorrectionDialog
+
+Open: Alert Area, the `VOLUME REVIEW MIX-01` row, `"OPEN"`. Or from TicketDetail, `"CORRECT VOLUMES"`. Source: `VolumeCorrectionDialog.tsx`, `Field.tsx`, `terms.ts` (`volumeDialogLabels`, `volumeMessages`).
+
+| # | Step | Expected announcement | Result |
+|---|---|---|---|
+| VC-1 | Read the alert row. | `"WARNING <n> min VOLUME REVIEW MIX-01 Ticket 10482: ordered 6.0 m³, poured 5.0 m³, returned 2.0 m³, tolerance 0.5 m³. Poured plus returned is above the ticket volume by more than the tolerance. Correct the volumes. OPEN ACK"` | `[ ]` |
+| VC-2 | Activate `"OPEN"`. | Dialog `"CORRECT VOLUMES"` with the description `"Ticket 10482 of MIX-01. Ordered 6.0 m³, tolerance 0.5 m³. It is now poured 5.0 m³, returned 1.0 m³."` (the stub's pour record differs from the alert text; both are fixture data). Focus lands on `"Close"`, button. | `[ ]` |
+| VC-3 | `Tab` through the fields. | `"NEW VOLUME POURED"`, edit, `"5.0"`, description `"In steps of 0.1 m³."`. `"NEW VOLUME RETURNED"`, edit, `"1.0"`, description `"In steps of 0.1 m³. Enter 0.0 m³ when nothing came back."`. `"RETURN REASON"`, combo box, `"Customer refused"`. `"DISPATCHER NAME"`, edit. Buttons `"CANCEL"`, `"APPLY"`. | `[ ]` |
+| VC-4 | Set poured `7.0`, returned `0.0`, leave the name empty. Activate `"APPLY"`. | Focus moves to the first invalid field and announces it as invalid. Alert text names the failed rule, for example `"Poured 7.0 m³ plus returned 0.0 m³ is above the ticket volume plus tolerance of 6.5 m³. Lower one of the volumes."` and `"Dispatcher name is empty. Enter the name of the dispatcher who corrects the volumes."` | `[ ]` |
+| VC-5 | Set poured `5.0`, returned `1.0`, reason `"Customer refused"`, name `A. Ramdeen`. Activate `"APPLY"`. | The button reads `"APPLYING"` and is dimmed. The first call returns 503: alert starting `"Ticket 10482 volumes were not corrected."` followed by `"The database is unavailable. Press APPLY to retry. The same Correction ID is sent, so a repeat cannot apply twice."` | `[ ]` |
+| VC-6 | Activate `"APPLY"` again. | The retry succeeds and the dialog closes. Focus returns to the button that opened it (`"OPEN"` in the Alert Area, or `"CORRECT VOLUMES"` in the detail). | `[ ]` |
+| VC-7 | Reopen and activate `"CANCEL"`. | Dialog closes, nothing is sent, focus returns as in VC-6. | `[ ]` |
+| VC-8 | `Tab` around the dialog. | Focus cycles inside it. The console behind is not reachable in browse mode. | `[ ]` |
+
+### 3.5 TonnageCorrectionDialog
+
+Open: Alert Area, the `TONNAGE REVIEW DUMP-01` row, `"OPEN"`. Or LOGS, tab `"TONNAGE"`, button `"CORRECT entry 2 of DUMP-01"`. Source: `TonnageCorrectionDialog.tsx`, `Field.tsx`, `TonnageLog.tsx`, `terms.ts` (`tonnageDialogLabels`, `tonnageDialogDescription`, `tonnageDialogHint`).
+
+| # | Step | Expected announcement | Result |
+|---|---|---|---|
+| TC-1 | Read the alert row. | `"WARNING <n> min TONNAGE REVIEW DUMP-01 Reported 35.0 t is outside the vehicle class bounds. Bounds are 5.0 t to 30.0 t. Correct the tonnage entry. OPEN ACK"` | `[ ]` |
+| TC-2 | Activate `"OPEN"`. | Dialog `"CORRECT TONNAGE"` with the description `"Entry 2 of DUMP-01. It is now 20.0 t. The inventory of the plant changes by the difference."` Focus lands on `"Close"`, button. | `[ ]` |
+| TC-3 | `Tab`. | `"NEW TONNAGE"`, edit, `"20.0"`, description `"5.0 t to 30.0 t in steps of 0.1 t."`. `"DISPATCHER NAME"`, edit. Buttons `"CANCEL"`, `"APPLY"`. | `[ ]` |
+| TC-4 | Enter `18.55`, leave the name empty, activate `"APPLY"`. | Alerts name each failed rule: the tonnage message mentions `0.1`, and `"Dispatcher name is empty."` The tonnage field is marked invalid. **Risk:** unlike the ticket and volume forms, this form does not move focus to the first invalid field (`TonnageCorrectionDialog.tsx:55-77`), so focus stays on `"APPLY"` and the alerts have to be heard on their own. | `[ ]` |
+| TC-5 | Enter `18.5`, name `A. Ramdeen`, activate `"APPLY"`. | The first call returns 503: alert `"Tonnage entry 2 was not corrected. The database is unavailable. Press APPLY to retry."` | `[ ]` |
+| TC-6 | Activate `"APPLY"` again. | The dialog closes. Focus returns to the button that opened it (`"OPEN"` or `"CORRECT entry 2 of DUMP-01"`). | `[ ]` |
+| TC-7 | Reopen from the TONNAGE tab and activate `"CANCEL"`. | Dialog closes. Focus returns to `"CORRECT entry 2 of DUMP-01"`, button. Visible text is `CORRECT`. | `[ ]` |
+
+### 3.6 ShortcutHelp
+
+Open: pass-through `?`, or activate `"Keyboard shortcuts"` in the header. Source: `ui/alerts/ShortcutHelp.tsx`, `ui/alerts/shortcuts.ts`, `console/shortcuts.ts`.
+
+| # | Step | Expected announcement | Result |
+|---|---|---|---|
+| SH-1 | Activate `"Keyboard shortcuts"`. | Dialog `"KEYBOARD SHORTCUTS"` with the description `"Single keys are ignored while a field or dialog has focus."` Focus lands on `"Close"`, button. | `[ ]` |
+| SH-2 | Read the dialog in browse mode. | A table with 12 rows (header plus 11) and 2 columns, with column headers `"Key"` and `"Action"`. | `[ ]` |
+| SH-3 | Read the rows. | `"1"` `"Focus the Alert Area"`; `"2"` `"Focus the fleet table"`; `"3"` `"Focus the ticket list"`; `"4"` `"Focus the map (then arrow keys pan, + and - zoom)"`; `"N"` `"New ticket"`; `"A"` `"Acknowledge the selected alert"`; `"D"` `"Toggle dark and light theme"`; `"/"` `"Focus the fleet filter"`; `"?"` `"Open the shortcut help overlay"`; `"Esc"` `"Close the dialog or overlay"`; `"Arrows, Enter, Home, End"` `"Move through and open rows in the focused grid"`. | `[ ]` |
+| SH-4 | With the dialog open, pass-through `D`. | Nothing happens: the theme does not change, because single keys are ignored while a dialog is open. | `[ ]` |
+| SH-5 | `Esc`. | Dialog closes. Focus returns to the control that opened it. **Risk:** `Console.tsx` renders `ShortcutHelp` with no trigger and no `returnFocusTo`, and a modal Radix dialog without a trigger gives focus to nothing on close (`primitives/Dialog.tsx:44-56`), so focus is expected to fall to the page. Record where focus is. | `[ ]` |
+
+---
+
+## 4. How to report
+
+For each `[!]` or `[-]`, note the step ID and what was announced instead (or `nothing`). Copy the exact text from NVDA's Speech Viewer, VoiceOver's Caption Panel or TalkBack's speech output when you can. Mention the reader, browser or device, and the profile (`dash-dark-compact`, portrait or landscape).
+
+Paste back into the chat one line per finding, in this format:
+
+```
+SR | <screen id> | <step id> | <reader + browser/device> | heard: "<what was announced, or nothing>" | expected: "<expected text from the table>" | note: <optional>
+```
+
+Example:
+
+```
+SR | PourEntry | PE-3 | VoiceOver iOS 18 Safari | heard: "VOLUME POURED, VOLUME POURED, editing, toggle button, selected" | expected: "VOLUME POURED 6.0 m³ EDITING" | note: value is missing
+```
+
+If every step in a screen matched, one line is enough: `SR | <screen id> | all | <reader + device> | OK`. Do not tick `UI-49.1` or any other checklist item for this pass until you have decided on the results.
