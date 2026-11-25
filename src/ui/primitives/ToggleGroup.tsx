@@ -39,6 +39,7 @@ export function ToggleGroup({ options, value, onValueChange, label, invalid, des
       aria-invalid={invalid || undefined}
       aria-describedby={describedBy}
       data-invalid={invalid ? "true" : undefined}
+      data-severity={invalid ? "critical" : undefined}
       disabled={disabled}
     >
       {options.map((o) => (

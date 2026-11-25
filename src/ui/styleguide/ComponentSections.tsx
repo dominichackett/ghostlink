@@ -23,7 +23,7 @@ import { MapControls } from "../map/MapControls";
 import { NumberInput } from "../NumberInput";
 import { Num } from "../Num";
 import { Panel } from "../Panel";
-import { Dialog, Menu, ScrollArea, Select, Switch, Tabs, Toggle, Tooltip } from "../primitives";
+import { Dialog, Menu, ScrollArea, Select, Switch, Tabs, Toggle, ToggleGroup, Tooltip } from "../primitives";
 import { SeverityBadge } from "../SeverityBadge";
 import { StatusBadge } from "../StatusBadge";
 import { StatusButton } from "../StatusButton";
@@ -330,6 +330,7 @@ function MarkerSection() {
 function PrimitiveSection({ theme }: { theme: ThemeName }) {
   const app = DASHBOARD_THEMES.includes(theme) ? "dashboard" : "driver";
   const [selected, setSelected] = useState<ThemeName>(theme);
+  const [reason, setReason] = useState("b");
   return (
     <Group title={GROUP_HEADINGS.primitives} note={copy.overlayNote}>
       <div className={styles.states}>
@@ -344,6 +345,18 @@ function PrimitiveSection({ theme }: { theme: ThemeName }) {
         </StateCell>
         <StateCell state="disabled" name="TOGGLE">
           <Toggle label="Mute" disabled><span>MUTE</span></Toggle>
+        </StateCell>
+        <StateCell state="pressed" name="TOGGLE GROUP" wide>
+          <ToggleGroup
+            label="Return reason"
+            options={[
+              { value: "a", label: "Customer refused" },
+              { value: "b", label: "Site not ready" },
+              { value: "c", label: "Other" },
+            ]}
+            value={reason}
+            onValueChange={setReason}
+          />
         </StateCell>
         <StateCell state="idle" name="SWITCH">
           <Switch label="Sound" defaultChecked />

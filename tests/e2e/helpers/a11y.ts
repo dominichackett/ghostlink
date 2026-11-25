@@ -72,7 +72,8 @@ const LIB = String.raw`(() => {
   const root = (scope) => document.querySelector(scope) || document.body;
   const focusables = (scope) =>
     Array.from(root(scope).querySelectorAll(FOCUSABLE)).filter(
-      (el) => el.tabIndex >= 0 && !el.disabled && visible(el) && !hiddenFromUser(el),
+      // A Radix roving-focus group (role=group or radiogroup, tabindex=0) hands focus to its current item at once, so it is no stop.
+      (el) => el.tabIndex >= 0 && !el.disabled && visible(el) && !hiddenFromUser(el) && !(["group", "radiogroup"].includes(el.getAttribute("role")) && el.tagName === "DIV"),
     );
   const targets = (scope) =>
     Array.from(root(scope).querySelectorAll(TARGETS)).filter(

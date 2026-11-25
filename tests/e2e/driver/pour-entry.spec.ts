@@ -1,5 +1,21 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { expectAxeColorContrast, expectAxeNoViolations, expectTargetGaps } from "../helpers/a11y";
+import {
+  MIN_DRIVER_PRIMARY_CONTRAST,
+  MIN_FONT_PX,
+  expectAxeColorContrast,
+  expectAxeNoViolations,
+  expectContrast,
+  expectDocumentBasics,
+  expectKeyboardOrderAndFocus,
+  expectMotionBudget,
+  expectReducedMotionDisablesMotion,
+  expectTargetGaps,
+  listHoverRules,
+  liveRegionOf,
+  measureFonts,
+  measureLabels,
+  scanColorUse,
+} from "../helpers/a11y";
 import { checkAxe, expectNoScroll, expectPlexFontsOnly, expectTargetSizes, scanTextNodes, themeFor } from "../helpers";
 import {
   beaconFrames,
@@ -11,7 +27,7 @@ import {
   type OpenedPour,
   type PourEntryPoint,
 } from "../helpers/driver";
-import { themes } from "../../../src/design/tokens";
+import { lime, neutral, themes, type ThemeName } from "../../../src/design/tokens";
 import { StatusCode } from "../../../src/protocol/types";
 
 // Pour Complete Entry Screen and the no-ticket notice (task 18.5; Req 5.13, 35.1-35.18, 43.4, 45.1, 45.2, 45.8, 45.14,
@@ -149,6 +165,157 @@ async function commonChecks(page: Page, opened: OpenedPour, o: { reasons?: boole
   opened.external.assertNone();
 }
 
+const isPortrait = (page: Page) => {
+  const v = page.viewportSize();
+  return !!v && v.width < v.height;
+};
+
+/**
+ * The volume the keypad edits is shown at --text-4xl (44 px) and the other at --text-2xl (24 px), and the editing state is
+ * also in the border, aria-pressed and the EDITING text (Req 45.14, 49.3). `edited` is 0 for the Volume Poured, 1 for the
+ * Volume Returned.
+ */
+async function expectValueSizes(page: Page, edited: 0 | 1): Promise<void> {
+  const rows = await page.evaluate((sel) => {
+    return Array.from(document.querySelectorAll<HTMLElement>(`${sel} [data-part="values"] button`)).map((b) => {
+      const out = b.querySelector("output")!;
+      const unit = out.querySelector("span span") as HTMLElement | null;
+      return {
+        px: parseFloat(getComputedStyle(out).fontSize),
+        unitPx: unit ? parseFloat(getComputedStyle(unit).fontSize) : 0,
+        pressed: b.getAttribute("aria-pressed"),
+        invalid: b.getAttribute("data-invalid") === "true",
+        border: getComputedStyle(b).borderTopColor,
+        state: (b.textContent ?? "").includes("EDITING"),
+        check: !!b.querySelector("svg"),
+        scrollW: [out.scrollWidth, out.clientWidth],
+      };
+    });
+  }, SCREEN);
+  const other = edited === 0 ? 1 : 0;
+  expect(rows[edited].px, "edited value is --text-4xl").toBe(44);
+  expect(rows[other].px, "other value is --text-2xl").toBe(24);
+  expect(rows[edited].pressed, "edited row aria-pressed").toBe("true");
+  expect(rows[other].pressed, "other row aria-pressed").toBe("false");
+  expect(rows[edited].state && rows[edited].check, "edited row shows EDITING and a check icon").toBe(true);
+  expect(rows[other].state || rows[other].check, "other row shows neither").toBe(false);
+  // Both rows take the critical border while a volume error shows, so the border tells them apart only without one.
+  if (!rows[edited].invalid) expect(rows[edited].border, "edited row border differs from the other").not.toBe(rows[other].border);
+  expect(rows[edited].scrollW[0], "edited value is not clipped").toBeLessThanOrEqual(rows[edited].scrollW[1]);
+}
+
+/** The full review set for one state: contrast, fonts, labels, typography, colour, hover, motion, keyboard, live regions. */
+async function reviewChecks(
+  page: Page,
+  testInfo: TestInfo,
+  state: string,
+  o: { screen?: "PourEntry" | "NoTicketNotice"; edited?: 0 | 1; alert?: boolean } = {},
+): Promise<void> {
+  const screen = o.screen ?? "PourEntry";
+  const root = `[data-screen="${screen}"]`;
+  await expectContrast(page, { scope: "body", primaryMin: MIN_DRIVER_PRIMARY_CONTRAST });
+  await expectDocumentBasics(page);
+
+  // UI-45.14. PourEntry primary labels: the title, the edited value (44 px) and the other value (24 px).
+  const f = await measureFonts(page, "body");
+  expect(f.min.px, `smallest text: ${f.min.desc}`).toBeGreaterThanOrEqual(MIN_FONT_PX);
+  if (screen === "PourEntry") {
+    const labels = await measureLabels(page, {
+      title: `${root} h1`,
+      edited: `${root} [data-part="values"] button[data-target="true"] output`,
+      other: `${root} [data-part="values"] button[data-target="false"] output`,
+    });
+    expect(Object.keys(labels).sort(), "primary labels").toEqual(["edited", "other", "title"]);
+    for (const [name, list] of Object.entries(labels)) expect(list.length, `${name} found`).toBe(1);
+    expect(labels.title[0].px, "title size").toBeGreaterThanOrEqual(24);
+    expect(labels.edited[0].px, "edited value size").toBe(44);
+    expect(labels.other[0].px, "other value size").toBe(24);
+    testInfo.annotations.push({ type: "primary-labels", description: `${state}: title ${labels.title[0].px}px; edited ${labels.edited[0].px}px; other ${labels.other[0].px}px` });
+  } else {
+    const labels = await measureLabels(page, { title: `${root} h1`, message: `${root} [data-part="message"]` });
+    expect(labels.title[0].px, "title size").toBeGreaterThanOrEqual(24);
+    // NoTicketNotice primary labels: the title and the notice message, like the AudioFault message (UI-45.14).
+    expect(labels.message[0].px, "notice text size").toBeGreaterThanOrEqual(24);
+  }
+  const confirm = await measureLabels(page, { confirm: `${root} button[data-variant="primary"]` });
+  expect(confirm.confirm.length, "confirm found").toBe(1);
+  expect(confirm.confirm[0].px, "confirm label size").toBeGreaterThanOrEqual(20);
+  expect(confirm.confirm[0].weight, "confirm label weight").toBeGreaterThanOrEqual(700);
+
+  // Keyboard and reduced motion (UI-49.2, UI-49.3, UI-49.5).
+  await page.locator(`${root} h1`).tap();
+  // The Tab order is the DOM order: volumes, reasons, keypad, signee name, cancel, confirm. The signee name, cancel and
+  // confirm sit beside the keypad, so the strict row-by-row reading order of the helper does not apply to this screen.
+  await expectKeyboardOrderAndFocus(page, "body");
+  await expectReducedMotionDisablesMotion(page);
+
+  // Live regions (UI-49.6).
+  if (screen === "PourEntry") {
+    for (const v of await liveRegionOf(page, `${root} output`)) expect(v.politeness, "volume value").toBe("polite");
+    const errors = await liveRegionOf(page, `${root} [role="alert"]`);
+    if (o.alert) {
+      expect(errors.length, "error region").toBe(1);
+      expect(errors[0].politeness).toBe("assertive");
+    } else {
+      expect(errors, "no error message").toEqual([]);
+    }
+  } else {
+    const notice = await liveRegionOf(page, `${root} [data-part="message"]`);
+    expect(notice[0].politeness, "notice").toBe("polite");
+  }
+
+  // Colour use (UI-44.1, UI-44.2).
+  const theme = (await page.locator("html").getAttribute("data-theme")) as ThemeName;
+  const c = themes[theme].color;
+  const upper = (s: string) => s.toUpperCase();
+  const greys = new Set(Object.values(neutral).map(upper));
+  const accent = new Set([upper(c.accent), upper(c["on-accent"])]);
+  expect(Object.values(lime).map(upper), "accent is Signal Lime").toContain(upper(c.accent));
+  const statusTokens = ["severity-info", "severity-warning", "severity-critical", "status-loaded"] as const;
+  const statusOnly = new Set(
+    statusTokens.map((k) => upper((c as Record<string, string>)[k])).filter((h) => !greys.has(h) && !accent.has(h)),
+  );
+  const uses = await scanColorUse(page, "body");
+  expect(uses.length, "colours measured").toBeGreaterThan(10);
+  const foreign = uses.filter((u) => !greys.has(u.hex) && !accent.has(u.hex) && !statusOnly.has(u.hex));
+  expect(foreign.map((u) => `${u.prop} ${u.hex} on ${u.el}`), "colours outside greys, accent and status colours").toEqual([]);
+  expect(uses.filter((u) => u.alpha < 1).map((u) => `${u.prop} ${u.hex} a=${u.alpha} on ${u.el}`), "translucent colours").toEqual([]);
+  expect(uses.filter((u) => statusOnly.has(u.hex) && u.ctx === null).map((u) => `${u.prop} ${u.hex} on ${u.el}`), "status colours outside a status element").toEqual([]);
+
+  // Numbers and codes (UI-43.4, UI-43.5).
+  const typo = await page.evaluate(() => {
+    const bad: string[] = [];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const text = (n.textContent ?? "").trim();
+      const el = n.parentElement;
+      if (!text || !el || el.closest("script, style, noscript") || getComputedStyle(el).visibility === "hidden") continue;
+      const cs = getComputedStyle(el);
+      if (/\d/.test(text) && !/mono/i.test(cs.fontFamily) && !/tabular-nums/.test(cs.fontVariantNumeric)) bad.push(`"${text}" in ${cs.fontFamily}`);
+    }
+    return bad;
+  });
+  expect(typo, "numbers outside monospace or tabular figures").toEqual([]);
+
+  // Night Mode has no white fill (UI-45.6).
+  if (theme === "driver-night") {
+    const whites = await page.evaluate(() =>
+      Array.from(document.querySelectorAll("body, body *")).filter((e) => getComputedStyle(e).backgroundColor === "rgb(255, 255, 255)").map((e) => e.tagName),
+    );
+    expect(whites, "pure white fills in Night Mode").toEqual([]);
+  }
+
+  // Hover (UI-45.7): no :hover rule changes anything but colour.
+  const allowed = /^(background(-[a-z]+)*|color|[a-z-]*-color|fill|stroke)$/;
+  for (const r of await listHoverRules(page)) {
+    expect(r.props.filter((p) => !allowed.test(p)), `:hover rule "${r.selector}" sets more than colour`).toEqual([]);
+  }
+
+  // Motion budget (UI-45.13).
+  const { longestMs } = await expectMotionBudget(page, 200);
+  testInfo.annotations.push({ type: "motion", description: `${state}: longest transition or animation ${longestMs} ms` });
+}
+
 const hexToRgb = (hex: string) => {
   const n = Number.parseInt(hex.replace("#", ""), 16);
   return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
@@ -179,8 +346,10 @@ test.describe("pour complete entry screen", () => {
     await expect(page.getByLabel("Signee name")).toHaveValue("");
     await expect(reasonButtons(page)).toHaveCount(0);
     expect(await settledPourFrames(page, opened), "withheld until confirm").toEqual([]);
+    await expectValueSizes(page, 0);
     await snap(page, "pour-entry-prefilled");
     await commonChecks(page, opened);
+    await reviewChecks(page, testInfo, "prefilled", { edited: 0 });
 
     await confirmButton(page).tap();
     await waitForScreen(page, "Main");
@@ -242,22 +411,30 @@ test.describe("pour complete entry screen", () => {
     await typeEntry(page, "4.5");
     expect(await volumeText(page, 1)).toBe("1.5m³");
     await expect(rowButton(page, 1)).toContainText("OVERRIDE");
+    await expectValueSizes(page, 0);
     await rowButton(page, 1).tap();
     await expect(rowButton(page, 1)).toContainText("EDITING");
     await expect(rowButton(page, 1)).toHaveAttribute("data-overridden", "true");
     await expect(rowButton(page, 1)).toHaveAttribute("aria-pressed", "true");
     expect(await volumeText(page, 1), "the override keeps the value shown").toBe("1.5m³");
+    // After the override the Volume Returned is the edited value (44 px) and the Volume Poured the other (24 px).
+    await expectValueSizes(page, 1);
     await typeEntry(page, "1.0");
     expect(await volumeText(page, 1)).toBe("1.0m³");
+    await expectValueSizes(page, 1);
+    await snap(page, "pour-entry-override");
+    await commonChecks(page, opened, { reasons: true });
+    await reviewChecks(page, testInfo, "override", { edited: 1 });
     // The Volume Poured changes, the overridden Volume Returned does not.
     await rowButton(page, 0).tap();
+    await expectValueSizes(page, 0);
     await enter(page, "3");
     expect(await volumeText(page, 0)).toBe("3m³");
     expect(await volumeText(page, 1), "Volume Returned is not recomputed").toBe("1.0m³");
     await rowButton(page, 0).tap();
     await enter(page, "5.5");
     expect(await volumeText(page, 1)).toBe("1.0m³");
-    await snap(page, "pour-entry-override");
+    await expectValueSizes(page, 0);
     await commonChecks(page, opened, { reasons: true });
 
     await reasonButtons(page).nth(1).tap();
@@ -339,8 +516,10 @@ test.describe("pour complete entry screen", () => {
     expect(nb(await values.textContent())).toBe("Poured 4.0 m³ · Returned 2.0 m³ · Ticket 6.0 m³ · Max total 6.5 m³");
     expect(await settledPourFrames(page, opened), "no frame is sent").toEqual([]);
     await expect(page.locator(SCREEN)).toBeVisible();
+    await expectValueSizes(page, 0);
     await snap(page, "pour-entry-invalid");
     await commonChecks(page, opened, { reasons: true });
+    await reviewChecks(page, testInfo, "invalid", { edited: 0, alert: true });
     // The alert is assertive.
     expect(await alert.evaluate((el) => ({ role: el.getAttribute("role"), live: el.getAttribute("aria-live") }))).toEqual({ role: "alert", live: null });
 
@@ -362,6 +541,23 @@ test.describe("pour complete entry screen", () => {
     await waitForScreen(page, "Main");
     await expect.poll(() => pourFrames(opened.frames).length, { timeout: 15_000 }).toBe(1);
     expect(pourFrames(opened.frames)[0]).toMatchObject({ pouredTenths: 65, returnedTenths: 0, reasonCode: 0 });
+  });
+
+  test("invalid entry with the Volume Returned edited: the 44 px value, the reasons and both alert lines fit (Req 35.10, 45.8)", async ({ page }, testInfo) => {
+    const opened = await openEntry(page, testInfo);
+    await rowButton(page, 1).tap();
+    await typeEntry(page, "9");
+    await confirmButton(page).tap();
+    const alert = page.locator(`${SCREEN} [role="alert"]`);
+    await expect(alert).toBeVisible();
+    expect(nb(await alert.locator('[data-part="error-values"]').textContent())).toBe(
+      "Poured 6.0 m³ · Returned 9.0 m³ · Ticket 6.0 m³ · Max total 6.5 m³",
+    );
+    expect(await settledPourFrames(page, opened), "no frame is sent").toEqual([]);
+    await expectValueSizes(page, 1);
+    await snap(page, "pour-entry-invalid-returned");
+    await commonChecks(page, opened, { reasons: true });
+    await reviewChecks(page, testInfo, "invalid-returned", { edited: 1, alert: true });
   });
 
   test("cancel: returns to Main, sends nothing and keeps the Active Ticket (Req 35.12)", async ({ page }, testInfo) => {
@@ -398,6 +594,7 @@ test.describe("pour complete entry screen", () => {
     expect(await settledPourFrames(page, opened), "withheld until confirm").toEqual([]);
     await snap(page, "pour-entry-no-ticket");
     await commonChecks(page, opened, { screen: "NoTicketNotice" });
+    await reviewChecks(page, testInfo, "no-ticket", { screen: "NoTicketNotice" });
 
     await confirmButton(page).tap();
     await waitForScreen(page, "Main");

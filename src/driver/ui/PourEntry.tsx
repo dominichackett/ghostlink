@@ -112,7 +112,7 @@ export function PourEntry({ controller, onClose }: DriverScreenProps) {
         </p>
       </header>
 
-      <div className={styles.values} data-part="values">
+      <div className={styles.values} data-part="values" data-editing={target}>
         <button
           type="button"
           className={styles.row}
@@ -120,6 +120,7 @@ export function PourEntry({ controller, onClose }: DriverScreenProps) {
           aria-describedby={volumeInvalid ? describedBy : undefined}
           data-target={target === "poured"}
           data-invalid={volumeInvalid}
+          data-severity={volumeInvalid ? "critical" : undefined}
           onClick={() => {
             setTarget("poured");
             clearError();
@@ -145,6 +146,7 @@ export function PourEntry({ controller, onClose }: DriverScreenProps) {
           data-target={target === "returned"}
           data-overridden={overridden}
           data-invalid={volumeInvalid}
+          data-severity={volumeInvalid ? "critical" : undefined}
           onClick={selectReturned}
         >
           <span id={returnedId} className={styles["row-label"]}>{pourLabels.volumeReturned}</span>
