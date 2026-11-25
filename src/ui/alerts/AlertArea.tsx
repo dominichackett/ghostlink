@@ -68,7 +68,8 @@ export function AlertArea({
 
   return (
     <div className={styles.area}>
-      <Panel panel="alerts" status={panelStatus} offline={offline} lastUpdateMs={lastUpdateMs} actions={counts}>
+      <Panel panel="alerts" status={panelStatus} offline={offline} lastUpdateMs={lastUpdateMs}>
+        {counts}
         {notice ? (
           <p className={styles.notice} data-kind={notice.kind} role={notice.kind === "error" ? "alert" : "status"}>{notice.text}</p>
         ) : null}

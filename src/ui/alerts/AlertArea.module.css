@@ -10,7 +10,10 @@
 
 .counts {
   display: flex;
+  flex: none;
   gap: var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--border-1) solid var(--color-border-subtle);
   font-size: var(--text-xs);
   line-height: var(--text-xs-lh);
   font-weight: var(--weight-bold);
@@ -29,6 +32,7 @@
   margin: 0;
   padding: 0;
   overflow: auto;
+  min-height: 0;
   list-style: none;
 }
 
@@ -49,7 +53,10 @@
   border-inline-start: var(--border-3) solid var(--color-severity-info);
 }
 
-.acknowledged {
+.area details.acknowledged {
+  flex: none;
+  max-height: 50%;
+  overflow: auto;
   border-top: var(--border-1) solid var(--color-border-subtle);
 }
 

@@ -39,7 +39,7 @@ export const SCREENS: readonly ScreenEntry[] = [
   {
     id: "TonnageCorrectionDialog",
     app: "dashboard",
-    module: "src/dashboard/ui/TonnageCorrectionDialog.tsx",
+    module: "src/dashboard/panels/TonnageCorrectionDialog.tsx",
   },
   { id: "ShortcutHelp", app: "dashboard", module: "src/dashboard/ui/ShortcutHelp.tsx" },
 ];

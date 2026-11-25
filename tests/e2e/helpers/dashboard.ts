@@ -29,6 +29,7 @@ export const EMPTY_SNAPSHOT = {
   tonnageToday: [],
   pours: [],
   returnedConcrete: [],
+  demurrage: [],
   volumeSummaryToday: { pouredTenths: 0 },
 } as const;
 
@@ -127,6 +128,142 @@ export const fixtureFleetFlags = () => ({
   fleet: FIXTURE_TRUCKS.map((t) => ({ callSign: t.callSign, noContact: t.noContact === true })),
 });
 
+// ---------------------------------------------------------------------------------------------------------------
+// Operations fixture (task 20.3): alerts of every type, inventory, hydration timers, demurrage and tonnage entries.
+// It is opt-in (`ops: true`), so the fleet and map specs keep their data. Rows are wire rows as a SyncHub sends them.
+
+const minutesAhead = (min: number, sec = 0): string => new Date(FIXED_TIME.getTime() + min * 60_000 + sec * 1000).toISOString();
+
+/** Alerts the server lists, oldest first within a severity. `NO CONTACT` and `UNDELIVERED` are derived by the client. */
+export const OPS_ALERTS = [
+  {
+    id: 1, type: "LOW_STOCK", status: "ACTIVE", plantCode: "BLOCK_PLANT", aggregate: "QUARTZITE", levelTenths: 800,
+    thresholdTenths: 1000, createdAt: minutesAgo(30),
+  },
+  {
+    id: 2, type: "TONNAGE_REVIEW", status: "ACTIVE", callSign: "DUMP-01", tonnageLogId: 2, createdAt: minutesAgo(20),
+    detail: { reportedTenths: 350, minTenths: 50, maxTenths: 300 },
+  },
+  {
+    id: 3, type: "VOLUME_REVIEW", status: "ACTIVE", callSign: "MIX-01", ticketId: 10482, createdAt: minutesAgo(5),
+    detail: { ticketVolumeTenths: 60, pouredTenths: 50, returnedTenths: 20, toleranceTenths: 5, conditions: ["OVER_TOLERANCE"] },
+  },
+  { id: 4, type: "HYDRATION_EXPIRY", status: "ACTIVE", callSign: "MIX-02", remainingSeconds: 0, createdAt: minutesAgo(2) },
+  { id: 5, type: "HYDRATION_WARNING", status: "ACTIVE", callSign: "MIX-03", remainingSeconds: 1530, createdAt: minutesAgo(8) },
+] as const;
+
+/** Alert Area order at FIXED_TIME: critical first (oldest first), then warnings (oldest first). */
+export const OPS_ALERT_ORDER = [
+  "alert-4", "no-contact-DUMP-05", "undelivered-10471", "alert-1", "alert-2", "alert-5", "alert-3",
+] as const;
+
+export const OPS_UNDELIVERED_TICKET = {
+  ticketId: 10471, callSign: "MIX-02", jobSite: "Chaguanas Pour Site", ticketStatus: "SENT", deliveryState: "UNDELIVERED",
+  attemptCount: 5, volumeTenths: 70, revision: 1,
+} as const;
+
+export const OPS_INVENTORY = [
+  { plantCode: "BLOCK_PLANT", aggregate: "QUARTZITE", levelTenths: 800, updatedAt: minutesAgo(30) },
+  { plantCode: "BLOCK_PLANT", aggregate: "LIMESTONE", levelTenths: 1500, updatedAt: minutesAgo(90) },
+  { plantCode: "CONCRETE_PLANT_1", aggregate: "QUARTZITE", levelTenths: 2400, updatedAt: minutesAgo(45) },
+  { plantCode: "CONCRETE_PLANT_1", aggregate: "LIMESTONE", levelTenths: 3100, updatedAt: minutesAgo(45) },
+  { plantCode: "CONCRETE_PLANT_2", aggregate: "LIMESTONE", levelTenths: 1800, updatedAt: minutesAgo(12) },
+] as const;
+
+/** Active hydration timers. MIX-02 has expired, MIX-03 is inside its warning threshold, MIX-04 is not. */
+export const OPS_HYDRATION = [
+  { callSign: "MIX-02", ticketId: 10471, startedAt: minutesAgo(91), expiresAt: minutesAgo(1), warnAt: minutesAgo(31), state: "ACTIVE" },
+  { callSign: "MIX-03", ticketId: 10470, startedAt: minutesAgo(64), expiresAt: minutesAhead(25, 30), warnAt: minutesAgo(5), state: "ACTIVE" },
+  { callSign: "MIX-04", ticketId: null, startedAt: minutesAgo(28), expiresAt: minutesAhead(62), warnAt: minutesAhead(32), state: "ACTIVE" },
+] as const;
+
+/** Billing events: one loading, one Site Demurrage, and a Site Demurrage whose excess is zero (not shown). */
+export const OPS_DEMURRAGE = [
+  {
+    id: 1, kind: "LOADING", frameId: "e-0001", ticketId: null, callSign: "DUMP-01", loadingSite: "Tapana Quarry", freeMinutes: 60,
+    waitSeconds: 4530, excessMinutes: 16, chargeCents: 8000, createdAt: minutesAgo(10),
+  },
+  {
+    id: 2, kind: "SITE", frameId: null, ticketId: 10482, callSign: "MIX-01", loadingSite: "Couva Pour Site", freeMinutes: 30,
+    waitSeconds: 2400, excessMinutes: 10, chargeCents: 5000, createdAt: minutesAgo(2),
+  },
+  {
+    id: 3, kind: "SITE", frameId: null, ticketId: 10470, callSign: "MIX-03", loadingSite: "Arima Pour Site", freeMinutes: 30,
+    waitSeconds: 1500, excessMinutes: 0, chargeCents: 0, createdAt: minutesAgo(40),
+  },
+] as const;
+
+/** Tonnage entries of DUMP-01 (highest id is the latest, so the fleet Load column shows 18.5 t). */
+export const OPS_TONNAGE = [
+  {
+    id: 1, callSign: "DUMP-01", sourceCode: SourceCode.MARACAS_LMS, destCode: DestinationCode.CONCRETE_PLANT_2, aggregate: "LIMESTONE",
+    tonnageTenths: 120, tonnageSource: "ENTERED", scaleTicket: "ST-4408", corrected: false, ts: minutesAgo(82),
+  },
+  {
+    id: 2, callSign: "DUMP-01", sourceCode: SourceCode.TAPANA_QTZ, destCode: DestinationCode.BLOCK_PLANT, aggregate: "QUARTZITE",
+    tonnageTenths: 200, tonnageSource: "ESTIMATED", scaleTicket: null, corrected: false, ts: minutesAgo(42),
+  },
+  {
+    id: 3, callSign: "DUMP-01", sourceCode: SourceCode.TAPANA_QTZ, destCode: DestinationCode.BLOCK_PLANT, aggregate: "QUARTZITE",
+    tonnageTenths: 185, tonnageSource: "ENTERED", scaleTicket: "ST-4471", corrected: true, ts: minutesAgo(12),
+  },
+] as const;
+
+/** Audit rows of tonnage entry 3, newest first as a server may send them. The panel shows them oldest first. */
+export const OPS_AUDIT = [
+  { id: 12, correctionId: "c-0003", dispatcher: "A. Ramdeen", correctedAt: minutesAgo(12), oldTenths: 190, newTenths: 185 },
+  { id: 10, correctionId: "c-0001", dispatcher: "K. Baptiste", correctedAt: minutesAgo(35), oldTenths: 200, newTenths: 195 },
+  { id: 11, correctionId: "c-0002", dispatcher: "A. Ramdeen", correctedAt: minutesAgo(20), oldTenths: 195, newTenths: 190 },
+] as const;
+
+/** The seeded snapshot plus the operations data. */
+export function opsSnapshot() {
+  const base = fixtureSnapshot();
+  return {
+    ...base,
+    alerts: [...OPS_ALERTS],
+    inventory: [...OPS_INVENTORY],
+    hydration: [...OPS_HYDRATION],
+    demurrage: [...OPS_DEMURRAGE],
+    tonnageToday: [...OPS_TONNAGE],
+    tickets: [...base.tickets, OPS_UNDELIVERED_TICKET],
+  };
+}
+
+type Mutable = { [k: string]: unknown } & { alerts: Record<string, unknown>[]; demurrage: Record<string, unknown>[]; tonnageToday: Record<string, unknown>[]; inventory: Record<string, unknown>[] };
+
+/** Applies a broadcast message to the stub's snapshot, as a database would, so a reload sends the new state. */
+function applyToServerState(state: Mutable, m: { type?: string; [k: string]: unknown }): void {
+  const upsert = (list: Record<string, unknown>[], row: Record<string, unknown>, same: (a: Record<string, unknown>) => boolean) => {
+    const i = list.findIndex(same);
+    if (i >= 0) list[i] = row;
+    else list.push(row);
+  };
+  switch (m.type) {
+    case "demurrage": {
+      const e = m.event as Record<string, unknown>;
+      upsert(state.demurrage, e, (a) => (e.ticketId != null ? a.ticketId === e.ticketId : false));
+      break;
+    }
+    case "alert": {
+      const a = m.alert as Record<string, unknown>;
+      if (a.status === "RESOLVED") state.alerts = state.alerts.filter((x) => x.id !== a.id);
+      else upsert(state.alerts, a, (x) => x.id === a.id);
+      break;
+    }
+    case "tonnage": {
+      const e = m.entry as Record<string, unknown>;
+      upsert(state.tonnageToday, e, (x) => x.id === e.id);
+      break;
+    }
+    case "inventory": {
+      const row = { plantCode: m.plant, aggregate: m.aggregate, levelTenths: m.level, updatedAt: FIXED_TIME.toISOString() };
+      upsert(state.inventory, row, (x) => x.plantCode === m.plant && x.aggregate === m.aggregate);
+      break;
+    }
+  }
+}
+
 export interface FixtureFrame {
   frameId: string;
   channel: "RADIO" | "INTERNET";
@@ -197,6 +334,12 @@ export interface ConsoleOptions {
   state?: PanelStateName;
   /** Number of frame events sent after the seeded snapshot. Default 12. */
   frames?: number;
+  /**
+   * With `state: "ready"`: seed the operations data of `opsSnapshot` (alerts of every type, inventory, hydration, billing and
+   * tonnage) and let the stub act as the server for `POST /api/alerts/{id}/ack`. Messages sent with `send` also change the
+   * stub's state, so a reload receives them in its snapshot. Default false.
+   */
+  ops?: boolean;
   /** Viewport override. Default: the project viewport. */
   viewport?: { width: number; height: number };
   /** Runs after the origin guard is installed and before the page loads, for example to abort one request. */
@@ -207,8 +350,10 @@ export interface ConsoleHandle {
   assertNone: () => void;
   /** Hosts of every HTTP and WebSocket request the page made. */
   hosts: () => string[];
-  /** Sends one message over the stubbed `/ws`, as the server would. */
+  /** Sends one message over the stubbed `/ws`, as the server would, and records its effect for the next snapshot. */
   send: (message: unknown) => void;
+  /** Alert ids the stub received `POST /api/alerts/{id}/ack` for. */
+  acked: () => number[];
   /** URLs of every request of the page, in order. */
   urls: () => string[];
 }
@@ -234,6 +379,20 @@ export async function openConsole(page: Page, testInfo: TestInfo, opts: ConsoleO
     }),
   );
   let socket: { send: (data: string) => void } | null = null;
+  const live = structuredClone(opts.ops ? opsSnapshot() : fixtureSnapshot()) as unknown as Mutable;
+  const acked: number[] = [];
+  if (opts.ops && state === "ready") {
+    await page.route(/\/api\/alerts\/\d+\/ack$/, (r) => {
+      const id = Number(/alerts\/(\d+)\/ack/.exec(r.request().url())![1]);
+      const alert = live.alerts.find((a) => a.id === id);
+      if (!alert) return r.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify({ error: `Alert ${id} was not found.` }) });
+      acked.push(id);
+      const next = { ...alert, status: "ACKNOWLEDGED", acknowledgedAt: FIXED_TIME.toISOString() };
+      applyToServerState(live, { type: "alert", alert: next });
+      socket?.send(JSON.stringify({ type: "alert", alert: next }));
+      return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(next) });
+    });
+  }
   await page.routeWebSocket(/\/ws$/, (ws) => {
     if (state === "offline") {
       ws.close({ code: 1013, reason: "Sync is not ready." });
@@ -250,8 +409,8 @@ export async function openConsole(page: Page, testInfo: TestInfo, opts: ConsoleO
       ws.send(JSON.stringify(EMPTY_SNAPSHOT));
       return;
     }
-    ws.send(JSON.stringify(fixtureSnapshot()));
-    for (const f of fixtureFrames(opts.frames ?? 12)) ws.send(JSON.stringify(frameMessage(f)));
+    ws.send(JSON.stringify(live));
+    for (const f of fixtureFrames(opts.frames ?? (opts.ops ? 0 : 12))) ws.send(JSON.stringify(frameMessage(f)));
   });
 
   if (opts.before) await opts.before(page);
@@ -296,8 +455,10 @@ export async function openConsole(page: Page, testInfo: TestInfo, opts: ConsoleO
     assertNone: () => external.assertNone(),
     hosts: () => [...seen],
     urls: () => [...urls],
+    acked: () => [...acked],
     send: (message) => {
       if (!socket) throw new Error("The stubbed /ws is not connected.");
+      applyToServerState(live, message as { type?: string });
       socket.send(JSON.stringify(message));
     },
   };
