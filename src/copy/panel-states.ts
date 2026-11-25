@@ -83,6 +83,11 @@ export const PANEL_STATE_COPY: Record<PanelId, PanelCopy> = {
 
 const DEFAULT_RETRY_SECONDS = 5;
 
+/** Empty text of a logs tab whose name does not read as `no <tab> has been received` (task 20.9). */
+const TAB_EMPTY: Readonly<Record<string, string>> = {
+  RETURNED: "no load of concrete has been returned to a plant in this session.",
+};
+
 /** Region name in caps, for example `FLEET`. A Logs tab replaces `LOGS` (for example `FRAMES`). */
 export function panelName(panel: PanelId, tab?: string): string {
   return panel === "logs" && tab ? tab.toUpperCase() : PANEL_STATE_COPY[panel].name;
@@ -94,6 +99,7 @@ export function panelStateMessage(panel: PanelId, state: PanelStateKind, opts: P
   const name = panelName(panel, opts.tab);
   switch (state) {
     case "empty":
+      if (panel === "logs" && opts.tab && TAB_EMPTY[opts.tab]) return `${name}: ${TAB_EMPTY[opts.tab]}`;
       return panel === "logs" && opts.tab
         ? `${name}: no ${opts.tab.toLowerCase().replace(/s$/, "")} has been received in this session.`
         : `${name}: ${c.empty}`;

@@ -20,11 +20,13 @@ export interface SelectProps {
   disabled?: boolean;
   invalid?: boolean;
   describedBy?: string;
+  /** Text shown in the trigger while no option is chosen (`value` is empty). */
+  emptyText?: string;
 }
 
 /** Select on Radix Select. The chosen item is marked by a check icon as well as highlight (Req 41.4). */
 export function Select({
-  options, value, defaultValue, onValueChange, label, id, disabled, invalid, describedBy,
+  options, value, defaultValue, onValueChange, label, id, disabled, invalid, describedBy, emptyText,
 }: SelectProps) {
   return (
     <RadixSelect.Root value={value} defaultValue={defaultValue} onValueChange={onValueChange} disabled={disabled}>
@@ -35,6 +37,7 @@ export function Select({
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
       >
+        {emptyText !== undefined && !value && !defaultValue ? <span className={styles.empty}>{emptyText}</span> : null}
         <RadixSelect.Value />
         <RadixSelect.Icon asChild>
           <Icon id="chevron-down" size="sm" />

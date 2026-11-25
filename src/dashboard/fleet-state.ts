@@ -117,7 +117,7 @@ const TOUCH = {
   tonnage: ["inventory", "logs"],
   inventory: ["inventory"],
   pour: ["tickets", "volumes", "fleet"],
-  returned: ["volumes"],
+  returned: ["volumes", "logs"],
   demurrage: ["volumes", "logs"],
   alert: ["alerts"],
   noContact: ["fleet", "map", "alerts"],

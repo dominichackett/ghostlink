@@ -181,3 +181,33 @@ let sharedDetail: TicketDetailApi | null = null;
 export function defaultTicketDetailApi(): TicketDetailApi {
   return (sharedDetail ??= createTicketDetailApi());
 }
+
+export interface DispositionRequest {
+  /** Id of the Returned Concrete Record. */
+  id: number;
+  disposition: "REUSED" | "WASTED" | "CREDITED";
+  dispatcher: string;
+}
+
+/** Disposition route of task 11.7 (Req 37.5, 37.6). The success body is the updated Returned Concrete Record. */
+export interface ReturnedApi {
+  /** `PATCH /api/returned-concrete/{id}/disposition`. 400 names the field, 404 for an unknown record. */
+  setDisposition(request: DispositionRequest): Promise<ApiResult<Wire>>;
+}
+
+export function createReturnedApi(fetchFn: FetchLike = (input, init) => fetch(input, init)): ReturnedApi {
+  return {
+    setDisposition: (r) =>
+      call(fetchFn, `/api/returned-concrete/${r.id}/disposition`, {
+        method: "PATCH",
+        body: { disposition: r.disposition, dispatcher: r.dispatcher },
+      }),
+  };
+}
+
+let sharedReturned: ReturnedApi | null = null;
+
+/** The api the RETURNED tab uses. */
+export function defaultReturnedApi(): ReturnedApi {
+  return (sharedReturned ??= createReturnedApi());
+}

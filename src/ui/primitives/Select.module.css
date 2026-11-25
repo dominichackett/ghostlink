@@ -29,6 +29,10 @@
   border-color: var(--color-severity-critical);
 }
 
+.empty {
+  color: var(--color-text-muted);
+}
+
 .content {
   min-width: var(--radix-select-trigger-width);
   padding: var(--space-2);

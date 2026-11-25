@@ -230,7 +230,7 @@ export function opsSnapshot() {
   };
 }
 
-type Mutable = { [k: string]: unknown } & { alerts: Record<string, unknown>[]; demurrage: Record<string, unknown>[]; tonnageToday: Record<string, unknown>[]; inventory: Record<string, unknown>[] };
+type Mutable = { [k: string]: unknown } & { returnedConcrete: Record<string, unknown>[]; alerts: Record<string, unknown>[]; demurrage: Record<string, unknown>[]; tonnageToday: Record<string, unknown>[]; inventory: Record<string, unknown>[] };
 
 /** Applies a broadcast message to the stub's snapshot, as a database would, so a reload sends the new state. */
 function applyToServerState(state: Mutable, m: { type?: string; [k: string]: unknown }): void {
@@ -254,6 +254,11 @@ function applyToServerState(state: Mutable, m: { type?: string; [k: string]: unk
     case "tonnage": {
       const e = m.entry as Record<string, unknown>;
       upsert(state.tonnageToday, e, (x) => x.id === e.id);
+      break;
+    }
+    case "returned": {
+      const r = m.record as Record<string, unknown>;
+      upsert(state.returnedConcrete, r, (x) => x.id === r.id);
       break;
     }
     case "inventory": {
@@ -345,6 +350,8 @@ export interface ConsoleOptions {
    * rows as a SyncHub sends them (see `TICKET_FIXTURE`).
    */
   ticketData?: { tickets: readonly unknown[]; pours?: readonly unknown[]; demurrage?: readonly unknown[] };
+  /** With `state: "ready"`: Returned Concrete Records of the snapshot (task 20.9), as wire rows (see `RETURNED_FIXTURE`). */
+  returnedData?: readonly unknown[];
   /** Viewport override. Default: the project viewport. */
   viewport?: { width: number; height: number };
   /** Runs after the origin guard is installed and before the page loads, for example to abort one request. */
@@ -392,6 +399,7 @@ export async function openConsole(page: Page, testInfo: TestInfo, opts: ConsoleO
     live.pours = structuredClone([...(opts.ticketData.pours ?? [])]);
     live.demurrage = structuredClone([...(opts.ticketData.demurrage ?? [])]) as Record<string, unknown>[];
   }
+  if (opts.returnedData) live.returnedConcrete = structuredClone([...opts.returnedData]) as Record<string, unknown>[];
   const acked: number[] = [];
   if (opts.ops && state === "ready") {
     await page.route(/\/api\/alerts\/\d+\/ack$/, (r) => {
@@ -574,3 +582,29 @@ export const TICKET_FIXTURE = {
 
 /** Ticket ids in the default list order: batch time descending. */
 export const TICKET_ORDER = [10490, 10475, 10471, 10482, 10470, 10460] as const;
+
+// ---------------------------------------------------------------------------------------------------------------
+// Returned concrete fixture (task 20.9): wire rows as a SyncHub sends them. Two records are PENDING and two are settled,
+// and the settled ones have the newest return times, so a sort by time alone would not put PENDING first.
+
+export const RETURNED_FIXTURE = [
+  {
+    id: 11, ticketId: 10482, plantCode: "CONCRETE_PLANT_2", volumeTenths: 10, reasonCode: 1, returnedAt: minutesAgo(40),
+    disposition: "PENDING", dispositionBy: null, dispositionAt: null,
+  },
+  {
+    id: 12, ticketId: 10470, plantCode: "CONCRETE_PLANT_1", volumeTenths: 25, reasonCode: 2, returnedAt: minutesAgo(3),
+    disposition: "REUSED", dispositionBy: "K. Baptiste", dispositionAt: minutesAgo(1),
+  },
+  {
+    id: 13, ticketId: 10475, plantCode: "UNASSIGNED", volumeTenths: 5, reasonCode: 1, returnedAt: minutesAgo(90),
+    disposition: "PENDING", dispositionBy: null, dispositionAt: null,
+  },
+  {
+    id: 14, ticketId: 10460, plantCode: "CONCRETE_PLANT_2", volumeTenths: 30, reasonCode: 2, returnedAt: minutesAgo(10),
+    disposition: "WASTED", dispositionBy: "A. Ramdeen", dispositionAt: minutesAgo(5),
+  },
+] as const;
+
+/** Row order of the tab: PENDING first (newest return first), then the settled records (newest return first). */
+export const RETURNED_ORDER = [10482, 10475, 10470, 10460] as const;

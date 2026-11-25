@@ -8,11 +8,13 @@ import { DestinationCode } from "../../protocol/types";
 import type { AgentRepo, AgentRepoTransactions, PourRecord, ReturnedConcrete } from "../db/agent-repo";
 import { PLANT_CODES } from "../db/schema";
 import type { AgentEvent } from "./crew-agent";
-import { MAX_DISPATCHER_LENGTH } from "./corrections";
+import { SETTABLE_DISPOSITIONS, validateDisposition, type SettableDisposition } from "./disposition-rules";
+
+// The Disposition rules are pure and shared with the dashboard dialog (task 20.9).
+export { SETTABLE_DISPOSITIONS, validateDisposition };
+export type { SettableDisposition };
 
 export const UNASSIGNED_PLANT = "UNASSIGNED";
-export const SETTABLE_DISPOSITIONS = ["REUSED", "WASTED", "CREDITED"] as const;
-export type SettableDisposition = (typeof SETTABLE_DISPOSITIONS)[number];
 
 const isConcretePlant = (v: string | null | undefined): v is string =>
   v != null && (PLANT_CODES as readonly string[]).includes(v);
@@ -80,17 +82,6 @@ export interface DispositionInput {
 export type DispositionResult =
   | { ok: true; record: ReturnedConcrete; events: AgentEvent[] }
   | { ok: false; status: 400 | 404; message: string };
-
-/** Structural check of a disposition submission (Req 37.5, 37.6). Returns an error message or undefined. */
-export function validateDisposition(i: Pick<DispositionInput, "disposition" | "dispatcher">): string | undefined {
-  if (!(SETTABLE_DISPOSITIONS as readonly unknown[]).includes(i.disposition)) {
-    return `Disposition must be one of ${SETTABLE_DISPOSITIONS.join(", ")}.`;
-  }
-  if (typeof i.dispatcher !== "string" || i.dispatcher.length < 1 || i.dispatcher.length > MAX_DISPATCHER_LENGTH) {
-    return `Dispatcher name must be 1 to ${MAX_DISPATCHER_LENGTH} characters.`;
-  }
-  return undefined;
-}
 
 export interface DispositionDeps {
   repo: AgentRepo & AgentRepoTransactions;

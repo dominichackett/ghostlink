@@ -41,6 +41,11 @@ export interface DataTableProps<T extends RowData> {
   /** Called on `Enter` for the active row. */
   onActivate?: (row: T) => void;
   initialSort?: { id: string; desc?: boolean };
+  /**
+   * Marks a row that needs attention: a warning edge and a raised background. The row also carries `data-tone`, and the
+   * caller must show the reason in text in a cell, because colour alone does not convey it.
+   */
+  rowTone?: (row: T) => "attention" | undefined;
   /** Rows rendered before the first measurement, so server output and tests show rows. */
   initialVisibleRows?: number;
   className?: string;
@@ -62,7 +67,7 @@ function cellText(v: string | number | null | undefined, kind: DataTableKind): s
 
 /** Dense sortable, virtualised keyboard grid (Req 43.6, 46.4, 49.2). */
 export function DataTable<T extends RowData>({
-  label, columns, rows, getRowId, selectedId = null, onSelect, onActivate, initialSort,
+  label, columns, rows, getRowId, selectedId = null, onSelect, onActivate, initialSort, rowTone,
   initialVisibleRows = 24, className,
 }: DataTableProps<T>) {
   const [sorting, setSorting] = useState<SortingState>(
@@ -202,6 +207,7 @@ export function DataTable<T extends RowData>({
                 className={styles.row}
                 data-index={item.index}
                 data-selected={selected ? "true" : undefined}
+                data-tone={rowTone?.(row.original)}
                 aria-selected={selected}
                 aria-rowindex={item.index + 2}
                 tabIndex={item.index === activeIndex ? 0 : -1}

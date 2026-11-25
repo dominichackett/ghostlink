@@ -1,0 +1,43 @@
+/*
+ * RETURNED tab: one table in the logs column (440 px, 304 px compact). The DISPOSITION column (state and its button)
+ * comes right after the Ticket ID, so the state and the button are in view without scrolling at both widths. The other
+ * columns keep a readable width and scroll sideways inside the table frame, so no cell is cut. The row action opens a
+ * dialog, so the Disposition selector and the name field are never squeezed into a row.
+ */
+.root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.list {
+  flex: 1;
+  min-height: 0;
+}
+
+.list [role="row"] {
+  min-width: calc(var(--space-9) * 11);
+}
+
+.disposition {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-width: 0;
+}
+
+.settled {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-caps);
+}
+
+.action {
+  min-height: var(--size-row-compact);
+  padding: 0 var(--space-4);
+  font-size: var(--text-xs);
+}

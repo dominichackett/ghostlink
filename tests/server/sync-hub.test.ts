@@ -79,6 +79,25 @@ describe("SyncHub snapshot (Req 7.3, 39.5)", () => {
   });
 });
 
+describe("SyncHub snapshot returned concrete list (Req 37.4, 37.5, 37.8)", () => {
+  it("lists the Returned Concrete Records with their Disposition so the RETURNED tab survives a reload", async () => {
+    const { repo, hub } = setup();
+    expect((await hub.snapshot()).returnedConcrete).toEqual([]);
+    const a = await repo.upsertReturnedConcrete({ ticketId: 31, plantCode: "CONCRETE_PLANT_2", volumeTenths: 10, reasonCode: 1, returnedAt: T });
+    await repo.upsertReturnedConcrete({ ticketId: 32, plantCode: "UNASSIGNED", volumeTenths: 25, reasonCode: 2, returnedAt: T });
+    await repo.upsertReturnedConcrete({ ticketId: 31, disposition: "WASTED", dispositionBy: "A. Ramdeen", dispositionAt: T });
+    const s = await hub.snapshot();
+    expect(s.returnedConcrete).toHaveLength(2);
+    expect(s.returnedConcrete).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        id: a.id, ticketId: 31, plantCode: "CONCRETE_PLANT_2", volumeTenths: 10, reasonCode: 1, returnedAt: T.toISOString(),
+        disposition: "WASTED", dispositionBy: "A. Ramdeen", dispositionAt: T.toISOString(),
+      }),
+      expect.objectContaining({ ticketId: 32, plantCode: "UNASSIGNED", volumeTenths: 25, disposition: "PENDING", dispositionBy: null }),
+    ]));
+  });
+});
+
 describe("SyncHub snapshot demurrage list (Req 9.6, 9.8)", () => {
   it("lists loading and Site Demurrage events so the billing log survives a reload", async () => {
     const { repo, hub } = setup();

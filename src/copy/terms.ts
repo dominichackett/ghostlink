@@ -694,3 +694,48 @@ export const ticketDetailStates = {
   noAttempts: (ticketId: number) => `TICKET ${ticketId}: no delivery attempt yet. The first attempt starts when the ticket is sent.`,
   sections: { ticket: "ticket", history: "revision history", attempts: "delivery attempts", audit: "volume audit entries" },
 } as const;
+
+// Dispatch Dashboard RETURNED tab and Disposition dialog (task 20.9; Req 37.4, 37.5, 37.6, 43.6, 46.4, 48.4, 49.3).
+// Messages follow object, condition, action and name only the failed rule.
+export const returnedLabels = {
+  table: "Returned concrete",
+  ticket: "TICKET",
+  plant: "PLANT",
+  volume: "VOLUME",
+  reason: "REASON",
+  returnedAt: "RETURNED",
+  disposition: "DISPOSITION",
+  pending: "PENDING",
+  /** Row button that opens the dialog. */
+  set: "SET",
+  change: "CHANGE",
+  noReason: "NONE",
+  // Dialog
+  dialogTitle: "SET DISPOSITION",
+  chooseDisposition: "Choose a disposition",
+  newDisposition: "DISPOSITION",
+  dispatcher: "DISPATCHER NAME",
+  apply: "APPLY",
+  applying: "APPLYING",
+  cancel: "CANCEL",
+} as const;
+
+export function returnedDialogDescription(
+  ticketId: number, plant: string, volume: string, current: string, by: string | null, atText: string | null,
+): string {
+  const last = by && atText ? ` Last set by ${by} at ${atText}.` : "";
+  return `Ticket ${ticketId} returned ${volume} to ${plant}. Disposition is ${current}.${last}`;
+}
+
+export const returnedMessages = {
+  dispositionMissing: (ticketId: number) =>
+    `Disposition of ticket ${ticketId} is not chosen. Choose REUSED, WASTED or CREDITED.`,
+  dispositionInvalid: (ticketId: number, shown: string) =>
+    `Disposition ${shown} of ticket ${ticketId} is not allowed. Choose REUSED, WASTED or CREDITED.`,
+  dispatcherEmpty: () => "Dispatcher name is empty. Enter the name of the dispatcher who sets the disposition.",
+  dispatcherLong: (n: number, max: number) => `Dispatcher name has ${n} characters. Enter ${max} characters or fewer.`,
+  notFound: (ticketId: number, server: string) =>
+    `Returned concrete of ticket ${ticketId} was not found. ${server} Close the dialog and check the ticket.`,
+  failed: (ticketId: number, server: string) =>
+    `Disposition of ticket ${ticketId} was not set. ${server} Press APPLY to retry.`,
+} as const;
