@@ -28,7 +28,8 @@ export interface ConsoleHeaderProps {
   listen?: { view: ListenControlView; onListen: () => void; onStop: () => void };
   theme: DashboardTheme;
   onThemeChange: (theme: DashboardTheme) => void;
-  onOpenShortcuts: () => void;
+  /** Receives the button, so focus can return to it when the help closes. */
+  onOpenShortcuts: (opener: HTMLElement) => void;
 }
 
 /**
@@ -61,7 +62,7 @@ export function ConsoleHeader({
           theme={theme}
           onThemeChange={(next) => onThemeChange(next === "dash-light" ? "dash-light" : "dash-dark")}
         />
-        <IconButton icon="keyboard" label={dashboardLabels.shortcutHelp} onClick={onOpenShortcuts} />
+        <IconButton icon="keyboard" label={dashboardLabels.shortcutHelp} onClick={(e) => onOpenShortcuts(e.currentTarget)} />
       </div>
     </header>
   );

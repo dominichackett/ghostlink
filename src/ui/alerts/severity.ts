@@ -79,11 +79,29 @@ export function formatAlertAge(createdMs: number, nowMs: number): string {
   return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")} min`;
 }
 
-const SEVERITY_WORD: Record<SeverityName, string> = { critical: "Critical", warning: "Warning", info: "Info" };
+export const SEVERITY_WORD: Record<SeverityName, string> = { critical: "Critical", warning: "Warning", info: "Info" };
 
 /** One sentence for the live regions, for example `Critical: UNDELIVERED 10482. Ticket 10482 is ...` (Req 46.7). */
 export function alertAnnouncement(alert: Pick<AlertItem, "type" | "subject" | "detail">): string {
   return `${SEVERITY_WORD[severityOf(alert.type)]}: ${alertTypeLabel(alert.type)} ${alert.subject}. ${alert.detail}`;
+}
+
+/**
+ * The announcements of the alerts in `active` that are not in `seen`, split by politeness: `critical` is spoken
+ * assertively, `other` politely. It adds the new ids to `seen`. Alerts that arrive in one render all come back, so the
+ * caller can join them into one message per level instead of keeping only the last (Req 46.7, 49.1).
+ */
+export function newAnnouncements(
+  active: readonly Pick<AlertItem, "id" | "type" | "subject" | "detail">[],
+  seen: Set<string>,
+): { critical: string[]; other: string[] } {
+  const out = { critical: [] as string[], other: [] as string[] };
+  for (const a of active) {
+    if (seen.has(a.id)) continue;
+    seen.add(a.id);
+    (severityOf(a.type) === "critical" ? out.critical : out.other).push(alertAnnouncement(a));
+  }
+  return out;
 }
 
 export type AlertStorage = Pick<Storage, "getItem" | "setItem">;

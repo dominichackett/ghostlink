@@ -121,3 +121,8 @@ Spec referred to below: `tests/e2e/dashboard/alerts-inventory-logs.spec.ts` (AIL
 | UI-49.5 | With `prefers-reduced-motion: reduce`, all non-essential animation and transitions are disabled | lint, manual | [x] | No animation or transition in TonnageCorrectionDialog.module.css; Playwright projects run with `reducedMotion: "reduce"` (playwright.config.ts) |
 | UI-49.6 | A new alert is announced through a live region whose politeness matches the Severity Level | manual | [x] | n/a: the dialog raises no alert. Its request error is a `role="alert"` line (TonnageCorrectionDialog.tsx line 78) |
 | UI-49.7 | Zero serious or critical axe-core violations in every theme | axe | [x] | AIL line 521 'axe: ... including the open dialog' passes in dash-dark, dash-light, dash-dark-compact, dash-light-compact (each checks both themes) |
+
+## Screen-reader pre-pass fixes (task 21, UI-49.1, UI-49.2)
+
+- UI-49.2: on a validation error the first invalid field takes focus, as in `TicketForm` and `VolumeCorrectionDialog` (`TonnageCorrectionDialog.tsx`). Test 'B2' in `tests/e2e/dashboard/screen-reader.spec.ts`. `dialog-errors.png` now shows the focus ring on NEW TONNAGE. It was regenerated in the 4 dash projects (dash-dark viewed). The ring is the intended change.
+- UI-49.1: the `t` suffix of NEW TONNAGE is hidden from the reader and the input is described by `Unit: tonnes` (`NumberInput`, `unitDescription`). Test 'B5'.

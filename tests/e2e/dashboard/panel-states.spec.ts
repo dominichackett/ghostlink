@@ -63,9 +63,9 @@ async function show(page: Page, t: Target): Promise<Locator> {
   return scope;
 }
 
-/** The designed state element of a panel. Tab triggers also carry `data-state`, so the role narrows it. */
+/** The designed state element of a panel. Tab triggers also carry `data-state`, so the tag narrows it. The offline state has no live role. */
 const stateOf = (scope: Locator, state: PanelStateKind): Locator =>
-  scope.locator(`:is([role="status"], [role="alert"])[data-state="${state}"]`).first();
+  scope.locator(`div[data-state="${state}"]`).first();
 
 /** Panels with a real table or map take a moment to settle after the console is online. */
 async function expectState(scope: Locator, t: Target, state: PanelStateKind, opts: { lastUpdateMs?: number | null } = {}) {

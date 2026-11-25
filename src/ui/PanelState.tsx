@@ -47,7 +47,9 @@ export function PanelState({
     <div
       className={cx(styles.state, className)}
       data-state={state}
-      role={state === "error" ? "alert" : "status"}
+      // The offline line is visible text, not a live message. A lost connection is announced once by the console (see
+      // `ConnectionAnnouncer`), not by every panel at once (Req 49.1).
+      role={state === "error" ? "alert" : state === "offline" ? undefined : "status"}
     >
       {state === "loading" ? (
         <div className={styles.skeleton} aria-hidden="true" data-part="skeleton">

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { gridKey } from "../grid-keys";
 import { Panel, type PanelStatus } from "../Panel";
 import { AlertRow } from "./AlertRow";
-import { alertAnnouncement, orderAlerts, severityOf, type AlertItem } from "./severity";
+import { newAnnouncements, orderAlerts, severityOf, type AlertItem } from "./severity";
 import styles from "./AlertArea.module.css";
 
 export interface AlertAreaProps {
@@ -25,6 +25,13 @@ export interface AlertAreaProps {
   wrapDetail?: boolean;
 }
 
+interface Announcement {
+  /** Changes with every message, so React replaces the element even when the text is the same. */
+  seq: number;
+  text: string;
+}
+const NONE: Announcement = { seq: 0, text: "" };
+
 /**
  * Persistent Alert Area. Rows are ordered by severity then age. Acknowledged alerts sit in a
  * collapsed section. New alerts are announced in two visually hidden live regions, `role="alert"`
@@ -40,8 +47,8 @@ export function AlertArea({
   const count = (s: "critical" | "warning") => active.filter((a) => severityOf(a.type) === s).length;
 
   const seen = useRef<Set<string> | null>(null);
-  const [assertive, setAssertive] = useState("");
-  const [polite, setPolite] = useState("");
+  const [assertive, setAssertive] = useState<Announcement>(NONE);
+  const [polite, setPolite] = useState<Announcement>(NONE);
   useEffect(() => {
     // Nothing is on screen until the list has loaded, so the first loaded list is not announced (a reload keeps its
     // alerts on screen).
@@ -51,12 +58,10 @@ export function AlertArea({
       seen.current = new Set(active.map((a) => a.id));
       return;
     }
-    for (const a of active) {
-      if (seen.current.has(a.id)) continue;
-      seen.current.add(a.id);
-      if (severityOf(a.type) === "critical") setAssertive(alertAnnouncement(a));
-      else setPolite(alertAnnouncement(a));
-    }
+    // Alerts that arrive in one render are joined into one message for their level, so none is lost.
+    const { critical, other } = newAnnouncements(active, seen.current);
+    if (critical.length > 0) setAssertive((prev) => ({ seq: prev.seq + 1, text: critical.join(" ") }));
+    if (other.length > 0) setPolite((prev) => ({ seq: prev.seq + 1, text: other.join(" ") }));
   });
 
   // Keyboard rows (Req 46.8, 49.2): the row last focused or clicked is selected, and the top alert when none is.
@@ -135,8 +140,14 @@ export function AlertArea({
           </details>
         ) : null}
       </Panel>
-      <div role="alert" className={styles.live}>{assertive}</div>
-      <div role="status" className={styles.live}>{polite}</div>
+      {/* Each message is a new element (keyed by `seq`), so a text identical to the last one is announced again. Only the
+          added element is read (`aria-atomic="false"`), so earlier messages are not repeated. */}
+      <div role="alert" aria-atomic="false" className={styles.live}>
+        {assertive.text ? <span key={assertive.seq}>{assertive.text}</span> : null}
+      </div>
+      <div role="status" aria-atomic="false" className={styles.live}>
+        {polite.text ? <span key={polite.seq}>{polite.text}</span> : null}
+      </div>
     </div>
   );
 }

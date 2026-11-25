@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { formatQuantity } from "../../copy/format";
 import {
   tonnageDialogDescription, tonnageDialogHint, tonnageDialogLabels,
@@ -38,6 +38,13 @@ export function TonnageCorrectionForm({ session, onApplied, onCancel, initialDis
   const [errors, setErrors] = useState<FieldErrors>({});
   const [general, setGeneral] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const formRef = useRef<HTMLFormElement | null>(null);
+
+  // The first field in error takes focus, so a keyboard user lands on the message (Req 49.2).
+  useEffect(() => {
+    if (Object.keys(errors).length === 0) return;
+    formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [errors]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -67,7 +74,7 @@ export function TonnageCorrectionForm({ session, onApplied, onCancel, initialDis
   );
 
   return (
-    <form className={styles.form} onSubmit={submit} noValidate data-correction-id={session.correctionId}>
+    <form ref={formRef} className={styles.form} onSubmit={submit} noValidate data-correction-id={session.correctionId}>
       <Field label={tonnageDialogLabels.newTonnage} hint={hint} error={errors.tonnage}>
         {(c) => <NumberInput {...c} unit="t" value={text} onChange={(e) => setText(e.target.value)} />}
       </Field>

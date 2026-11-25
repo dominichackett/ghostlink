@@ -396,6 +396,36 @@ export const channelLabels = {
   txOtherBrowser: "OTHER BROWSER",
 } as const;
 
+// Units as a screen reader should say them. The visible suffix stays `t`, `m³` or `deg` (Req 48.4, 49.1).
+const SPOKEN_UNITS: Readonly<Record<string, string>> = { t: "tonnes", "m³": "cubic metres", deg: "degrees" };
+
+/** Description of an input whose unit is drawn as a suffix, for example `Unit: tonnes`. Read after the field name. */
+export function unitDescription(unit: string): string {
+  return `Unit: ${SPOKEN_UNITS[unit] ?? unit}`;
+}
+
+// Alert Area row names for screen readers (Req 46.6, 49.1). The visible buttons stay `ACK` and `OPEN`. Each accessible name
+// starts with the visible word (WCAG 2.5.3) and names the alert, so rows with the same buttons can be told apart.
+const sentenceCase = (s: string) => s.charAt(0) + s.slice(1).toLowerCase();
+export const alertRowLabels = {
+  /** Name of a focusable row, for example `Critical alert, 4 min. UNDELIVERED 10471 MIX-02. Ticket 10471 is ...`. */
+  row: (severity: string, age: string, typeLabel: string, subject: string, detail: string) =>
+    `${severity} alert, ${age}. ${typeLabel} ${subject}. ${detail}`,
+  ageAcknowledged: (time: string) => `acknowledged ${time}`,
+  /** `Acknowledge: Undelivered 10471 MIX-02` */
+  acknowledge: (typeLabel: string, subject: string) => `Acknowledge: ${sentenceCase(typeLabel)} ${subject}`,
+  /** `Open: Volume review MIX-01` */
+  open: (typeLabel: string, subject: string) => `Open: ${sentenceCase(typeLabel)} ${subject}`,
+} as const;
+
+// Note under the shortcut table (Req 49.1, 49.2; WCAG 2.1.4). NVDA keeps single letters, digits and `/` for browse-mode
+// navigation, so the console shortcuts reach the page only in focus mode.
+export const shortcutHelpLabels = {
+  screenReaderNote:
+    "Screen reader users: NVDA keeps these keys for its own navigation in browse mode. Press NVDA+Space to switch to focus mode, " +
+    "or move with Tab and the arrow keys inside the alert, fleet and ticket grids. Every shortcut also has a button or field on the page.",
+} as const;
+
 // Dispatch Dashboard console shell (task 20.12; Req 46.1, 46.3, 46.5, 46.8, 49.2, 49.3).
 export const dashboardLabels = {
   title: "GHOSTLINK DISPATCH",
@@ -414,6 +444,9 @@ export const dashboardLabels = {
   /** Dispatch radio LISTEN control (task 20.4; Req 2.6, 6.2, 6.9). RETRY comes from `MIC_RETRY_LABEL`. */
   listen: { listen: "LISTEN", resume: "RESUME LISTENING", starting: "STARTING", stop: "STOP LISTENING" },
   /** Transmit Station toggle (Req 32.8). The state itself is the `txStation` lamp text. */
+  /** Announced once by the console when the Sync Server connection changes (Req 46.11, 49.1). */
+  connectionLost: "Connection to the server lost. Panels keep their last data and show the time of their last update.",
+  connectionRestored: "Connection to the server restored. Panels are updating again.",
   transmitToggle: "TRANSMIT",
   transmitRequestFailed: "Transmit Station request failed. Check the connection, then select TRANSMIT again.",
 } as const;

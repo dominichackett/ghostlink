@@ -93,14 +93,14 @@ async function run(sc: Scenario) {
   const settings: CourtesySettings = { quietPeriodMs: sc.quietPeriodMs, maxBackoffMs: sc.maxBackoffMs };
   const sent: ClientMessage[] = [];
   const drawLog: number[] = [];
-  const starts: { index: number; at: number; busyAtStart: boolean; draws: number; bytes: number[] }[] = [];
+  const starts: { index: number; at: number; busyAtStart: boolean; draws: number; bytes: number[]; endsBefore: number }[] = [];
   const frameWaitStart: number[] = []; // when the wait for frame i began
   let played = 0;
   const audio: StationAudio = {
     init: async () => ({ ok: true }),
     tx: async (bytes) => {
       const index = played++;
-      starts.push({ index, at: clock.t, busyAtStart: busy.busy, draws: drawLog.length, bytes: [...bytes] });
+      starts.push({ index, at: clock.t, busyAtStart: busy.busy, draws: drawLog.length, bytes: [...bytes], endsBefore: busy.ends.length });
       frameWaitStart.push(-1);
       const out: TxOutcome = index === sc.abortAt ? "aborted" : "done";
       return out;
@@ -162,7 +162,9 @@ describe("Property 33: Transmit Station channel courtesy (Req 32.10, 32.11, 13.2
           expect(backoff).toBeGreaterThanOrEqual(0);
           expect(backoff).toBeLessThanOrEqual(max);
           // Continuous idle since the end of the last activity (or since the wait began) covers quiet + backoff.
-          const lastEnd = busy.ends.filter((e) => e <= s.at).reduce((a, b) => Math.max(a, b), -Infinity);
+          // Only activity that ended before the transmission began counts. Activity that starts (and is later reported
+          // to end) at the same instant as the transmission came after it, so it cannot shorten the wait.
+          const lastEnd = busy.ends.slice(0, s.endsBefore).reduce((a, b) => Math.max(a, b), -Infinity);
           const clearSince = Math.max(waitStart, lastEnd);
           expect(s.at - clearSince).toBeGreaterThanOrEqual(settings.quietPeriodMs + backoff);
           // No activity ended or began between clearSince and the start (idle was continuous).
@@ -188,6 +190,25 @@ describe("Property 33: Transmit Station channel courtesy (Req 32.10, 32.11, 13.2
       }),
       { numRuns: 200 },
     );
+  });
+
+  it("transmits at exactly quiet + backoff when activity starts at that same instant (seed 1007544096)", async () => {
+    // Shrunk counterexample: the channel was clear for the whole quiet period, so the frame goes out at t = quiet.
+    // Activity beginning at t = quiet is simultaneous with, not before, the transmission.
+    const { starts, busy } = await run({
+      initialBusy: false,
+      events: [{ dt: 510, busy: false }, { dt: 2269, busy: true }],
+      quietPeriodMs: 2779,
+      maxBackoffMs: 0,
+      draws: [0],
+      frameCount: 1,
+      abortAt: 0,
+    });
+    expect(starts).toHaveLength(1);
+    expect(starts[0].at).toBe(START + 2779);
+    expect(starts[0].busyAtStart).toBe(false);
+    expect(starts[0].endsBefore).toBe(0);
+    expect(busy.ends).toEqual([START + 2779]);
   });
 
   it("restarts the wait from the end of activity that interrupts the backoff", async () => {

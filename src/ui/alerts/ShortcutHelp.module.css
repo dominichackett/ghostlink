@@ -29,3 +29,10 @@
   border: var(--border-1) solid var(--color-border);
   border-radius: var(--radius-1);
 }
+
+.note {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-sm);
+  line-height: var(--text-sm-lh);
+  color: var(--color-text-muted);
+}

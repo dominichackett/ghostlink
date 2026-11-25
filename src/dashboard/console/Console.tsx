@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { formatLocalTime } from "../../copy/format";
 import { type PanelId } from "../../copy/panel-states";
 import { dashboardLabels } from "../../copy/terms";
@@ -13,6 +13,7 @@ import type { SyncClient } from "../sync-client";
 import "../panels/register";
 import { channelStatusStore } from "../panels/channel-status";
 import { openTicketForm } from "../panels/ticket-form-command";
+import { ConnectionAnnouncer } from "./ConnectionAnnouncer";
 import { ConsoleHeader } from "./ConsoleHeader";
 import { MicErrorStrip, micErrorShown } from "./MicErrorStrip";
 import { listenControlView, requestTransmitStation } from "./header-controls";
@@ -69,11 +70,19 @@ export function Console({
   const nowMs = useNow();
   const [theme, setTheme] = useDashboardTheme();
   const [helpOpen, setHelpOpen] = useState(false);
+  // The help is a modal dialog with no trigger of its own, so focus goes back to whatever opened it: the header button
+  // or the control that had focus when `?` was pressed (Req 49.2, WCAG 2.4.3).
+  const helpReturn = useRef<HTMLElement | null>(null);
+  const openHelp = (opener?: HTMLElement | null) => {
+    const active = document.activeElement;
+    helpReturn.current = opener ?? (active instanceof HTMLElement && active !== document.body ? active : null);
+    setHelpOpen(true);
+  };
   // One handler for every console shortcut. `D` goes through the same setter as the header toggle (Req 46.8, 49.2).
   useConsoleShortcuts(domShortcutActions({
     newTicket: () => { openTicketForm(); },
     toggleTheme: () => setTheme(theme === "dash-light" ? "dash-dark" : "dash-light"),
-    openHelp: () => setHelpOpen(true),
+    openHelp: () => openHelp(),
   }));
   // The channel display reads the radio and Transmit Station state from this store (Req 32.10).
   useEffect(() => { channelStatusStore.set({ radio, txStation, radioBusy }); }, [radio, txStation, radioBusy]);
@@ -106,8 +115,9 @@ export function Console({
           : undefined}
         theme={theme}
         onThemeChange={setTheme}
-        onOpenShortcuts={() => setHelpOpen(true)}
+        onOpenShortcuts={openHelp}
       />
+      <ConnectionAnnouncer online={online} />
       {stripShown && onRadioListen ? <MicErrorStrip view={listenView} onRetry={onRadioListen} /> : null}
       <main className={styles.grid} aria-label={dashboardLabels.consoleMain}>
         <Cell panel="alerts" id={SKIP_TARGETS.alerts}>{slot("alerts")}</Cell>
@@ -123,7 +133,7 @@ export function Console({
           {dashboardLabels.lastSync} {snapshot.lastUpdateAnyMs === null ? "--:--:--" : formatLocalTime(snapshot.lastUpdateAnyMs)}
         </span>
       </footer>
-      <ShortcutHelp open={helpOpen} onOpenChange={setHelpOpen} />
+      <ShortcutHelp open={helpOpen} onOpenChange={setHelpOpen} returnFocusTo={helpReturn} />
     </div>
   );
 }

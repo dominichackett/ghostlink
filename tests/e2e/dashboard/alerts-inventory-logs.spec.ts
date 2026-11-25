@@ -21,7 +21,7 @@ const alertsPanel = (page: Page) => page.locator('[data-panel="alerts"]');
 const activeRows = (page: Page) => alertsPanel(page).locator('ul[aria-label="Active alerts"] > li');
 const ackRows = (page: Page) => alertsPanel(page).locator('ul[aria-label="Acknowledged alerts"] > li');
 const alertRow = (page: Page, id: string) => alertsPanel(page).locator(`li[data-alert-id="${id}"]`);
-const ackButton = (page: Page, id: string) => alertRow(page, id).getByRole("button", { name: "ACK", exact: true });
+const ackButton = (page: Page, id: string) => alertRow(page, id).getByRole("button", { name: /^Acknowledge: / });
 const liveAssertive = (page: Page) => alertsPanel(page).locator('div[role="alert"][class*="live"]');
 const livePolite = (page: Page) => alertsPanel(page).locator('div[role="status"][class*="live"]');
 const grid = (page: Page, name: string) => page.getByRole("grid", { name, exact: true });
@@ -134,13 +134,13 @@ test.describe("alert area", () => {
 
     const tonnage = await text("alert-2");
     for (const part of ["TONNAGE REVIEW", "DUMP-01", "35.0 t", "5.0 t to 30.0 t"]) expect(tonnage, `tonnage review: ${part}`).toContain(part);
-    await expect(alertRow(page, "alert-2").getByRole("button", { name: "OPEN", exact: true })).toBeVisible();
+    await expect(alertRow(page, "alert-2").getByRole("button", { name: /^Open: / })).toBeVisible();
 
     const volume = await text("alert-3");
     for (const part of ["VOLUME REVIEW", "MIX-01", "Ticket 10482", "ordered 6.0 m³", "poured 5.0 m³", "returned 2.0 m³", "tolerance 0.5 m³", "above the ticket volume"]) {
       expect(volume, `volume review: ${part}`).toContain(part);
     }
-    await expect(alertRow(page, "alert-3").getByRole("button", { name: "OPEN", exact: true })).toBeVisible();
+    await expect(alertRow(page, "alert-3").getByRole("button", { name: /^Open: / })).toBeVisible();
 
     const expiry = await text("alert-4");
     for (const part of ["HYDRATION EXPIRY", "MIX-02", "passed its hydration limit"]) expect(expiry, `hydration expiry: ${part}`).toContain(part);
@@ -157,8 +157,8 @@ test.describe("alert area", () => {
     for (const part of ["NO CONTACT", "DUMP-05", "no frame since 14:09:00", "Call the driver on voice."]) expect(noContact, `no contact: ${part}`).toContain(part);
 
     // OPEN only for the two review alerts, ACK for every active alert.
-    await expect(alertsPanel(page).getByRole("button", { name: "OPEN", exact: true })).toHaveCount(2);
-    await expect(alertsPanel(page).getByRole("button", { name: "ACK", exact: true })).toHaveCount(OPS_ALERT_ORDER.length);
+    await expect(alertsPanel(page).getByRole("button", { name: /^Open: / })).toHaveCount(2);
+    await expect(alertsPanel(page).getByRole("button", { name: /^Acknowledge: / })).toHaveCount(OPS_ALERT_ORDER.length);
   });
 
   test("ACK moves an alert to the ACKNOWLEDGED section, and OPEN opens the correction", async ({ page }, testInfo) => {
@@ -174,7 +174,7 @@ test.describe("alert area", () => {
     await expect(acked).toHaveAttribute("data-status", "ACKNOWLEDGED");
     expect(await ackedIds(page)).toEqual(["alert-1"]);
     expect(await spaced(acked)).toContain("ACK 14:32:07");
-    await expect(acked.getByRole("button", { name: "ACK", exact: true })).toHaveCount(0);
+    await expect(acked.getByRole("button", { name: /^Acknowledge: / })).toHaveCount(0);
     await expect(alertsPanel(page)).toContainText("WARNING 3");
 
     // An alert the server does not keep is acknowledged in the browser and sends nothing.
@@ -184,7 +184,7 @@ test.describe("alert area", () => {
     await expect(alertsPanel(page)).toContainText("CRITICAL 2");
 
     // OPEN of the Tonnage Review Alert opens the tonnage correction for its entry. Escape returns focus to OPEN.
-    const open = alertRow(page, "alert-2").getByRole("button", { name: "OPEN", exact: true });
+    const open = alertRow(page, "alert-2").getByRole("button", { name: /^Open: / });
     await open.click();
     await expect(dialog(page)).toBeVisible();
     await expect(dialog(page)).toContainText("Entry 2 of DUMP-01.");
@@ -195,7 +195,7 @@ test.describe("alert area", () => {
 
     // OPEN of the Volume Review Alert opens the volume correction of its ticket (task 20.7). Escape returns focus to OPEN
     // and the alert stays active, because only a successful correction resolves it.
-    const openVolume = alertRow(page, "alert-3").getByRole("button", { name: "OPEN", exact: true });
+    const openVolume = alertRow(page, "alert-3").getByRole("button", { name: /^Open: / });
     await openVolume.click();
     await expect(dialog(page)).toBeVisible();
     await expect(dialog(page).getByRole("heading", { name: "CORRECT VOLUMES" })).toBeVisible();
@@ -211,7 +211,7 @@ test.describe("alert area", () => {
       type: "alert",
       alert: { id: 8, type: "VOLUME_REVIEW", status: "ACTIVE", callSign: "MIX-02", ticketId: null, createdAt: FIXED_TIME.toISOString(), detail: { conditions: ["NO_TICKET"] } },
     });
-    const openNoTicket = alertRow(page, "alert-8").getByRole("button", { name: "OPEN", exact: true });
+    const openNoTicket = alertRow(page, "alert-8").getByRole("button", { name: /^Open: / });
     await openNoTicket.click();
     await expect(dialog(page)).toHaveCount(0);
     await expect(alertsPanel(page).locator('p[data-kind="info"]')).toContainText("The pour of MIX-02 names no ticket");

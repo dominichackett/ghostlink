@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { shortcutHelpLabels } from "../../copy/terms";
 import { Dialog } from "../primitives/Dialog";
 import { SHORTCUTS } from "./shortcuts";
 import styles from "./ShortcutHelp.module.css";
@@ -8,13 +9,15 @@ import styles from "./ShortcutHelp.module.css";
 export interface ShortcutHelpProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  /** Element to focus on close. The console passes the control that had focus when the help opened. */
+  returnFocusTo?: { current: HTMLElement | null };
 }
 
 /**
  * Radix Dialog that lists the dashboard shortcuts (Req 46.8, 49.2). The rows come from the shared `SHORTCUTS` list that
  * the console handler also reads. The `?` key is handled by that console handler, which sets `open`.
  */
-export function ShortcutHelp({ open, onOpenChange }: ShortcutHelpProps) {
+export function ShortcutHelp({ open, onOpenChange, returnFocusTo }: ShortcutHelpProps) {
   const [inner, setInner] = useState(false);
   const controlled = open !== undefined;
   const isOpen = controlled ? open : inner;
@@ -24,8 +27,15 @@ export function ShortcutHelp({ open, onOpenChange }: ShortcutHelpProps) {
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={setOpen} title="KEYBOARD SHORTCUTS" description="Single keys are ignored while a field or dialog has focus.">
+    <Dialog
+      open={isOpen}
+      onOpenChange={setOpen}
+      title="KEYBOARD SHORTCUTS"
+      description="Single keys are ignored while a field or dialog has focus."
+      returnFocusTo={returnFocusTo}
+    >
       <ShortcutTable />
+      <p className={styles.note} data-part="screen-reader-note">{shortcutHelpLabels.screenReaderNote}</p>
     </Dialog>
   );
 }

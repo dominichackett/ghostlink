@@ -121,3 +121,7 @@ Evidence key. Spec: `tests/e2e/dashboard/tickets.spec.ts`, run in dash-dark, das
 | UI-49.5 | With `prefers-reduced-motion: reduce`, all non-essential animation and transitions are disabled | lint, manual | [x] | Playwright projects run with reducedMotion reduce; TicketForm.module.css has no animation or transition
 | UI-49.6 | A new alert is announced through a live region whose politeness matches the Severity Level | manual | [x] | field errors are role=alert (src/ui/Field.tsx), the form-level error and config error are role=alert, the loading line is role=status
 | UI-49.7 | Zero serious or critical axe-core violations in every theme | axe | [x] | tests/e2e/dashboard/tickets.spec.ts 'axe: no serious or critical violations in the dark and the light theme, with the strip, the form and the row menu': zero in dash-dark and dash-light in all four projects
+
+## Screen-reader pre-pass fixes (task 21, UI-49.1)
+
+- The `deg` and `m³` suffixes were plain text beside the inputs, so no unit was spoken. `NumberInput` now hides the suffix from the reader and points `aria-describedby` at a visually hidden `Unit: degrees` or `Unit: cubic metres` (`unitDescription` in `terms.ts`), before the field's hint and error. The visible layout is unchanged. Test 'B5' in `tests/e2e/dashboard/screen-reader.spec.ts` checks Site latitude, Site longitude and Volume, and that Ticket ID keeps only its hint.

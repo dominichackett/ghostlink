@@ -14,7 +14,7 @@ const POST_URL = /\/api\/pours\/10482\/corrections$/;
 const NBSP = /\u00A0/g;
 
 const alertRow = (page: Page, id: string) => page.locator(`[data-panel="alerts"] li[data-alert-id="${id}"]`);
-const openButton = (page: Page) => alertRow(page, "alert-3").getByRole("button", { name: "OPEN", exact: true });
+const openButton = (page: Page) => alertRow(page, "alert-3").getByRole("button", { name: /^Open: / });
 const dialog = (page: Page) => page.getByRole("dialog");
 const apply = (d: Locator) => d.getByRole("button", { name: "APPLY", exact: true });
 const poured = (d: Locator) => d.getByLabel("NEW VOLUME POURED");
@@ -245,7 +245,7 @@ test.describe("volume correction dialog", () => {
     for (let i = 0; i < 12; i += 1) { await page.keyboard.press("Tab"); await inside(); }
     for (let i = 0; i < 12; i += 1) { await page.keyboard.press("Shift+Tab"); await inside(); }
     // The page behind the dialog is out of the accessibility tree and cannot be clicked through.
-    await expect(page.locator('[data-panel="alerts"]').getByRole("button", { name: "ACK", exact: true })).toHaveCount(0);
+    await expect(page.locator('[data-panel="alerts"]').getByRole("button", { name: /^Acknowledge: / })).toHaveCount(0);
 
     await page.keyboard.press("Escape");
     await expect(d).toHaveCount(0);

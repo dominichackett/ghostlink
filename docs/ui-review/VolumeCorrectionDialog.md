@@ -121,3 +121,7 @@ Spec referred to below: `tests/e2e/dashboard/volume-correction.spec.ts` (VC), pl
 | UI-49.5 | With `prefers-reduced-motion: reduce`, all non-essential animation and transitions are disabled | lint, manual | [x] | No animation or transition in VolumeCorrectionDialog.module.css; the Playwright projects run with `reducedMotion: "reduce"` (playwright.config.ts) |
 | UI-49.6 | A new alert is announced through a live region whose politeness matches the Severity Level | manual | [x] | n/a: the dialog raises no alert. Its field errors and request error are `role="alert"` lines (Field, and VolumeCorrectionDialog.tsx line 112) |
 | UI-49.7 | Zero serious or critical axe-core violations in every theme | axe | [x] | VC 'axe: no serious or critical violations in the dark and the light theme, empty and invalid' passes in dash-dark, dash-light, dash-dark-compact and dash-light-compact (each checks both themes, with and without errors) |
+
+## Screen-reader pre-pass fixes (task 21, UI-49.1)
+
+- NEW VOLUME POURED and NEW VOLUME RETURNED now read `Unit: cubic metres` before their hint (`NumberInput`). No visual change. See `TicketForm.md` and test 'B5'. The Driver App has no `NumberInput`: it shows quantities with `Num`, whose unit is inline text, so it needed no change.

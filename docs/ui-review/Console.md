@@ -178,3 +178,13 @@ Logs tables decision (design.md has no column priority for the logs panel):
 - TONNAGE entries (7 columns) and FRAMES (the eight columns of Req 6.1) keep a minimum width and scroll sideways inside their own frame at 440 px and 304 px; this is the intended design (FramesTab.module.css, TonnageLog.module.css). TIME, CALL SIGN and TONNAGE (entries), and TIME, CALL SIGN, SOURCE and part of DEST (frames) are in view. The FRAMES status column is beyond the first 440 px; moving it forward would change Req 6.1 order, the column test and the baselines, and was not done.
 Style Guide: styleguide.spec.ts passed unchanged in all 8 projects (132 passed, 4 skipped), so AlertRow, DataTable and ShortcutHelp from 20.13 needed no regeneration.
 Regression, no updates: tests/e2e/dashboard in dash-dark, dash-light, dash-dark-compact and dash-light-compact, 167 passed and 7 skipped each; tests/e2e/driver in driver-day-portrait, 118 passed.
+
+## Screen-reader pre-pass fixes (task 21, UI-49.1, UI-49.6)
+
+Found in the code review before the manual NVDA pass (`docs/screen-reader-pass.md`). Tests: `tests/e2e/dashboard/screen-reader.spec.ts` (B1-B7), `tests/ui/screen-reader-copy.test.ts`. No visual change in the console itself.
+
+- UI-49.1, alert rows: the focusable row has an accessible name that summarises the alert (`alertRowLabels.row`), and the buttons are named per alert, `Acknowledge: <type> <subject>` and `Open: <type> <subject>`. The visible text stays `ACK` and `OPEN`, and each name contains it (WCAG 2.5.3). Checked by the 'B3' test: every button name in the Alert Area is unique. The e2e helpers that found the buttons by the exact name `ACK` or `OPEN` now match the new names (`alerts-inventory-logs.spec.ts`, `volume-correction.spec.ts`).
+- UI-49.6, live regions: alerts that reach the Alert Area in one render are joined into one message per politeness level (`newAnnouncements`), each message is a new element so an identical text is read again, and `aria-atomic="false"` makes a reader speak only the added message (test 'B4').
+- UI-49.1, lost connection: `ConnectionAnnouncer` is the one live region for the connection. It speaks once when the connection is lost and once when it returns, and not on first render. The offline panel lines stay visible and are no longer `role="status"` (`PanelState.tsx`). `panel-states.spec.ts` finds the state by `div[data-state]` instead of by role. Test 'B7'.
+- UI-49.1, header help button: focus returns to the button, or to the control that was focused when `?` was pressed (test 'B1').
+- UI-49.1, single-key shortcuts: no `role="application"`. See `ShortcutHelp.md`.
