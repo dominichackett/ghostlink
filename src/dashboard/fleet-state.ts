@@ -2,6 +2,7 @@
 // 36.14, 37.8, 38.9, 39.5, 46.6, 46.7, 46.9, 46.10, 46.11). Plain TypeScript with no browser dependency, so Node
 // tests drive it directly. The snapshot always replaces the lists, events then change them in order. A frame, beacon
 // or ACK whose Frame ID was already applied changes nothing, so a duplicate never counts twice (Req 6.8, 19.5).
+import { tonnageReviewDetail, volumeReviewDetail } from "../copy/alert-text";
 import { formatLocalTime } from "../copy/format";
 import type { PanelId } from "../copy/panel-states";
 import type {
@@ -282,7 +283,8 @@ export class FleetState {
         break;
       case "demurrage":
         if (isObj(m.event)) {
-          this.putDemurrage(m.event);
+          // The event carries no time, so the time it was received stands in for the billing log (Req 9.5).
+          this.putDemurrage(typeof m.event.createdAt === "string" ? m.event : { ...m.event, createdAt: new Date(at).toISOString() });
           touched = TOUCH.demurrage;
         }
         break;
@@ -396,6 +398,7 @@ export class FleetState {
       createdMs: ms(w, "createdAt") ?? this.alerts.get(id)?.createdMs ?? at,
       subject: str(w, "callSign") ?? (ticketId !== null ? String(ticketId) : str(w, "plantCode") ?? ""),
       detail: this.alertDetail(w, type),
+      ref: { serverId, callSign: str(w, "callSign"), tonnageLogId: num(w, "tonnageLogId"), ticketId },
     });
     if (status === "ACKNOWLEDGED") this.alerts.acknowledge(id, ms(w, "acknowledgedAt") ?? at);
     return true;
@@ -413,10 +416,21 @@ export class FleetState {
           ? `Truck ${str(w, "callSign") ?? ""} passed its hydration limit. Call the driver.`
           : `Truck ${str(w, "callSign") ?? ""} has ${s === null ? "?" : Math.max(0, Math.round(s / 60))} min of hydration time left. Pour or call the driver.`;
       }
-      case "TONNAGE_REVIEW":
-        return `Truck ${str(w, "callSign") ?? ""} reported a tonnage outside the bounds. Review the tonnage entry.`;
-      case "VOLUME_REVIEW":
-        return `Ticket ${num(w, "ticketId") ?? "?"} volumes need review. Open the volume correction control.`;
+      case "TONNAGE_REVIEW": {
+        const d = isObj(w.detail) ? w.detail : {};
+        return tonnageReviewDetail(num(d, "reportedTenths"), num(d, "minTenths"), num(d, "maxTenths"));
+      }
+      case "VOLUME_REVIEW": {
+        const d = isObj(w.detail) ? w.detail : {};
+        return volumeReviewDetail({
+          ticketId: num(w, "ticketId"),
+          ticketVolumeTenths: num(d, "ticketVolumeTenths"),
+          pouredTenths: num(d, "pouredTenths"),
+          returnedTenths: num(d, "returnedTenths"),
+          toleranceTenths: num(d, "toleranceTenths"),
+          conditions: Array.isArray(d.conditions) ? d.conditions.filter((c): c is string => typeof c === "string") : [],
+        });
+      }
       default:
         return type;
     }

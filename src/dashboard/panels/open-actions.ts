@@ -1,0 +1,64 @@
+// What the `OPEN` button of an alert does (Req 30.18, 36.7). Plain TypeScript with no browser dependency.
+//
+// A Tonnage Review Alert opens the tonnage correction dialog of its entry. A Volume Review Alert opens the volume
+// correction control of task 20.7. That control is registered here with `registerVolumeCorrectionOpener`, so 20.7 plugs
+// in without changing the Alert Area. Until it registers, `OPEN` shows a line in the Alert Area that says so and the
+// alert stays active.
+import { tonnageEntryMissingMessage, volumeCorrectionUnavailableMessage } from "../../copy/alert-text";
+import type { AlertItem } from "../../ui/alerts/severity";
+import { boundsOf, type TonnageRow } from "./tonnage-model";
+import type { CorrectionTarget } from "./tonnage-correction";
+
+export interface VolumeCorrectionTarget {
+  /** Alert Area id of the alert that was opened. */
+  alertId: string;
+  /** Ticket of the pour, or null when the pour frame named no ticket. */
+  ticketId: number | null;
+  callSign: string | null;
+}
+
+export type VolumeCorrectionOpener = (target: VolumeCorrectionTarget) => void;
+
+let volumeOpener: VolumeCorrectionOpener | null = null;
+
+/** Registers the volume correction control (task 20.7). Returns a function that removes it. */
+export function registerVolumeCorrectionOpener(opener: VolumeCorrectionOpener): () => void {
+  volumeOpener = opener;
+  return () => {
+    if (volumeOpener === opener) volumeOpener = null;
+  };
+}
+
+export function currentVolumeCorrectionOpener(): VolumeCorrectionOpener | null {
+  return volumeOpener;
+}
+
+export type OpenResult =
+  | { kind: "tonnage"; target: CorrectionTarget }
+  | { kind: "volume"; target: VolumeCorrectionTarget }
+  | { kind: "notice"; text: string };
+
+/**
+ * Decides what `OPEN` does for `alert`. `tonnage` is the tonnage list of the operational day, which holds the current
+ * tonnage of the entry for the dialog. `volumeAvailable` says whether task 20.7 has registered its control.
+ */
+export function resolveOpen(alert: AlertItem, tonnage: readonly TonnageRow[], volumeAvailable: boolean): OpenResult | null {
+  const ref = alert.ref ?? {};
+  if (alert.type === "TONNAGE_REVIEW") {
+    const callSign = ref.callSign ?? alert.subject;
+    if (ref.tonnageLogId == null) return { kind: "notice", text: tonnageEntryMissingMessage(callSign) };
+    const row = tonnage.find((r) => r.id === ref.tonnageLogId);
+    return {
+      kind: "tonnage",
+      target: row
+        ? { id: row.id, callSign: row.callSign, currentTenths: row.tenths, bounds: boundsOf(row.callSign) }
+        : { id: ref.tonnageLogId, callSign, currentTenths: null, bounds: boundsOf(callSign) },
+    };
+  }
+  if (alert.type === "VOLUME_REVIEW") {
+    const ticketId = ref.ticketId ?? null;
+    if (!volumeAvailable) return { kind: "notice", text: volumeCorrectionUnavailableMessage(ticketId) };
+    return { kind: "volume", target: { alertId: alert.id, ticketId, callSign: ref.callSign ?? alert.subject ?? null } };
+  }
+  return null;
+}

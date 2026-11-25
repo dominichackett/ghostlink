@@ -383,3 +383,96 @@ export const mapAttribution = "\u00A9 OpenStreetMap contributors \u00B7 Protomap
 export const mapLabels = {
   region: "Fleet map. The fleet table lists the same positions.",
 } as const;
+
+// Dispatch Dashboard inventory, billing, hydration and tonnage panels (task 20.3; Req 8.4, 9.5, 9.8, 10.3, 10.5, 10.6,
+// 11.2, 30.4, 30.12, 39.6, 46.4).
+export const inventoryLabels = {
+  table: "Inventory",
+  plant: "PLANT",
+  quartzite: "QUARTZITE",
+  limestone: "LIMESTONE",
+  low: "LOW",
+  noLevel: "NO LEVEL",
+} as const;
+
+export const billingLabels = {
+  table: "Billing",
+  time: "TIME",
+  type: "TYPE",
+  callSign: "CALL SIGN",
+  site: "SITE",
+  ticket: "TICKET",
+  free: "FREE TIME",
+  wait: "WAIT",
+  excess: "EXCESS",
+  charge: "CHARGE",
+  loading: "LOADING",
+  siteKind: "SITE",
+} as const;
+
+export const hydrationLabels = {
+  table: "Hydration",
+  callSign: "CALL SIGN",
+  remaining: "REMAINING",
+  expires: "EXPIRES",
+  ticket: "TICKET",
+  state: "STATE",
+  ok: "OK",
+} as const;
+
+export const tonnageLabels = {
+  table: "Tonnage entries",
+  routes: "Cumulative tonnage",
+  route: "ROUTE",
+  total: "TOTAL",
+  estimated: "ESTIMATED",
+  entries: "ENTRIES",
+  time: "TIME",
+  callSign: "CALL SIGN",
+  tonnage: "TONNAGE",
+  source: "SOURCE",
+  scaleTicket: "SCALE TICKET",
+  corrected: "CORRECTED",
+  correct: "CORRECT",
+  action: "ACTION",
+  noSource: "NO SOURCE",
+  audit: "Tonnage audit",
+  auditTime: "TIME",
+  dispatcher: "DISPATCHER",
+  oldTonnage: "OLD",
+  newTonnage: "NEW",
+} as const;
+
+export function tonnageAuditHint(): string {
+  return "Select a tonnage entry to list its corrections.";
+}
+
+export function tonnageAuditEmpty(entryId: number): string {
+  return `Tonnage entry ${entryId} has no corrections. Use CORRECT to change its tonnage.`;
+}
+
+export function tonnageAuditLoading(entryId: number): string {
+  return `Loading the corrections of tonnage entry ${entryId}.`;
+}
+
+export function tonnageAuditError(entryId: number, reason: string): string {
+  return `The corrections of tonnage entry ${entryId} could not be read. ${reason}`;
+}
+
+export const tonnageDialogLabels = {
+  title: "CORRECT TONNAGE",
+  newTonnage: "NEW TONNAGE",
+  dispatcher: "DISPATCHER NAME",
+  apply: "APPLY",
+  applying: "APPLYING",
+  cancel: "CANCEL",
+} as const;
+
+export function tonnageDialogDescription(entryId: number, callSign: string, current: string | null): string {
+  const now = current === null ? "" : ` It is now ${current}.`;
+  return `Entry ${entryId} of ${callSign}.${now} The inventory of the plant changes by the difference.`;
+}
+
+export function tonnageDialogHint(min: string | null, max: string | null): string {
+  return min !== null && max !== null ? `${min} to ${max} in steps of 0.1\u00A0t.` : "In steps of 0.1\u00A0t.";
+}

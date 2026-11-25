@@ -38,6 +38,17 @@ export function alertTypeLabel(alertType: AlertTypeName): string {
 
 export type AlertStatus = "ACTIVE" | "ACKNOWLEDGED";
 
+/** What the `OPEN` and `ACK` actions of an alert need (Req 30.18, 36.7). Absent for alerts raised in the browser. */
+export interface AlertRef {
+  /** Server alert id, for `POST /api/alerts/{id}/ack`. */
+  serverId?: number;
+  callSign?: string | null;
+  /** Tonnage entry of a Tonnage Review Alert. Null until the `DUMPED_AT_HOPPER` frame links one (Req 30.17). */
+  tonnageLogId?: number | null;
+  /** Ticket of a Volume Review Alert. Null for a pour that names no ticket. */
+  ticketId?: number | null;
+}
+
 export interface AlertItem {
   id: string;
   type: AlertTypeName;
@@ -50,6 +61,7 @@ export interface AlertItem {
   status: AlertStatus;
   /** UTC milliseconds when the dispatcher acknowledged the alert. */
   acknowledgedMs?: number;
+  ref?: AlertRef;
 }
 
 /** Severity first (critical, warning, info), then older first, then id (Req 46.6). */

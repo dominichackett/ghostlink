@@ -15,6 +15,13 @@ export interface AlertAreaProps {
   lastUpdateMs?: number | null;
   onAcknowledge?: (id: string) => void;
   onOpen?: (id: string) => void;
+  /**
+   * Line above the list that stays until the caller removes it, for example why an `ACK` or `OPEN` did not work.
+   * It is a persistent line, never a toast (Req 46.7).
+   */
+  notice?: { kind: "error" | "info"; text: string } | null;
+  /** Rows show the whole detail on a second line (see `AlertRow`). Off by default. */
+  wrapDetail?: boolean;
 }
 
 /**
@@ -23,7 +30,7 @@ export interface AlertAreaProps {
  * for `critical` and `role="status"` for `warning` and `info`. There are no toasts (Req 46.5, 46.6, 46.7).
  */
 export function AlertArea({
-  alerts, nowMs, status = "ready", offline = false, lastUpdateMs, onAcknowledge, onOpen,
+  alerts, nowMs, status = "ready", offline = false, lastUpdateMs, onAcknowledge, onOpen, notice, wrapDetail = false,
 }: AlertAreaProps) {
   const active = orderAlerts(alerts.filter((a) => a.status === "ACTIVE"));
   const acknowledged = alerts
@@ -35,8 +42,11 @@ export function AlertArea({
   const [assertive, setAssertive] = useState("");
   const [polite, setPolite] = useState("");
   useEffect(() => {
+    // Nothing is on screen until the list has loaded, so the first loaded list is not announced (a reload keeps its
+    // alerts on screen).
+    if (status !== "ready" && seen.current === null) return;
     if (seen.current === null) {
-      // Alerts present at mount are on screen already. Only later arrivals are announced.
+      // Alerts present when the list first loads are on screen already. Only later arrivals are announced.
       seen.current = new Set(active.map((a) => a.id));
       return;
     }
@@ -59,16 +69,19 @@ export function AlertArea({
   return (
     <div className={styles.area}>
       <Panel panel="alerts" status={panelStatus} offline={offline} lastUpdateMs={lastUpdateMs} actions={counts}>
+        {notice ? (
+          <p className={styles.notice} data-kind={notice.kind} role={notice.kind === "error" ? "alert" : "status"}>{notice.text}</p>
+        ) : null}
         <ul className={styles.list} aria-label="Active alerts">
           {active.map((a) => (
-            <AlertRow key={a.id} alert={a} nowMs={nowMs} onAcknowledge={onAcknowledge} onOpen={onOpen} />
+            <AlertRow key={a.id} alert={a} nowMs={nowMs} onAcknowledge={onAcknowledge} onOpen={onOpen} wrapDetail={wrapDetail} />
           ))}
         </ul>
         {acknowledged.length > 0 ? (
           <details className={styles.acknowledged}>
             <summary>ACKNOWLEDGED ({acknowledged.length})</summary>
             <ul className={styles.list} aria-label="Acknowledged alerts">
-              {acknowledged.map((a) => <AlertRow key={a.id} alert={a} nowMs={nowMs} />)}
+              {acknowledged.map((a) => <AlertRow key={a.id} alert={a} nowMs={nowMs} wrapDetail={wrapDetail} />)}
             </ul>
           </details>
         ) : null}

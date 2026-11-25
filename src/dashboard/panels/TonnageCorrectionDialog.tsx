@@ -1,0 +1,127 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { formatQuantity } from "../../copy/format";
+import {
+  tonnageDialogDescription, tonnageDialogHint, tonnageDialogLabels,
+} from "../../copy/terms";
+import { Button } from "../../ui/Button";
+import { Field } from "../../ui/Field";
+import { Icon } from "../../ui/icons/Icon";
+import { NumberInput } from "../../ui/NumberInput";
+import { Dialog } from "../../ui/primitives/Dialog";
+import { TextInput } from "../../ui/TextInput";
+import type { Wire } from "../../server/sync/messages";
+import type { DashboardApi } from "./api";
+import { TonnageCorrectionSession, type CorrectionTarget, type FieldErrors } from "./tonnage-correction";
+import styles from "./TonnageCorrectionDialog.module.css";
+
+// The dispatcher name is kept for the life of the page, so a dispatcher who corrects several entries types it once.
+let rememberedDispatcher = "";
+
+export interface TonnageCorrectionFormProps {
+  session: TonnageCorrectionSession;
+  onApplied: (entry: Wire) => void;
+  onCancel: () => void;
+  /** Initial values, for a dialog that is shown again after an error. */
+  initialDispatcher?: string;
+}
+
+/**
+ * Body of the dialog: a 0.1 t input and the dispatcher name (Req 30.4). The session holds the Correction ID, so a
+ * retry from this form sends the same ID (Req 30.7).
+ */
+export function TonnageCorrectionForm({ session, onApplied, onCancel, initialDispatcher }: TonnageCorrectionFormProps) {
+  const { target } = session;
+  const [text, setText] = useState(target.currentTenths === null ? "" : (target.currentTenths / 10).toFixed(1));
+  const [dispatcher, setDispatcher] = useState(initialDispatcher ?? rememberedDispatcher);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [general, setGeneral] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setGeneral(null);
+    setErrors({});
+    const out = await session.submit(text, dispatcher);
+    setBusy(false);
+    switch (out.kind) {
+      case "applied":
+        rememberedDispatcher = dispatcher.trim();
+        onApplied(out.entry);
+        break;
+      case "invalid":
+        setErrors(out.errors);
+        break;
+      default:
+        setGeneral(out.message);
+    }
+  };
+
+  const { minTenths, maxTenths } = target.bounds;
+  const hint = tonnageDialogHint(
+    minTenths == null ? null : formatQuantity(minTenths, "t"),
+    maxTenths == null ? null : formatQuantity(maxTenths, "t"),
+  );
+
+  return (
+    <form className={styles.form} onSubmit={submit} noValidate data-correction-id={session.correctionId}>
+      <Field label={tonnageDialogLabels.newTonnage} hint={hint} error={errors.tonnage}>
+        {(c) => <NumberInput {...c} unit="t" value={text} onChange={(e) => setText(e.target.value)} />}
+      </Field>
+      <Field label={tonnageDialogLabels.dispatcher} error={errors.dispatcher}>
+        {(c) => <TextInput {...c} value={dispatcher} onChange={(e) => setDispatcher(e.target.value)} autoComplete="name" />}
+      </Field>
+      {general ? (
+        <p className={styles.general} role="alert">
+          <Icon id="severity-critical" size="sm" />
+          <span>{general}</span>
+        </p>
+      ) : null}
+      <div className={styles.actions}>
+        <Button onClick={onCancel}>{tonnageDialogLabels.cancel}</Button>
+        <Button variant="primary" type="submit" disabled={busy}>
+          {busy ? tonnageDialogLabels.applying : tonnageDialogLabels.apply}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+export interface TonnageCorrectionDialogProps {
+  /** The entry to correct. The dialog is open while this is set. */
+  target: CorrectionTarget | null;
+  api: DashboardApi;
+  /** Called with the corrected entry the server returned. The caller closes the dialog. */
+  onApplied: (entry: Wire) => void;
+  onClose: () => void;
+  returnFocusTo?: { current: HTMLElement | null };
+}
+
+/**
+ * Modal tonnage correction (Req 30.4, 30.7, 30.14, 30.19). The form is mounted when the dialog opens, and its session
+ * makes the Correction ID at that moment, so each opening has its own ID and every retry inside one opening reuses it.
+ */
+export function TonnageCorrectionDialog({ target, api, onApplied, onClose, returnFocusTo }: TonnageCorrectionDialogProps) {
+  return (
+    <Dialog
+      open={target !== null}
+      onOpenChange={(open) => { if (!open) onClose(); }}
+      title={tonnageDialogLabels.title}
+      description={target ? tonnageDialogDescription(
+        target.id, target.callSign, target.currentTenths === null ? null : formatQuantity(target.currentTenths, "t"),
+      ) : undefined}
+      returnFocusTo={returnFocusTo}
+    >
+      {target ? <OpenForm key={target.id} target={target} api={api} onApplied={onApplied} onCancel={onClose} /> : null}
+    </Dialog>
+  );
+}
+
+function OpenForm({ target, api, onApplied, onCancel }: { target: CorrectionTarget; api: DashboardApi; onApplied: (e: Wire) => void; onCancel: () => void }) {
+  // The initialiser runs once per mount, which is once per opening.
+  const [session] = useState(() => new TonnageCorrectionSession(target, api));
+  return <TonnageCorrectionForm session={session} onApplied={onApplied} onCancel={onCancel} />;
+}

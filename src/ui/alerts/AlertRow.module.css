@@ -45,6 +45,29 @@
   gap: var(--space-3);
 }
 
+/*
+ * `wrapDetail`: the detail takes its own full-width line under the badge line and wraps, so a Review alert shows
+ * every fact it carries (Req 30.18, 36.7) instead of an ellipsis that a keyboard user cannot reveal. The actions stay
+ * on the first line, at the end.
+ */
+.row[data-wrap] {
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
+}
+
+.row[data-wrap] .detail {
+  flex: 1 1 100%;
+  order: 1;
+  overflow: visible;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+.row[data-wrap] .actions {
+  margin-inline-start: auto;
+}
+
 .row .action {
   min-height: var(--size-row-compact);
   padding: 0 var(--space-4);

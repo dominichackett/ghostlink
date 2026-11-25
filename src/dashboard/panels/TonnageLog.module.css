@@ -1,0 +1,66 @@
+﻿/*
+ * Tonnage tab: route totals on top, the entries in the middle, the audit entries of the selected entry below. The tab
+ * keeps each table in its own frame. When the three do not fit the logs panel, the panel scrolls (it never scrolls the
+ * page).
+ */
+.root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+/* Header row plus the visible data rows, as many as there are up to four. */
+.routes,
+.audit-table {
+  flex: none;
+  height: calc(var(--size-row-max) + var(--size-row-compact) * 4 + var(--space-5)); /* the extra holds a scrollbar */
+  border-bottom: var(--border-1) solid var(--color-border-subtle);
+}
+
+/* Source and destination names are long, so the totals keep a readable width and scroll sideways in their own frame.
+   The extra height holds the scrollbar. */
+.routes [role="row"] {
+  min-width: calc(var(--space-9) * 11);
+}
+
+
+.audit-table[data-rows="1"] { height: calc(var(--size-row-max) + var(--size-row-compact)); }
+.audit-table[data-rows="2"] { height: calc(var(--size-row-max) + var(--size-row-compact) * 2); }
+.audit-table[data-rows="3"] { height: calc(var(--size-row-max) + var(--size-row-compact) * 3); }
+
+.entries {
+  flex: 1;
+  min-height: calc(var(--size-row-max) + var(--size-row-compact) * 3);
+}
+
+.entries [role="row"] {
+  min-width: calc(var(--space-9) * 12);
+}
+
+.audit {
+  flex: none;
+}
+
+.note {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm-lh);
+}
+
+.corrected {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-caps);
+}
+
+.entries .action {
+  min-height: var(--size-row-compact);
+  padding: 0 var(--space-4);
+  font-size: var(--text-xs);
+}

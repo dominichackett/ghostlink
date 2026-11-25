@@ -1,10 +1,21 @@
-// Registers the dashboard panel components of task 20.2 in the console slots of task 20.12. `Console` imports this
-// module for its effect. Later panel tasks add their own `registerSlot` calls here or in a sibling module.
+// Registers the dashboard panel components of tasks 20.2 and 20.3 in the console slots of task 20.12. `Console` imports
+// this module for its effect. Later panel tasks add their own `registerSlot` calls here or in a sibling module.
+// `logs:RETURNED` and `volumes` are left for tasks 20.9 and 20.10.
 import { registerSlot } from "../console/slots";
+import { AlertsPanel } from "./AlertsPanel";
+import { BillingLog } from "./BillingLog";
 import { FramesTab } from "./FramesTab";
-import { CountersSlot, FleetSlot, MapSlot } from "./slots";
+import { HydrationPanel } from "./HydrationPanel";
+import { CountersSlot, FleetSlot, InventorySlot, MapSlot } from "./slots";
+import { TonnageLog } from "./TonnageLog";
 
 registerSlot("fleet", FleetSlot);
 registerSlot("map", MapSlot);
 registerSlot("logs:FRAMES", FramesTab);
 registerSlot("counters", CountersSlot);
+
+registerSlot("alerts", AlertsPanel);
+registerSlot("inventory", InventorySlot);
+registerSlot("logs:BILLING", BillingLog);
+registerSlot("logs:TONNAGE", TonnageLog);
+registerSlot("logs:HYDRATION", HydrationPanel);

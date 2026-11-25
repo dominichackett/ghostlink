@@ -1,0 +1,23 @@
+/* Shared by the logs tabs of task 20.3. The shell owns the logs panel and scrolls its tab content, so a tab fills the
+   space and keeps its tables inside their own frames. */
+.root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.list {
+  flex: 1;
+  min-height: 0;
+}
+
+/* The logs column offers 440 px (304 px compact). A wide table keeps a readable width and scrolls sideways inside its
+   own frame, so no cell is cut. */
+.list[data-wide="billing"] [role="row"] {
+  min-width: calc(var(--space-9) * 15);
+}
+
+.list[data-wide="hydration"] [role="row"] {
+  min-width: calc(var(--space-9) * 8);
+}

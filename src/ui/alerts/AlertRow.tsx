@@ -12,13 +12,21 @@ export interface AlertRowProps {
   nowMs: number;
   onAcknowledge?: (id: string) => void;
   onOpen?: (id: string) => void;
+  /** Shows the whole detail on a second line instead of one clipped line. */
+  wrapDetail?: boolean;
 }
 
 /** One alert: severity badge, age, type, subject, one line of detail, `ACK` and `OPEN` (Req 46.6). */
-export function AlertRow({ alert, nowMs, onAcknowledge, onOpen }: AlertRowProps) {
+export function AlertRow({ alert, nowMs, onAcknowledge, onOpen, wrapDetail = false }: AlertRowProps) {
   const acknowledged = alert.status === "ACKNOWLEDGED";
   return (
-    <li className={styles.row} data-severity={severityOf(alert.type)} data-status={alert.status} data-alert-id={alert.id}>
+    <li
+      className={styles.row}
+      data-severity={severityOf(alert.type)}
+      data-status={alert.status}
+      data-alert-id={alert.id}
+      data-wrap={wrapDetail || undefined}
+    >
       <SeverityBadge severity={severityOf(alert.type)} />
       <span className={styles.age}>
         {acknowledged && alert.acknowledgedMs != null
@@ -27,7 +35,7 @@ export function AlertRow({ alert, nowMs, onAcknowledge, onOpen }: AlertRowProps)
       </span>
       <span className={styles.type}>{alertTypeLabel(alert.type)}</span>
       <Code className={styles.subject}>{alert.subject}</Code>
-      <span className={styles.detail} title={alert.detail}>{alert.detail}</span>
+      <span className={styles.detail} title={wrapDetail ? undefined : alert.detail}>{alert.detail}</span>
       <span className={styles.actions}>
         {hasOpenAction(alert.type) ? (
           <Button className={styles.action} onClick={() => onOpen?.(alert.id)}>OPEN</Button>

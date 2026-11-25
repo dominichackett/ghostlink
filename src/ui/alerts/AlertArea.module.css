@@ -32,6 +32,23 @@
   list-style: none;
 }
 
+.notice {
+  margin: 0;
+  padding: var(--space-3) var(--space-3);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm-lh);
+  border-bottom: var(--border-1) solid var(--color-border-subtle);
+}
+
+.notice[data-kind="error"] {
+  color: var(--color-text);
+  border-inline-start: var(--border-3) solid var(--color-severity-critical);
+}
+
+.notice[data-kind="info"] {
+  border-inline-start: var(--border-3) solid var(--color-severity-info);
+}
+
 .acknowledged {
   border-top: var(--border-1) solid var(--color-border-subtle);
 }
