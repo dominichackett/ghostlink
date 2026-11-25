@@ -22,7 +22,8 @@ const nbsp = (s: string | null): string => (s ?? "").replace(/\u00A0/g, " ").rep
 const ticketsPanel = (page: Page) => page.locator('[data-panel="tickets"]');
 const rowsOf = (page: Page) => ticketsPanel(page).locator('[role="row"][data-index]');
 const rowOf = (page: Page, id: number) =>
-  rowsOf(page).filter({ has: page.getByRole("gridcell", { name: String(id), exact: true }) });
+  // The Ticket ID cell is a button named "Open ticket N" since task 20.8, so the cell name is no longer the bare ID.
+  rowsOf(page).filter({ has: page.getByRole("button", { name: `Open ticket ${id}`, exact: true }) });
 const dialog = (page: Page) => page.getByRole("dialog");
 const banner = (page: Page) => page.getByRole("banner");
 const newTicketButton = (page: Page) => ticketsPanel(page).getByRole("button", { name: "NEW TICKET", exact: true });

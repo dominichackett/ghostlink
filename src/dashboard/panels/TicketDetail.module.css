@@ -124,6 +124,16 @@
   border-bottom: var(--border-1) solid var(--color-border-subtle);
 }
 
+/* Names may wrap, so the revision table fits the half-width column before it needs to scroll sideways. */
+.table td[data-wrap] {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.table td[data-wrap] > span {
+  white-space: normal;
+}
+
 .table th {
   position: sticky;
   top: 0;

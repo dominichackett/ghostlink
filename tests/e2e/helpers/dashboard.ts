@@ -361,6 +361,8 @@ export interface ConsoleHandle {
   acked: () => number[];
   /** URLs of every request of the page, in order. */
   urls: () => string[];
+  /** Closes the stubbed `/ws` with 1013 and refuses every reconnect, as a server that lost its database does (task 20.8). */
+  disconnect: () => void;
 }
 
 /** Opens `/dashboard` with the server stubbed, in the project theme, and waits until the shell is online. */
@@ -383,7 +385,7 @@ export async function openConsole(page: Page, testInfo: TestInfo, opts: ConsoleO
       body: JSON.stringify(state === "ready" ? fixtureFleetFlags() : { fleet: [] }),
     }),
   );
-  let socket: { send: (data: string) => void } | null = null;
+  let socket: { send: (data: string) => void; close: (options?: { code?: number; reason?: string }) => void } | null = null;
   const live = structuredClone(opts.ops ? opsSnapshot() : fixtureSnapshot()) as unknown as Mutable;
   if (opts.ticketData) {
     live.tickets = structuredClone([...opts.ticketData.tickets]);
@@ -403,8 +405,9 @@ export async function openConsole(page: Page, testInfo: TestInfo, opts: ConsoleO
       return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(next) });
     });
   }
+  let refuse = false;
   await page.routeWebSocket(/\/ws$/, (ws) => {
-    if (state === "offline") {
+    if (state === "offline" || refuse) {
       ws.close({ code: 1013, reason: "Sync is not ready." });
       return;
     }
@@ -466,6 +469,10 @@ export async function openConsole(page: Page, testInfo: TestInfo, opts: ConsoleO
     hosts: () => [...seen],
     urls: () => [...urls],
     acked: () => [...acked],
+    disconnect: () => {
+      refuse = true;
+      socket?.close({ code: 1013, reason: "Sync is not ready." });
+    },
     send: (message) => {
       if (!socket) throw new Error("The stubbed /ws is not connected.");
       applyToServerState(live, message as { type?: string });

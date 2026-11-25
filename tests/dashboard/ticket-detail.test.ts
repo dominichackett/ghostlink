@@ -247,7 +247,7 @@ describe("TicketDetailView states (Req 46.9, 46.11)", () => {
     const html = view({ offline: true, history: pending(), audit: pending(), lastUpdateMs: T0 });
     const t = text(html);
     expect(t).toContain("TICKET 102: no connection to the server. Showing ticket data from 09:00:00.");
-    expect(t).toContain("TICKET 102: no connection to the server. The volume audit entries loads when the connection returns.");
+    expect(t).toContain("TICKET 102: no connection to the server. The volume audit entries will load when the connection returns.");
     expect(html).toContain('data-state="offline"');
     expect(t).toContain("Acme Builders"); // the last data stays
   });

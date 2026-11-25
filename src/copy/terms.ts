@@ -684,7 +684,7 @@ export const ticketDetailStates = {
   error: (ticketId: number, what: string, reason: string) =>
     `TICKET ${ticketId}: the ${what} could not be read. ${reason} Press RETRY.`,
   offline: (ticketId: number, what: string) =>
-    `TICKET ${ticketId}: no connection to the server. The ${what} loads when the connection returns.`,
+    `TICKET ${ticketId}: no connection to the server. The ${what} will load when the connection returns.`,
   missing: (ticketId: number) =>
     `TICKET ${ticketId}: the ticket is not in the ticket list. Close this window and check the Ticket ID.`,
   noPour: (ticketId: number) =>

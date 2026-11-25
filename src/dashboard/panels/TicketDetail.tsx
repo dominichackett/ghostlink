@@ -154,11 +154,11 @@ function RevisionTable({ history }: { history: TicketHistory }) {
               <td data-kind="number"><Num value={r.revision} /></td>
               <td className={styles.code}>{r.action}</td>
               <td>{r.storedMs === null ? L.noValue : <Num value={formatLocalDateTimeSeconds(r.storedMs)} />}</td>
-              <td>{r.customer}</td>
-              <td>{r.jobSite}</td>
+              <td data-wrap>{r.customer}</td>
+              <td data-wrap>{r.jobSite}</td>
               <td className={styles.code}>{r.mixDesign}</td>
               <td data-kind="number">{volume(r.volumeTenths)}</td>
-              <td>{r.batchMs === null ? L.noValue : <Num value={formatLocalDateTime(r.batchMs)} />}</td>
+              <td data-wrap>{r.batchMs === null ? L.noValue : <Num value={formatLocalDateTime(r.batchMs)} />}</td>
             </tr>
           ))}
         </tbody>
