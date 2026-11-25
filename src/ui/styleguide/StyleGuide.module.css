@@ -238,6 +238,11 @@
   margin: 0;
 }
 
+/* A sample is never wider than its column, so it cannot widen the page (a wider page makes a phone zoom out). */
+.cell > * {
+  max-width: 100%;
+}
+
 .cell-wide {
   width: 100%;
 }
@@ -258,24 +263,29 @@
 }
 
 .fixed-status {
+  max-width: 100%;
   width: calc(var(--size-status-button) * 4);
 }
 
 .fixed-keypad {
+  max-width: 100%;
   width: calc(var(--size-keypad-key) * 4);
 }
 
 .fixed-ticket {
+  max-width: 100%;
   width: calc(var(--space-9) * 8);
 }
 
 .fixed-panel {
+  max-width: 100%;
   display: flex;
   width: calc(var(--space-9) * 8);
   height: calc(var(--space-9) * 4);
 }
 
 .fixed-alerts {
+  max-width: 100%;
   display: flex;
   width: calc(var(--space-9) * 12);
   height: calc(var(--space-9) * 5);
@@ -284,10 +294,13 @@
 .fixed-panel > *,
 .fixed-alerts > * {
   flex: 1;
+  align-self: stretch;
+  min-width: 0;
   min-height: 0;
 }
 
 .fixed-table {
+  max-width: 100%;
   width: calc(var(--space-9) * 10);
 }
 
@@ -297,6 +310,7 @@
 }
 
 .fixed-field {
+  max-width: 100%;
   width: calc(var(--space-9) * 5);
 }
 

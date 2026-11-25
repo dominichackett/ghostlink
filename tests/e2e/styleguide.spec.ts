@@ -158,6 +158,15 @@ test.describe("style guide", () => {
     for (const theme of THEMES) {
       test(`swatches and component states in ${theme}`, async ({ page }, testInfo) => {
         await openStyleGuide(page, themeFor(testInfo));
+        // A sample wider than the page makes a mobile browser zoom out (innerWidth grows past the device width),
+        // which offsets element captures. The page must never scroll sideways.
+        const overflow = await page.evaluate(() => ({
+          scroll: document.documentElement.scrollWidth,
+          inner: window.innerWidth,
+          client: document.documentElement.clientWidth,
+        }));
+        expect(overflow.scroll, "page scroll width").toBeLessThanOrEqual(overflow.client);
+        expect(overflow.inner, "layout width").toBe(overflow.client);
         const section = page.locator(`section[data-theme="${theme}"]`);
         await expect(section.locator("[data-token]").first()).toBeAttached();
         const swatches = section.locator("ul:has([data-token])").first();

@@ -31,6 +31,8 @@
 }
 
 .state[data-state="offline"] {
+  /* The offline line above kept data never shrinks into the rows below it, even in a narrow panel. */
+  flex: none;
   border-left: var(--border-3) dashed var(--color-border);
 }
 
