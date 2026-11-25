@@ -340,6 +340,11 @@ export interface ConsoleOptions {
    * stub's state, so a reload receives them in its snapshot. Default false.
    */
   ops?: boolean;
+  /**
+   * With `state: "ready"`: replaces the tickets, Pour Records and billing events of the snapshot (task 20.4). Rows are wire
+   * rows as a SyncHub sends them (see `TICKET_FIXTURE`).
+   */
+  ticketData?: { tickets: readonly unknown[]; pours?: readonly unknown[]; demurrage?: readonly unknown[] };
   /** Viewport override. Default: the project viewport. */
   viewport?: { width: number; height: number };
   /** Runs after the origin guard is installed and before the page loads, for example to abort one request. */
@@ -380,6 +385,11 @@ export async function openConsole(page: Page, testInfo: TestInfo, opts: ConsoleO
   );
   let socket: { send: (data: string) => void } | null = null;
   const live = structuredClone(opts.ops ? opsSnapshot() : fixtureSnapshot()) as unknown as Mutable;
+  if (opts.ticketData) {
+    live.tickets = structuredClone([...opts.ticketData.tickets]);
+    live.pours = structuredClone([...(opts.ticketData.pours ?? [])]);
+    live.demurrage = structuredClone([...(opts.ticketData.demurrage ?? [])]) as Record<string, unknown>[];
+  }
   const acked: number[] = [];
   if (opts.ops && state === "ready") {
     await page.route(/\/api\/alerts\/\d+\/ack$/, (r) => {
@@ -489,3 +499,71 @@ export async function boxOf(page: Page, selector: string): Promise<Box | null> {
     return { x: r.x, y: r.y, w: r.width, h: r.height, right: r.right, bottom: r.bottom };
   }, selector);
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Ticket fixture (task 20.4): the public config body the form reads from `GET /api/config`, and ticket rows in every
+// status and delivery state, with Pour Records and a Site Demurrage event. Rows are wire rows as a SyncHub sends them.
+
+/** `GET /api/config` as the ticket form needs it: five ready-mix call signs, one dump truck and the ticket limits. */
+export const TICKET_CONFIG_BODY = {
+  callSigns: {
+    "DUMP-01": { vehicleClass: "DUMP_TRUCK" },
+    "MIX-01": { vehicleClass: "READY_MIX" },
+    "MIX-02": { vehicleClass: "READY_MIX" },
+    "MIX-03": { vehicleClass: "READY_MIX" },
+    "MIX-04": { vehicleClass: "READY_MIX" },
+    "MIX-05": { vehicleClass: "READY_MIX" },
+  },
+  vehicleClasses: { DUMP_TRUCK: { kind: "DUMP" }, READY_MIX: { kind: "READY_MIX" } },
+  tickets: { maxVolumeM3: 12, notesMaxBytes: 120, fragmentSizeBytes: 100 },
+  pour: { returnReasons: [{ code: 1, name: "EXCESS_ORDERED", label: "Excess ordered" }, { code: 2, name: "SITE_NOT_READY", label: "Site not ready" }] },
+} as const;
+
+const ticketRow = (r: Record<string, unknown>) => ({
+  siteLat: 10.42, siteLon: -61.45, notes: "", batchingPlant: null, revision: 1, attemptCount: 0, lastAttempt: null, ...r,
+});
+
+/** Newest batch time first: 10490, 10475, 10471, 10482, 10470, 10460. Batch times are UTC, so 12:00Z is 08:00 in Port of Spain. */
+export const TICKET_FIXTURE = {
+  tickets: [
+    ticketRow({
+      ticketId: 10460, callSign: "MIX-05", customer: "Ramdeen Builders", jobSite: "Sangre Grande Pour Site", mixDesign: "C25",
+      volumeTenths: 50, batchTime: "2025-03-10T13:00:00.000Z", ticketStatus: "CANCELLED", deliveryState: "DELIVERED", revision: 2, attemptCount: 2,
+      lastAttempt: { transport: "INTERNET", startedAt: "2025-03-10T13:10:00.000Z" },
+    }),
+    ticketRow({
+      ticketId: 10470, callSign: "MIX-03", customer: "Baptiste Contracting", jobSite: "Arima Pour Site", mixDesign: "C30",
+      volumeTenths: 80, batchTime: "2025-03-11T13:00:00.000Z", ticketStatus: "COMPLETED", deliveryState: "DELIVERED", revision: 2, attemptCount: 1,
+      lastAttempt: { transport: "VHF", startedAt: "2025-03-11T13:05:00.000Z" },
+    }),
+    ticketRow({
+      ticketId: 10482, callSign: "MIX-01", customer: "Maharaj Homes", jobSite: "Couva Pour Site", mixDesign: "C25",
+      volumeTenths: 60, batchTime: "2025-03-12T12:00:00.000Z", ticketStatus: "ARRIVED_POURING", deliveryState: "DELIVERED", attemptCount: 1,
+      lastAttempt: { transport: "INTERNET", startedAt: "2025-03-12T12:05:00.000Z" }, batchingPlant: "CONCRETE_PLANT_2",
+    }),
+    ticketRow({
+      ticketId: 10471, callSign: "MIX-02", customer: "Chaguanas Concrete Works", jobSite: "Chaguanas Pour Site", mixDesign: "C35",
+      volumeTenths: 70, batchTime: "2025-03-12T14:00:00.000Z", ticketStatus: "SENT", deliveryState: "UNDELIVERED", attemptCount: 5,
+      lastAttempt: { transport: "VHF", startedAt: "2025-03-12T14:20:00.000Z" },
+    }),
+    ticketRow({
+      ticketId: 10475, callSign: "MIX-01", customer: "Ali & Sons", jobSite: "Freeport Pour Site", mixDesign: "C25",
+      volumeTenths: 45, batchTime: "2025-03-12T16:00:00.000Z", ticketStatus: "ACKNOWLEDGED", deliveryState: "DELIVERED", attemptCount: 1,
+      lastAttempt: { transport: "INTERNET", startedAt: "2025-03-12T16:02:00.000Z" },
+    }),
+    ticketRow({
+      ticketId: 10490, callSign: "MIX-04", customer: "Singh Developments", jobSite: "Debe Pour Site", mixDesign: "C30",
+      volumeTenths: 40, batchTime: "2025-03-12T20:00:00.000Z", ticketStatus: "CREATED", deliveryState: "PENDING",
+    }),
+  ],
+  pours: [
+    { ticketId: 10482, orderedTenths: 60, pouredTenths: 50, returnedTenths: 10, reasonCode: 1, onSiteWaitSec: 1500, pourDurationSec: 2400, corrected: false },
+    { ticketId: 10470, orderedTenths: 80, pouredTenths: 80, returnedTenths: 0, reasonCode: 0, onSiteWaitSec: 600, pourDurationSec: 1800, corrected: true },
+  ],
+  demurrage: [
+    { id: 1, kind: "SITE", frameId: null, ticketId: 10470, callSign: "MIX-03", loadingSite: "Arima Pour Site", freeMinutes: 30, waitSeconds: 2400, excessMinutes: 10, chargeCents: 5000, createdAt: "2025-03-11T14:00:00.000Z" },
+  ],
+} as const;
+
+/** Ticket ids in the default list order: batch time descending. */
+export const TICKET_ORDER = [10490, 10475, 10471, 10482, 10470, 10460] as const;
