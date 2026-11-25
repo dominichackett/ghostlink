@@ -5,7 +5,10 @@ import { StatusLamp } from "../../ui/StatusLamp";
 import { ThemeToggle } from "../../ui/ThemeToggle";
 import { IconButton } from "../../ui/icons/IconButton";
 import type { DashboardTheme } from "../theme-store";
-import type { HeaderLamp } from "./header-status";
+import type { ListenControlView } from "./header-controls";
+import type { HeaderLamp, TxStationState } from "./header-status";
+import { RadioListenButton } from "./RadioListenButton";
+import { TransmitStationToggle } from "./TransmitStationToggle";
 import styles from "./ConsoleHeader.module.css";
 
 export interface ConsoleHeaderProps {
@@ -15,17 +18,26 @@ export interface ConsoleHeaderProps {
   lastUpdateMs: number | null;
   radio: HeaderLamp;
   txStation: HeaderLamp;
+  /** Role toward the Transmit Station, for the toggle. */
+  txRole: TxStationState;
+  /** Transmit Station request. Without it the toggle is not shown. */
+  onTransmitRequest?: (enabled: boolean) => Promise<boolean>;
+  /** False while there is no sync session to claim the station with. */
+  transmitAvailable?: boolean;
+  /** Dispatch radio LISTEN control. Without it the control is not shown. */
+  listen?: { view: ListenControlView; onListen: () => void; onStop: () => void };
   theme: DashboardTheme;
   onThemeChange: (theme: DashboardTheme) => void;
   onOpenShortcuts: () => void;
 }
 
 /**
- * 40 px console header: title, clock with the time zone, connection, radio and Transmit Station state, theme toggle
- * and the shortcut help button (Req 46.1, 46.3, 46.11).
+ * 40 px console header: title, clock with the time zone, connection, radio and Transmit Station state, the LISTEN and
+ * TRANSMIT controls, theme toggle and the shortcut help button (Req 2.6, 32.8, 46.1, 46.3, 46.11).
  */
 export function ConsoleHeader({
-  nowMs, online, lastUpdateMs, radio, txStation, theme, onThemeChange, onOpenShortcuts,
+  nowMs, online, lastUpdateMs, radio, txStation, txRole, onTransmitRequest, transmitAvailable = true, listen,
+  theme, onThemeChange, onOpenShortcuts,
 }: ConsoleHeaderProps) {
   return (
     <header className={styles.header}>
@@ -40,6 +52,10 @@ export function ConsoleHeader({
         <StatusLamp tone={txStation.tone} label={txStation.label} />
       </div>
       <div className={styles.controls}>
+        {listen ? <RadioListenButton view={listen.view} onListen={listen.onListen} onStop={listen.onStop} /> : null}
+        {onTransmitRequest ? (
+          <TransmitStationToggle role={txRole} available={transmitAvailable} onRequest={onTransmitRequest} />
+        ) : null}
         <ThemeToggle
           app="dashboard"
           theme={theme}

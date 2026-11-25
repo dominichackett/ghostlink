@@ -777,7 +777,7 @@ The UI design system (Requirements 41 to 50) is built before any Driver App or D
   - Run `npm run verify` for the design system layer: token generation check, lint, unit and property tests, and the Style Guide Playwright specs (axe, visual regression, 404 in production)
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 18. Driver App UI (built on the design system of tasks 22 to 27)
+- [x] 18. Driver App UI (built on the design system of tasks 22 to 27)
   - [x] 18.1 Build the Driver App shell and one-touch interface
     - Create `src/app/driver/page.tsx` and `src/driver/ui/`: call sign selection on first launch, skip it when a call sign is stored, persistent call sign display, "Change Driver", the status button set chosen by the Vehicle Class of the stored call sign through `ButtonSet` (four buttons for a dump truck, seven for ready-mix with no `DUMPED_AT_HOPPER`, each disabled only during a Status Transmission, `ARRIVED_ON_SITE`, `POUR_STARTED`, and `RETURNED_TO_PLANT` sending at once with the ticket reference from `TicketRefStore`, and `POUR_COMPLETE` opening the Pour Complete Screen of task 18.5), route selector persisting the last route, Transport Indicator, transmission progress and confirmation (no confirmation for beacons or ACKs), no-GPS-fix indicator, GPS status with fix age, Beaconing State display with one pause/resume control, Wake Lock warning and background notice, `AUDIO_FAULT` error that disables transmission, and the persistent "VHF ticket receipt is off" banner with a one-tap enable control
     - Compose every screen from the design system components (`StatusButton`, `IndicatorStrip`, `TicketCard`, `StatusBadge`, `Button`, `IconButton`, `Dialog` for the menu sheet, `ThemeToggle`) and `CallSign`, `Code`, and `Num` for codes and numbers, with CSS Modules that read only tokens, and add no hover-dependent interaction
@@ -803,7 +803,7 @@ The UI design system (Requirements 41 to 50) is built before any Driver App or D
     - Completion criteria: UI Review Checklist records ticked, `tests/e2e/driver/ticket-directions.spec.ts` runs axe with zero serious or critical violations, passes the target size and no-scroll layout checks at 360x640 and 640x360, and visual regression snapshots match in Day and Night in portrait and landscape for the ticket view, the cancellation notice, and the Directions Screen (online and offline variants)
     - _Requirements: 15.1, 15.2, 15.3, 15.4, 15.6, 15.7, 15.8, 15.10, 15.11, 15.12, 15.13, 33.15, 33.16, 33.17, 33.18, 33.21, 33.25, 42.4, 42.8, 43.4, 45.1, 45.2, 45.8, 45.9, 48.4, 48.6, 49.3, 49.7, 50.2, 50.3, 50.8_
 
-  - [ ] 18.4 Write Driver App UI unit tests
+  - [x] 18.4 Write Driver App UI unit tests
     - Call sign login and persistence, Change Driver clears tickets, Haul Entry flow with prefill and invalid entries, Directions rendering and deep link URLs, indicator text, GPS status strings, Wake Lock fallback warning, microphone denial banner, ticket view font size, cancellation notice dismiss
     - _Requirements: 4.2, 4.3, 4.4, 15.6, 15.11, 24.6, 29.6, 29.10, 33.3, 33.15, 33.18_
 
@@ -817,11 +817,11 @@ The UI design system (Requirements 41 to 50) is built before any Driver App or D
     - Completion criteria: UI Review Checklist records ticked, `tests/e2e/driver/pour-entry.spec.ts` runs axe with zero serious or critical violations, passes the target size and no-scroll layout checks at 360x640 and 640x360, and visual regression snapshots match in Day and Night in portrait and landscape for the prefilled, override, invalid-entry, and no-ticket states
     - _Requirements: 5.13, 35.1, 35.2, 35.3, 35.4, 35.5, 35.6, 35.7, 35.8, 35.9, 35.10, 35.11, 35.12, 35.13, 35.14, 35.15, 35.16, 35.17, 35.18, 43.4, 45.1, 45.2, 45.8, 45.14, 48.4, 48.6, 49.3, 49.7, 50.2, 50.3, 50.8_
 
-  - [ ] 18.6 Write Driver App unit tests for the ready-mix flow
+  - [x] 18.6 Write Driver App unit tests for the ready-mix flow
     - Button set per Vehicle Class (four versus seven buttons), Pour Complete Screen prefill and one-tap confirm, override keeps the Volume Returned, reason buttons required above zero, invalid entry message and no transmission, no-ticket notice and the ticket `0` frame, persisted entry re-sent with a new Sequence Number, Last Poured Ticket used by `RETURNED_TO_PLANT` and cleared afterwards
     - _Requirements: 5.11, 5.12, 5.14, 35.3, 35.7, 35.9, 35.10, 35.14, 35.15_
 
-- [ ] 19. Checkpoint - Driver App complete
+- [x] 19. Checkpoint - Driver App complete
   - Run the Driver App Playwright projects (Day and Night, portrait and landscape): axe with zero serious or critical violations, layout checks, and visual regression, and run `npm run check:ui-review` for every Driver App screen
   - Ensure all tests pass, ask the user if questions arise.
 
@@ -850,11 +850,12 @@ The UI design system (Requirements 41 to 50) is built before any Driver App or D
     - Completion criteria: UI Review Checklist items ticked in `docs/ui-review/Console.md` and `docs/ui-review/TonnageCorrectionDialog.md`, `tests/e2e/dashboard/alerts-inventory-logs.spec.ts` runs axe with zero serious or critical violations in both themes, checks that a new alert is announced and persists across a reload of the snapshot until acknowledged, and visual regression snapshots match in the dark and light themes for the ready, empty, loading, error, and offline states
     - _Requirements: 8.4, 8.5, 9.5, 9.8, 10.3, 10.5, 10.6, 11.2, 11.6, 30.4, 30.7, 30.12, 30.18, 31.13, 36.7, 39.6, 43.6, 46.4, 46.5, 46.6, 46.7, 46.9, 46.10, 46.11, 48.4, 48.5, 49.3, 49.6, 49.7, 50.2, 50.4, 50.8_
 
-  - [ ] 20.4 Build the ticket form and list, and the Transmit Station
+  - [-] 20.4 Build the ticket form and list, and the Transmit Station
     - `TicketForm` (create and update with all Requirement 31 fields including the optional Batching Plant drop-down and client-side validation mirroring the server), `TicketList` (columns of Requirement 31 criterion 12 plus, for each ticket with a Pour Record, ordered volume, Volume Poured, Volume Returned, Return Reason, On-Site Wait, Pour Duration, Site Demurrage charge, and a corrected indicator, with volumes in mÂ³ to one decimal, `UNDELIVERED` alert, resend, mark Arrived/Pouring or Completed only where the transition is legal, cancel), `TransmitStationToggle`, and `src/dashboard/transmit-station.ts`: on `tx.cmd` play frames in order, wait while the radio input is busy or receiving, wait the quiet period, then a random Downlink Backoff in `[0, max]` restarting from the end of any activity, report `tx.done` or `tx.failed`, and send `station.state`
     - Build `TicketForm` on `Dialog`, `Field`, `TextInput`, `NumberInput`, and `Select` (opened with `N`), `TicketList` as the `tickets` panel on `DataTable` (default sort by batch time descending, number columns right-aligned with units, delivery state shown with the delivery state icon and label, and the `empty`, `loading`, `error`, and `offline` states through `PanelState`), and `TransmitStationToggle` in the header
     - Register `TicketForm` as a screen and create `docs/ui-review/TicketForm.md`
     - Completion criteria: UI Review Checklist items ticked in `docs/ui-review/Console.md` and `docs/ui-review/TicketForm.md`, `tests/e2e/dashboard/tickets.spec.ts` runs axe with zero serious or critical violations in both themes, checks that the form opens with `N` and that the dialog traps and restores focus, and visual regression snapshots match in the dark and light themes for the list states and the form
+    - Dispatch radio `LISTEN` control in the console header (`ConsoleHost` creates the `RadioReceiver`, and nothing started it, so VHF uplink frames `0xA*`, `0xB0`, `0xC1`, `0xD*` were never decoded and posted): the click starts the receiver, because the microphone needs a user gesture; a refused microphone shows the Req 2.6 message with `RETRY` (task 20.1 copy); once started the header shows listening and busy (task 20.2); the choice is remembered per browser in `localStorage`, and a later visit that is not listening shows one `RESUME LISTENING` prompt and never starts by itself; `STOP LISTENING` stops it and forgets the choice. Requirements 2.1, 2.6, 6.9 and 32.22; the ingest rules of Requirements 3.25, 3.26 and 20 stay on the server
     - _Requirements: 13.24, 31.1, 31.2, 31.7, 31.8, 31.9, 31.10, 31.12, 31.13, 31.14, 32.6, 32.8, 32.9, 32.10, 32.11, 39.1, 39.4, 41.4, 43.6, 44.3, 46.4, 46.8, 46.9, 46.10, 46.11, 48.4, 48.5, 49.2, 49.3, 49.7, 50.2, 50.4, 50.8_
 
   - [ ] 20.5 Write property test for Transmit Station channel courtesy

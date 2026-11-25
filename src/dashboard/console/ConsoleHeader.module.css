@@ -39,14 +39,38 @@
 
 .controls {
   display: flex;
+  flex: 0 1 auto;
   align-items: center;
   gap: var(--space-3);
+  min-width: 0;
+}
+
+/* Error text beside RETRY and the failed Transmit Station request. It shrinks and ends in an ellipsis, the full text is
+   the `title` and stays in the DOM for assistive technology. */
+.notice {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 48ch;
+  overflow: hidden;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Header controls are 32 px tall to fit the 40 px header, above the 24 px minimum of WCAG 2.5.8. */
 .controls button {
+  flex: none;
   min-width: var(--size-row-max);
   min-height: var(--size-row-max);
+}
+
+/* The LISTEN and TRANSMIT controls carry visible text, so they use the compact header text size. The theme toggle and
+   the shortcut button keep their own look. */
+.controls button:not([aria-label]) {
+  padding-inline: var(--space-3);
+  font-size: var(--text-xs);
+  white-space: nowrap;
 }
 
 /* Reflow below 800 px: the header wraps instead of clipping (WCAG 1.4.10). */

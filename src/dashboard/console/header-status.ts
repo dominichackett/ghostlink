@@ -24,7 +24,9 @@ const TX: Record<TxStationState, HeaderLamp> = {
   "other-browser": { label: dashboardLabels.txStation.otherBrowser, tone: "info" },
 };
 
-export function radioLamp(state: ReceiverState): HeaderLamp {
+/** `busy` is the Channel Activity Detector of the dispatch radio. It only shows while the receiver is listening. */
+export function radioLamp(state: ReceiverState, busy = false): HeaderLamp {
+  if (state === "listening" && busy) return { label: dashboardLabels.radio.busy, tone: "warn" };
   return RADIO[state];
 }
 

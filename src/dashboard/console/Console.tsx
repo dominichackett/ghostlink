@@ -8,11 +8,12 @@ import { ShortcutHelp } from "../../ui/alerts/ShortcutHelp";
 import { Panel } from "../../ui/Panel";
 import { PanelState } from "../../ui/PanelState";
 import { Tabs } from "../../ui/primitives/Tabs";
-import type { ReceiverState } from "../radio-receiver";
+import type { ReceiverError, ReceiverState } from "../radio-receiver";
 import type { SyncClient } from "../sync-client";
 import "../panels/register";
 import { channelStatusStore } from "../panels/channel-status";
 import { ConsoleHeader } from "./ConsoleHeader";
+import { listenControlView, requestTransmitStation } from "./header-controls";
 import { radioLamp, txStationLamp, type TxStationState } from "./header-status";
 import { useDashboardTheme, useLayoutProfile, useNow, useSyncState } from "./hooks";
 import {
@@ -34,6 +35,13 @@ export interface ConsoleProps {
   radioBusy?: boolean;
   /** Role toward the Transmit Station. Without it the console reads it from the Sync client (`station` messages). */
   txStation?: TxStationState;
+  /** Microphone or decoder error of the receiver, shown with RETRY (Req 2.6). */
+  radioError?: ReceiverError | null;
+  /** The dispatcher chose LISTEN on an earlier visit: the header offers RESUME LISTENING. */
+  radioRemembered?: boolean;
+  /** LISTEN, RESUME LISTENING and RETRY, called from the click. Without it the header has no LISTEN control. */
+  onRadioListen?: () => void;
+  onRadioStop?: () => void;
 }
 
 /** Panels whose component renders its own `Panel`. The logs panel is built by the shell. */
@@ -47,7 +55,10 @@ type SlotContext = Omit<PanelSlotProps, "panel" | "tab" | "status" | "lastUpdate
  * without a component shows its `Panel` as a loading placeholder. The grid cells are in reading order, so Tab
  * visits the header, alerts, fleet, tickets, map, inventory and logs.
  */
-export function Console({ client: externalClient, slots = consoleSlots, radio = "off", radioBusy = false, txStation: txOverride }: ConsoleProps) {
+export function Console({
+  client: externalClient, slots = consoleSlots, radio = "off", radioBusy = false, txStation: txOverride,
+  radioError = null, radioRemembered = false, onRadioListen, onRadioStop,
+}: ConsoleProps) {
   const { client, snapshot } = useSyncState(externalClient);
   const syncedStation = useSyncExternalStore(client.subscribeStation, client.getStationRole, () => "none" as const);
   const txStation: TxStationState = txOverride ?? syncedStation;
@@ -73,8 +84,14 @@ export function Console({ client: externalClient, slots = consoleSlots, radio = 
         nowMs={nowMs}
         online={online}
         lastUpdateMs={snapshot.lastUpdateAnyMs}
-        radio={radioLamp(radio)}
+        radio={radioLamp(radio, radioBusy)}
         txStation={txStationLamp(txStation)}
+        txRole={txStation}
+        transmitAvailable={online && client.sessionId !== null}
+        onTransmitRequest={(enabled) => requestTransmitStation({ fetch: (url, init) => fetch(url, init) }, client.sessionId, enabled)}
+        listen={onRadioListen && onRadioStop
+          ? { view: listenControlView(radio, radioRemembered, radioError), onListen: onRadioListen, onStop: onRadioStop }
+          : undefined}
         theme={theme}
         onThemeChange={setTheme}
         onOpenShortcuts={() => setHelpOpen(true)}

@@ -373,8 +373,16 @@ export const dashboardLabels = {
   inventoryVolumesTabs: "Inventory and volumes",
   shortcutHelp: "Keyboard shortcuts",
   lastSync: "LAST SYNC",
-  radio: { off: "RADIO OFF", starting: "RADIO STARTING", listening: "RADIO LISTENING", denied: "RADIO BLOCKED", fault: "RADIO FAULT" },
+  radio: {
+    off: "RADIO OFF", starting: "RADIO STARTING", listening: "RADIO LISTENING", busy: "RADIO BUSY",
+    denied: "RADIO BLOCKED", fault: "RADIO FAULT",
+  },
   txStation: { none: "TX STATION: NONE", thisBrowser: "TX STATION: THIS BROWSER", otherBrowser: "TX STATION: OTHER BROWSER" },
+  /** Dispatch radio LISTEN control (task 20.4; Req 2.6, 6.2, 6.9). RETRY comes from `MIC_RETRY_LABEL`. */
+  listen: { listen: "LISTEN", resume: "RESUME LISTENING", starting: "STARTING", stop: "STOP LISTENING" },
+  /** Transmit Station toggle (Req 32.8). The state itself is the `txStation` lamp text. */
+  transmitToggle: "TRANSMIT",
+  transmitRequestFailed: "Transmit Station request failed. Check the connection, then select TRANSMIT again.",
 } as const;
 
 // Dashboard map (task 20.2; Req 44.4, 47.1, 47.2). The attribution is a licence requirement of the basemap data and
