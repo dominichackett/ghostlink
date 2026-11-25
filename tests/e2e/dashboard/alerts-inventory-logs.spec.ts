@@ -193,10 +193,29 @@ test.describe("alert area", () => {
     await expect(dialog(page)).toHaveCount(0);
     await expect(open).toBeFocused();
 
-    // OPEN of the Volume Review Alert names the ticket and keeps the alert active.
-    await alertRow(page, "alert-3").getByRole("button", { name: "OPEN", exact: true }).click();
-    await expect(alertsPanel(page).locator('p[data-kind="info"]')).toContainText("ticket 10482");
+    // OPEN of the Volume Review Alert opens the volume correction of its ticket (task 20.7). Escape returns focus to OPEN
+    // and the alert stays active, because only a successful correction resolves it.
+    const openVolume = alertRow(page, "alert-3").getByRole("button", { name: "OPEN", exact: true });
+    await openVolume.click();
+    await expect(dialog(page)).toBeVisible();
+    await expect(dialog(page).getByRole("heading", { name: "CORRECT VOLUMES" })).toBeVisible();
+    await expect(dialog(page)).toContainText("Ticket 10482 of MIX-01.");
+    await expect(alertsPanel(page).locator('p[data-kind="info"]')).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(openVolume).toBeFocused();
     await expect(alertRow(page, "alert-3")).toHaveAttribute("data-status", "ACTIVE");
+
+    // A Volume Review Alert of a pour that names no ticket has nothing to correct: OPEN says so and opens no dialog.
+    handle.send({
+      type: "alert",
+      alert: { id: 8, type: "VOLUME_REVIEW", status: "ACTIVE", callSign: "MIX-02", ticketId: null, createdAt: FIXED_TIME.toISOString(), detail: { conditions: ["NO_TICKET"] } },
+    });
+    const openNoTicket = alertRow(page, "alert-8").getByRole("button", { name: "OPEN", exact: true });
+    await openNoTicket.click();
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(alertsPanel(page).locator('p[data-kind="info"]')).toContainText("The pour of MIX-02 names no ticket");
+    await expect(alertRow(page, "alert-8")).toHaveAttribute("data-status", "ACTIVE");
   });
 
   test("a new alert is announced in a live region with the politeness of its severity", async ({ page }, testInfo) => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { formatQuantity } from "../../copy/format";
 import {
   volumeDialogDescription, volumeDialogHint, volumeDialogLabels as L, volumeMessages,
@@ -45,7 +45,14 @@ export function VolumeCorrectionForm({ session, onApplied, onCancel, initialValu
   const [errors, setErrors] = useState<VolumeFieldErrors>({});
   const [general, setGeneral] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const formRef = useRef<HTMLFormElement | null>(null);
   const set = (patch: Partial<VolumeFormValues>) => setValues((v) => ({ ...v, ...patch }));
+
+  // The first field in error takes focus, so a keyboard user lands on the message (Req 38.6, 49.2).
+  useEffect(() => {
+    if (Object.keys(errors).length === 0) return;
+    formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [errors]);
 
   const options = useMemo(
     () => [{ value: "0", label: L.reasonNone }, ...session.rules.reasons.map((r) => ({ value: String(r.code), label: r.label }))],
@@ -75,7 +82,7 @@ export function VolumeCorrectionForm({ session, onApplied, onCancel, initialValu
   };
 
   return (
-    <form className={styles.form} onSubmit={submit} noValidate data-correction-id={session.correctionId}>
+    <form ref={formRef} className={styles.form} onSubmit={submit} noValidate data-correction-id={session.correctionId}>
       <div className={styles.row}>
         <Field label={L.newPoured} hint={volumeDialogHint("poured")} error={errors.poured}>
           {(c) => <NumberInput {...c} unit="m³" value={values.poured} onChange={(e) => set({ poured: e.target.value })} />}
