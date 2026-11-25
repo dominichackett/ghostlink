@@ -132,6 +132,11 @@ function PourRecord({ pour }: { pour: PourRecordView }) {
   );
 }
 
+/** A name in a table cell: one line cut with an ellipsis, the whole text in the title, so the row keeps its 28 px (Req 46.4). */
+function Clip({ text }: { text: string }) {
+  return <span className={styles.clip} title={text}>{text}</span>;
+}
+
 function RevisionTable({ history }: { history: TicketHistory }) {
   return (
     <Scroll label={L.historyTable}>
@@ -154,11 +159,11 @@ function RevisionTable({ history }: { history: TicketHistory }) {
               <td data-kind="number"><Num value={r.revision} /></td>
               <td className={styles.code}>{r.action}</td>
               <td>{r.storedMs === null ? L.noValue : <Num value={formatLocalDateTimeSeconds(r.storedMs)} />}</td>
-              <td data-wrap>{r.customer}</td>
-              <td data-wrap>{r.jobSite}</td>
+              <td><Clip text={r.customer} /></td>
+              <td><Clip text={r.jobSite} /></td>
               <td className={styles.code}>{r.mixDesign}</td>
               <td data-kind="number">{volume(r.volumeTenths)}</td>
-              <td data-wrap>{r.batchMs === null ? L.noValue : <Num value={formatLocalDateTime(r.batchMs)} />}</td>
+              <td>{r.batchMs === null ? L.noValue : <Num value={formatLocalDateTime(r.batchMs)} />}</td>
             </tr>
           ))}
         </tbody>

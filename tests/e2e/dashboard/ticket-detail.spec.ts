@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page, type TestInfo } from "@playwrigh
 import { formatLocalDateTime, formatLocalDateTimeSeconds, formatMoney } from "../../../src/copy/format";
 import { ticketDetailLabels as L, ticketDetailStates as S, ticketListLabels as TL } from "../../../src/copy/terms";
 import { formatWait } from "../../../src/dashboard/panels/billing-model";
-import { checkAxe, expectNoScroll, setTheme, themeFor } from "../helpers";
+import { checkAxe, expectNoScroll, parkMouse, setTheme, themeFor } from "../helpers";
 import { TICKET_FIXTURE, TICKET_ORDER, openConsole, type ConsoleHandle } from "../helpers/dashboard";
 
 // Ticket detail (task 20.8; Req 38.8, 39.1, 39.4, 39.5, 46.9, 46.11, 48.4, 48.5, 49.2, 49.3, 50.8, 50.9). The Ticket ID in the
@@ -223,6 +223,23 @@ test.describe("ticket detail", () => {
     expect(await cellsOf(attempts.nth(2))).toEqual(["2", "1", "INTERNET", time("2025-03-11T13:05:00.000Z"), end("2025-03-11T13:05:02.000Z"), "PUSHED"]);
   });
 
+  test("a long name is cut to one line with its whole text in the title, so revision rows keep 28 px (UI-46.4)", async ({ page }, testInfo) => {
+    // "Chaguanas Concrete Works" (24 characters) is longer than the 16-character cell.
+    const { d } = await openDetail(page, testInfo, 10471);
+    await settled(d);
+    const rows = section(d, L.history).getByRole("region", { name: L.historyTable }).locator("tbody tr");
+    await expect(rows).toHaveCount(1);
+    const heights = await rows.evaluateAll((trs) => trs.map((tr) => tr.getBoundingClientRect().height));
+    for (const h of heights) expect(h, "revision row height").toBeCloseTo(28, 0);
+    const name = rows.first().locator("td").nth(3).locator("span");
+    await expect(name).toHaveAttribute("title", "Chaguanas Concrete Works");
+    await expect(name).toHaveText("Chaguanas Concrete Works");
+    const cut = await name.evaluate((el) => el.scrollWidth > el.clientWidth);
+    expect(cut, "the name is cut, not wrapped").toBe(true);
+    const lines = await name.evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)));
+    expect(lines, "lines of the name").toBe(1);
+  });
+
   test("shows every Pour Record field with its unit, and the audit entries in ascending time order", async ({ page }, testInfo) => {
     const reasons = await configuredReasons(page);
     const { d } = await openDetail(page, testInfo, 10482);
@@ -436,6 +453,9 @@ test.describe("visual regression", () => {
     const { d } = await openDetail(page, testInfo, 10470);
     await settled(d);
     await page.evaluate(() => document.fonts.ready);
+    // The click on the Ticket ID leaves the pointer over the dialog. A hovered audit row has the hover fill in the image.
+    await parkMouse(page);
+    await expect(d.locator('[role="row"]:hover'), "no row is hovered in a screenshot").toHaveCount(0);
     await expect(d).toHaveScreenshot("detail-pour.png");
 
     await page.keyboard.press("Escape");
@@ -443,6 +463,7 @@ test.describe("visual regression", () => {
     await rowLink(page, 10490).click();
     await expect(d.getByRole("heading", { name: "TICKET 10490", exact: true })).toBeVisible();
     await settled(d);
+    await parkMouse(page);
     await expect(d).toHaveScreenshot("detail-no-pour.png");
   });
 
@@ -453,6 +474,7 @@ test.describe("visual regression", () => {
     await expect(d.getByText(/^TICKET 10482: no connection to the server\. Showing ticket data/)).toBeVisible({ timeout: 20_000 });
     await expect(section(d, L.audit).getByText(S.offline(10482, S.sections.audit))).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
+    await parkMouse(page);
     await expect(d).toHaveScreenshot("detail-offline.png");
   });
 });

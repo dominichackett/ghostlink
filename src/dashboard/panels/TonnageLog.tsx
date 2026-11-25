@@ -32,10 +32,10 @@ const tonnes = (tenths: number) => {
 };
 
 const ROUTE_COLUMNS: readonly DataTableColumn<RouteTotal>[] = [
-  { id: "route", header: tonnageLabels.route, kind: "text", value: (r) => r.route, weight: 3 },
-  { id: "count", header: tonnageLabels.entries, kind: "number", value: (r) => r.count, weight: 0.9 },
-  { id: "total", header: tonnageLabels.total, kind: "number", value: (r) => r.totalTenths, render: (r) => tonnes(r.totalTenths), weight: 1.3 },
-  { id: "estimated", header: tonnageLabels.estimated, kind: "number", value: (r) => r.estimatedTenths, render: (r) => tonnes(r.estimatedTenths), weight: 1.3 },
+  { id: "route", header: tonnageLabels.route, kind: "text", value: (r) => r.route, render: (r) => <span title={r.route}>{r.route}</span>, weight: 2.4 },
+  { id: "count", header: tonnageLabels.entries, kind: "number", value: (r) => r.count, weight: 1.1 },
+  { id: "total", header: tonnageLabels.total, kind: "number", value: (r) => r.totalTenths, render: (r) => tonnes(r.totalTenths), weight: 1.4 },
+  { id: "estimated", header: tonnageLabels.estimated, kind: "number", value: (r) => r.estimatedTenths, render: (r) => tonnes(r.estimatedTenths), weight: 1.7 },
 ];
 
 const AUDIT_COLUMNS: readonly DataTableColumn<AuditRow>[] = [

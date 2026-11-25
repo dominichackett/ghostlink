@@ -124,14 +124,13 @@
   border-bottom: var(--border-1) solid var(--color-border-subtle);
 }
 
-/* Names may wrap, so the revision table fits the half-width column before it needs to scroll sideways. */
-.table td[data-wrap] {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
-.table td[data-wrap] > span {
-  white-space: normal;
+/* Names are cut to one line with an ellipsis (the title holds the whole name), so a row never grows above 28 px. */
+.clip {
+  display: block;
+  max-width: 16ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .table th {

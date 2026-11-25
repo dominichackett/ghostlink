@@ -31,6 +31,16 @@ export async function setTheme(page: Page, theme: ThemeName): Promise<void> {
 }
 
 
+/**
+ * Moves the pointer to the top-left corner of the viewport, where no row, button or table can be under it. A click that
+ * opened a dialog leaves the pointer over the dialog, and a row under it takes its hover colour into the screenshot.
+ * Call it before every `toHaveScreenshot` of a page that was clicked.
+ */
+export async function parkMouse(page: Page): Promise<void> {
+  await page.mouse.move(0, 0);
+  await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+}
+
 /** Runs axe-core and fails on any `serious` or `critical` violation. */
 export async function checkAxe(page: Page, options: { exclude?: string[] } = {}): Promise<void> {
   let builder = new AxeBuilder({ page }).withTags(AXE_TAGS);
@@ -118,7 +128,9 @@ export async function scanTextNodes(page: Page, scope = "body"): Promise<TextNod
       const parent = n.parentElement;
       if (!text || !parent) continue;
       if (parent.closest("script, style, noscript, [data-num-exempt]")) continue;
-      if (emojiRe.test(text)) out.emoji.push(text);
+      // (c), (r) and TM are Extended_Pictographic but plain text symbols unless followed by the emoji selector. The
+      // map attribution "© OpenStreetMap contributors" is required by the licence (Req 47.1).
+      if (emojiRe.test(text.replace(/[\u00A9\u00AE\u2122](?!\uFE0F)/gu, ""))) out.emoji.push(text);
       if (/\d/.test(text)) {
         const cs = getComputedStyle(parent);
         const mono = /mono|monospace/i.test(cs.fontFamily);

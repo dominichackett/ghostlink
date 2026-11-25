@@ -18,10 +18,14 @@
   border-bottom: var(--border-1) solid var(--color-border-subtle);
 }
 
-/* Source and destination names are long, so the totals keep a readable width and scroll sideways in their own frame.
-   The extra height holds the scrollbar. */
-.routes [role="row"] {
-  min-width: calc(var(--space-9) * 11);
+/* TOTAL and ESTIMATED are what the totals are for, so in the wide profile (440 px logs column) all four columns fit and
+   the long route name is the column that is cut with an ellipsis. The compact profile (304 px) has no room for the
+   numbers beside a readable route, so there the totals keep a width and scroll sideways in their own frame. The extra
+   height holds the scrollbar. */
+@media (width < 1600px) {
+  .routes [role="row"] {
+    min-width: calc(var(--space-9) * 11);
+  }
 }
 
 

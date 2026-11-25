@@ -414,7 +414,10 @@ export async function openConsole(page: Page, testInfo: TestInfo, opts: ConsoleO
     });
   }
   let refuse = false;
+  // Connection attempts of the page. The Sync client opens `/ws` from an effect, so the first attempt proves the page is hydrated.
+  let wsAttempts = 0;
   await page.routeWebSocket(/\/ws$/, (ws) => {
+    wsAttempts += 1;
     if (state === "offline" || refuse) {
       ws.close({ code: 1013, reason: "Sync is not ready." });
       return;
@@ -470,6 +473,10 @@ export async function openConsole(page: Page, testInfo: TestInfo, opts: ConsoleO
   await page.waitForLoadState("load");
   await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
   await waitForConsole(page, state === "offline" ? "unavailable" : "ready");
+  // `OFFLINE` is also the server-rendered text, so unlike `ONLINE` it does not show that the page is hydrated. Under load
+  // the hydration could then outlast the 10 s clock check below, and a disabled control was asserted before it existed
+  // in its final form. The first `/ws` attempt comes from an effect, so wait for it.
+  await expect.poll(() => wsAttempts, { message: "the page opens /ws once hydrated", timeout: 60_000 }).toBeGreaterThan(0);
   await page.clock.setFixedTime(FIXED_TIME);
   await expect(page.locator("header time")).toHaveText("14:32:07 AST (UTC-4)", { timeout: 10_000 });
   return {
