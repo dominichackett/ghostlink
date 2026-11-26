@@ -9,6 +9,7 @@ import { buildPrivilegeStatements } from "../../src/server/db/privileges";
 import { InMemoryRepo } from "../../src/server/db/memory-repo";
 import { UniqueViolationError } from "../../src/server/db/agent-repo";
 import { runMigrations } from "../../src/server/db/migrate";
+import { createScratchDb } from "./mysql-scratch";
 
 const T = new Date("2025-01-01T00:00:00.000Z");
 
@@ -97,6 +98,7 @@ const url = process.env.MYSQL_TEST_URL;
 describe.skipIf(!url)("DrizzleRepo against MySQL", () => {
   let pool: mysql.Pool;
   let repo: DrizzleRepo;
+  let dropScratch: () => Promise<void>;
 
   const frame = (frameId: string, channel: "RADIO" | "INTERNET") => ({
     frameId, callSign: "DT1", status: 0xa0, sourceCode: 1, destCode: 2, lat: 10.5, lon: -61.4, seq: 1,
@@ -112,7 +114,9 @@ describe.skipIf(!url)("DrizzleRepo against MySQL", () => {
   });
 
   beforeAll(async () => {
-    pool = mysql.createPool({ uri: url!, timezone: "Z", charset: "utf8mb4" });
+    const scratch = await createScratchDb(url!);
+    dropScratch = scratch.drop;
+    pool = mysql.createPool({ uri: scratch.url, timezone: "Z", charset: "utf8mb4" });
     pool.pool.on("connection", (c) => { c.query("SET time_zone = '+00:00'"); });
     await runMigrations(pool, path.resolve(process.cwd(), "drizzle"));
     repo = DrizzleRepo.fromPool(pool);
@@ -123,9 +127,9 @@ describe.skipIf(!url)("DrizzleRepo against MySQL", () => {
     await pool.query("SET FOREIGN_KEY_CHECKS = 0");
     for (const r of rows as { t: string }[]) await pool.query(`TRUNCATE TABLE \`${r.t}\``);
     await pool.query("SET FOREIGN_KEY_CHECKS = 1");
-  });
+  }, 20_000); // truncating every table can exceed the 10 s hook default while other workers run
 
-  afterAll(async () => { await pool?.end(); });
+  afterAll(async () => { await pool?.end(); await dropScratch?.(); });
 
   it("treats a repeated Frame ID as a duplicate and keeps the first Channel", async () => {
     const a = await repo.insertFrame(frame("F1", "RADIO"));

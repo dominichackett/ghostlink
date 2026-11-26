@@ -307,7 +307,8 @@ export class DrizzleRepo implements AgentRepo, AgentRepoTransactions {
   }
 
   async listInventory(): Promise<InventoryRow[]> {
-    return this.db.select().from(inventory).orderBy(asc(inventory.plantCode), asc(inventory.aggregate));
+    // MySQL orders an ENUM by its definition index, so cast to text to sort by name like InMemoryRepo (Req 21.5).
+    return this.db.select().from(inventory).orderBy(asc(inventory.plantCode), sql`CAST(${inventory.aggregate} AS CHAR)`);
   }
 
   // demurrage

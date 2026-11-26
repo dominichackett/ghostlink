@@ -6,6 +6,7 @@ import { DrizzleRepo, DuplicateFrameSignal } from "../../src/server/db/drizzle-r
 import { UniqueViolationError } from "../../src/server/db/agent-repo";
 import type { AgentRepo, AgentRepoTransactions } from "../../src/server/db/agent-repo";
 import { runMigrations } from "../../src/server/db/migrate";
+import { createScratchDb } from "./mysql-scratch";
 
 /**
  * One contract suite for every `AgentRepo` implementation: `InMemoryRepo` always, `DrizzleRepo`
@@ -145,7 +146,7 @@ function contract(getRepo: () => Repo) {
   it("stores append-only tonnage corrections, unique by Correction ID, and updates the log entry (Req 30.7, 30.11, 30.12)", async () => {
     const repo = getRepo();
     const id = await repo.insertTonnageLog({
-      callSign: "DUMP-01", sourceCode: 1, destCode: 2, aggregate: "QUARTZITE", tonnageTenths: 200,
+      dumpFrameId: "contract-dump-1", callSign: "DUMP-01", sourceCode: 1, destCode: 2, aggregate: "QUARTZITE", tonnageTenths: 200,
       tonnageSource: "ESTIMATED", scaleTicket: null, ts: T, lat: 10, lon: -61, loadedFrameId: null,
     } as Parameters<Repo["insertTonnageLog"]>[0]);
     expect((await repo.lockTonnageLog(id))?.id).toBe(id);
@@ -315,9 +316,12 @@ const url = process.env.MYSQL_TEST_URL;
 describe.skipIf(!url)("AgentRepo contract: DrizzleRepo (MySQL)", () => {
   let pool: mysql.Pool;
   let repo: DrizzleRepo;
+  let dropScratch: () => Promise<void>;
 
   beforeAll(async () => {
-    pool = mysql.createPool({ uri: url!, timezone: "Z", charset: "utf8mb4" });
+    const scratch = await createScratchDb(url!);
+    dropScratch = scratch.drop;
+    pool = mysql.createPool({ uri: scratch.url, timezone: "Z", charset: "utf8mb4" });
     pool.pool.on("connection", (c) => { c.query("SET time_zone = '+00:00'"); });
     await runMigrations(pool, path.resolve(process.cwd(), "drizzle"));
     repo = DrizzleRepo.fromPool(pool);
@@ -331,9 +335,9 @@ describe.skipIf(!url)("AgentRepo contract: DrizzleRepo (MySQL)", () => {
       for (const r of rows as { t: string }[]) await conn.query(`TRUNCATE TABLE \`${r.t}\``);
       await conn.query("SET FOREIGN_KEY_CHECKS = 1");
     } finally { conn.release(); }
-  });
+  }, 20_000); // truncating every table can exceed the 10 s hook default while other workers run
 
-  afterAll(async () => { await pool?.end(); });
+  afterAll(async () => { await pool?.end(); await dropScratch?.(); });
 
   contract(() => repo);
 });
