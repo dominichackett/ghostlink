@@ -68,7 +68,8 @@ async function fillValid(d: Locator): Promise<void> {
 
 /** The messages shown in the form, whitespace normalised. */
 async function messages(d: Locator): Promise<string[]> {
-  return (await d.locator('p[role="alert"]').allTextContents()).map((t) => t.replace(NBSP, " ").replace(/\s+/g, " ").trim());
+  // Field errors and the general message. The error of the focused field is not a live alert (UI-49.1, VC-4).
+  return (await d.locator('p[role="alert"], p[data-part="field-error"]').allTextContents()).map((t) => t.replace(NBSP, " ").replace(/\s+/g, " ").trim());
 }
 
 const pourRecord = { ticketId: 10482, orderedTenths: 60, pouredTenths: 55, returnedTenths: 10, reasonCode: 1, onSiteWaitSec: 0, pourDurationSec: 0, corrected: true };
@@ -157,6 +158,9 @@ test.describe("volume correction dialog", () => {
       await expect(c.field(), `${c.name}: field is invalid and focused`).toHaveAttribute("aria-invalid", "true");
       await expect(c.field(), `${c.name}: focus`).toBeFocused();
       await expect(d.locator('[aria-invalid="true"]'), `${c.name}: only that field is marked`).toHaveCount(1);
+      // The focused field reads its error as its description, so the error is not also live (UI-49.1, VC-4).
+      await expect(c.field(), `${c.name}: description`).toHaveAccessibleDescription(new RegExp(c.message.source.replace(/^\^/, "").replace(/\$$/, "").replace(/ /g, "\\s")));
+      await expect(d.getByRole("alert"), `${c.name}: no live copy of the focused field's error`).toHaveCount(0);
     }
     expect(posted, "no request for invalid input").toHaveLength(0);
   });
@@ -198,9 +202,13 @@ test.describe("volume correction dialog", () => {
       ? { status: 503, body: { error: "The database is unavailable." } }
       : { status: 200, body: pourRecord }));
     await fillValid(d);
-    await apply(d).click();
+    // APPLY is pressed from the keyboard and keeps focus through the failed request: it is aria-disabled, not disabled,
+    // while busy. With `disabled` focus fell to the page and NVDA said "document" (UI-49.1, VC-5).
+    await apply(d).focus();
+    await page.keyboard.press("Enter");
     await expect(d.getByText(/Ticket 10482 volumes were not corrected\. The database is unavailable\./)).toBeVisible();
     await expect(d).toBeVisible();
+    await expect(apply(d)).toBeFocused();
     await apply(d).click();
     await expect(d).toHaveCount(0);
     expect(posted).toHaveLength(2);

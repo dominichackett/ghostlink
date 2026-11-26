@@ -305,8 +305,14 @@ test.describe("ticket detail", () => {
     await expect(section(d, L.history).getByText(/TICKET 10482: the revision history could not be read\. The database is unavailable\. Press RETRY\./)).toBeVisible({ timeout: 20_000 });
     await expect(section(d, L.history).getByRole("button", { name: L.retry, exact: true })).toBeVisible();
 
+    // A polite region inside the dialog is present before the drop, so the offline line is announced. The console's own
+    // announcement is hidden from the reader behind the modal, and NVDA said nothing before (UI-49.1, TD-9).
+    const live = d.locator('[data-part="detail-connection"]');
+    await expect(live).toHaveAttribute("role", "status");
+    await expect(live).toHaveText("");
     handle.disconnect();
     await expect(d.getByText(/^TICKET 10482: no connection to the server\. Showing ticket data from \d\d:\d\d:\d\d\./)).toBeVisible({ timeout: 20_000 });
+    await expect(live).toContainText(/^TICKET 10482: no connection to the server\. Showing ticket data from \d\d:\d\d:\d\d\./);
     await expect(section(d, L.history).getByText(S.offline(10482, S.sections.history))).toBeVisible();
     await expect(section(d, L.attempts).getByText(S.offline(10482, S.sections.attempts))).toBeVisible();
     await expect(section(d, L.audit).getByText(S.offline(10482, S.sections.audit))).toBeVisible();

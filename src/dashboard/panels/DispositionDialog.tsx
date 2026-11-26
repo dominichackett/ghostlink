@@ -97,7 +97,8 @@ export function DispositionForm({ session, onApplied, onCancel, initialValues }:
       ) : null}
       <div className={styles.actions}>
         <Button onClick={onCancel}>{L.cancel}</Button>
-        <Button variant="primary" type="submit" disabled={busy}>
+        {/* aria-disabled, not disabled, while applying: a disabled button drops focus to the page (UI-49.1, Req 49.2). */}
+        <Button variant="primary" type="submit" aria-disabled={busy || undefined}>
           {busy ? L.applying : L.apply}
         </Button>
       </div>

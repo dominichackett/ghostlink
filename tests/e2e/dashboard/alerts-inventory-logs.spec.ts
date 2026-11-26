@@ -453,7 +453,8 @@ test.describe("tonnage correction dialog", () => {
     // 18.55 t is not a multiple of 0.1 t and the name is empty: both fields name the problem and nothing is sent.
     await tonnage.fill("18.55");
     await d.getByRole("button", { name: "APPLY", exact: true }).click();
-    await expect(d.locator("p[role=alert]").first()).toContainText("0.1");
+    // The tonnage field takes focus, so its error is its description, not a live alert (UI-49.1, TC-4).
+    await expect(d.locator('p[data-part="field-error"]').first()).toContainText("0.1");
     await expect(d).toContainText("Dispatcher name is empty.");
     await expect(tonnage).toHaveAttribute("aria-invalid", "true");
     expect(bodies, "no request for invalid input").toHaveLength(0);

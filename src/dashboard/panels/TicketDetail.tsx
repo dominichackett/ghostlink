@@ -279,7 +279,12 @@ export function TicketDetailView({ state, labels = NO_LABELS, onCorrect, onRetry
 
   return (
     <div className={styles.body}>
-      {offline ? <PanelState panel="tickets" state="offline" message={L.offlineLine(ticketId, state.lastUpdateMs === null ? null : formatLocalTime(state.lastUpdateMs))} /> : null}
+      {/* A polite region that is always present, so the offline line is announced when the connection drops while this
+          dialog is open. The console's own announcement is hidden from the reader behind the modal dialog, so before this
+          NVDA said nothing (UI-49.1, Req 46.11, 49). `display: contents` keeps the flex layout of the body unchanged. */}
+      <div role="status" className={styles.connection} data-part="detail-connection">
+        {offline ? <PanelState panel="tickets" state="offline" message={L.offlineLine(ticketId, state.lastUpdateMs === null ? null : formatLocalTime(state.lastUpdateMs))} /> : null}
+      </div>
       <div className={styles.columns}>
         <div className={styles.column}>
           <Section title={L.latest}><LatestRevision row={row} /></Section>

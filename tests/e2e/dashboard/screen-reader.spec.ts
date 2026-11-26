@@ -84,6 +84,11 @@ test.describe("screen reader: focus", () => {
     await d.getByRole("button", { name: "APPLY", exact: true }).click();
     await expect(tonnage).toHaveAttribute("aria-invalid", "true");
     await expect(tonnage, "focus moves to the first invalid field").toBeFocused();
+    // Its error is read once, as its description. The dispatcher error, on a field without focus, stays a live alert
+    // (UI-49.1, TC-4: NVDA read the tonnage error twice).
+    await expect(tonnage).toHaveAccessibleDescription(/has more than one decimal place/);
+    await expect(d.getByRole("alert")).toHaveCount(1);
+    await expect(d.getByRole("alert")).toContainText("Dispatcher name is empty.");
     // With a valid tonnage and no name, the dispatcher name is the first invalid field.
     await tonnage.fill("18.5");
     await d.getByRole("button", { name: "APPLY", exact: true }).click();

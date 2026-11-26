@@ -5,7 +5,7 @@ import { ticketFormLabels as L } from "../../copy/terms";
 import { PLANT_CODES } from "../../protocol/plant-codes";
 import type { Wire } from "../../server/sync/messages";
 import { Button } from "../../ui/Button";
-import { Field } from "../../ui/Field";
+import { Field, firstInvalid } from "../../ui/Field";
 import { Icon } from "../../ui/icons/Icon";
 import { NumberInput } from "../../ui/NumberInput";
 import { Dialog } from "../../ui/primitives/Dialog";
@@ -63,6 +63,10 @@ export function TicketFormBody({ editing, config, onRetryConfig, api, nowMs, onS
     value: values[key],
     onChange: (e: { target: { value: string } }) => setValues((v) => ({ ...v, [key]: e.target.value })),
   });
+  // The field that takes focus reads its error as its description, so its error is not also a live alert. NVDA read it
+  // twice before (UI-49.1, Req 49).
+  const focused = firstInvalid(FORM_FIELD_ORDER, errors);
+  const live = (field: (typeof FORM_FIELD_ORDER)[number]) => field !== focused;
 
   if (config.status === "loading") return <p className={styles.note} role="status">{L.configLoading}</p>;
   if (config.status === "error") {
@@ -113,10 +117,10 @@ export function TicketFormBody({ editing, config, onRetryConfig, api, nowMs, onS
         <p className={styles.general} role="alert"><Icon id="severity-critical" size="sm" /><span>{L.noReadyMix}</span></p>
       ) : null}
       <div className={styles.grid}>
-        <Field label={L.ticketId} hint={editing ? undefined : L.ticketIdHint} error={errors.ticketId}>
+        <Field label={L.ticketId} hint={editing ? undefined : L.ticketIdHint} error={errors.ticketId} errorLive={live("ticketId")}>
           {(c) => <NumberInput {...c} name="ticketId" decimals={0} disabled={editing !== null} {...text("ticketId")} />}
         </Field>
-        <Field label={L.callSign} error={errors.callSign}>
+        <Field label={L.callSign} error={errors.callSign} errorLive={live("callSign")}>
           {(c) => (
             <Select
               id={c.id}
@@ -128,28 +132,28 @@ export function TicketFormBody({ editing, config, onRetryConfig, api, nowMs, onS
             />
           )}
         </Field>
-        <Field label={L.customer} error={errors.customer}>
+        <Field label={L.customer} error={errors.customer} errorLive={live("customer")}>
           {(c) => <TextInput {...c} name="customer" autoComplete="off" {...text("customer")} />}
         </Field>
-        <Field label={L.jobSite} error={errors.jobSite}>
+        <Field label={L.jobSite} error={errors.jobSite} errorLive={live("jobSite")}>
           {(c) => <TextInput {...c} name="jobSite" autoComplete="off" {...text("jobSite")} />}
         </Field>
-        <Field label={L.siteLat} error={errors.siteLat}>
+        <Field label={L.siteLat} error={errors.siteLat} errorLive={live("siteLat")}>
           {(c) => <NumberInput {...c} name="siteLat" unit="deg" decimals={6} {...text("siteLat")} />}
         </Field>
-        <Field label={L.siteLon} error={errors.siteLon}>
+        <Field label={L.siteLon} error={errors.siteLon} errorLive={live("siteLon")}>
           {(c) => <NumberInput {...c} name="siteLon" unit="deg" decimals={6} {...text("siteLon")} />}
         </Field>
-        <Field label={L.mixDesign} error={errors.mixDesign}>
+        <Field label={L.mixDesign} error={errors.mixDesign} errorLive={live("mixDesign")}>
           {(c) => <TextInput {...c} name="mixDesign" autoComplete="off" {...text("mixDesign")} />}
         </Field>
-        <Field label={L.volume} error={errors.volumeM3}>
+        <Field label={L.volume} error={errors.volumeM3} errorLive={live("volumeM3")}>
           {(c) => <NumberInput {...c} name="volume" unit="m³" decimals={1} {...text("volume")} />}
         </Field>
-        <Field label={L.batchTime} hint={L.batchTimeHint} error={errors.batchTime}>
+        <Field label={L.batchTime} hint={L.batchTimeHint} error={errors.batchTime} errorLive={live("batchTime")}>
           {(c) => <TextInput {...c} name="batchTime" autoComplete="off" {...text("batchTime")} />}
         </Field>
-        <Field label={L.batchingPlant} error={errors.batchingPlant}>
+        <Field label={L.batchingPlant} error={errors.batchingPlant} errorLive={live("batchingPlant")}>
           {(c) => (
             <Select
               id={c.id}
@@ -162,7 +166,7 @@ export function TicketFormBody({ editing, config, onRetryConfig, api, nowMs, onS
           )}
         </Field>
         <div className={styles.wide}>
-          <Field label={L.notes} error={errors.notes}>
+          <Field label={L.notes} error={errors.notes} errorLive={live("notes")}>
             {(c) => <TextInput {...c} name="notes" autoComplete="off" {...text("notes")} />}
           </Field>
         </div>
@@ -172,7 +176,9 @@ export function TicketFormBody({ editing, config, onRetryConfig, api, nowMs, onS
       ) : null}
       <div className={styles.actions}>
         <Button onClick={onClose}>{L.close}</Button>
-        <Button variant="primary" type="submit" disabled={busy || callSigns.length === 0}>
+        {/* While saving the button is aria-disabled, not disabled: a disabled button loses focus to the page, and NVDA then
+            read "document" instead of staying on the button (UI-49.1, Req 49.2). `submit` ignores a press while busy. */}
+        <Button variant="primary" type="submit" disabled={callSigns.length === 0} aria-disabled={busy || undefined}>
           {busy ? L.saving : editing ? L.save : L.create}
         </Button>
       </div>

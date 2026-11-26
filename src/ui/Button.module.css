@@ -28,25 +28,28 @@
   border-color: var(--color-severity-critical);
 }
 
-.button[data-variant="secondary"]:hover:not(:disabled),
-.button[data-variant="danger"]:hover:not(:disabled) {
+/* `aria-disabled="true"` looks and behaves like `disabled` but keeps focus on the button, for a busy submit button
+   (UI-49.1, Req 49.2). */
+.button[data-variant="secondary"]:hover:not(:disabled, [aria-disabled="true"]),
+.button[data-variant="danger"]:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--color-surface-raised);
 }
 
 /* `data-pressed` holds the pressed look for the Style Guide (Req 50.10). */
-.button:active:not(:disabled),
-.button[data-pressed="true"]:not(:disabled) {
+.button:active:not(:disabled, [aria-disabled="true"]),
+.button[data-pressed="true"]:not(:disabled, [aria-disabled="true"]) {
   background: var(--color-surface-pressed);
   border-color: var(--color-border);
   transition-duration: var(--motion-instant);
 }
 
-.button[data-variant="primary"]:active:not(:disabled),
-.button[data-variant="primary"][data-pressed="true"]:not(:disabled) {
+.button[data-variant="primary"]:active:not(:disabled, [aria-disabled="true"]),
+.button[data-variant="primary"][data-pressed="true"]:not(:disabled, [aria-disabled="true"]) {
   color: var(--color-text);
 }
 
-.button:disabled {
+.button:disabled,
+.button[aria-disabled="true"] {
   color: var(--color-text-muted);
   background: transparent;
   border-color: var(--color-border-subtle);

@@ -243,10 +243,14 @@ test.describe("new ticket form", () => {
     const lat = dialog(page).getByLabel("Site latitude", { exact: true });
     await expect(lat).toBeFocused();
     await expect(lat).toHaveAttribute("aria-invalid", "true");
-    const errors = dialog(page).getByRole("alert");
+    const errors = dialog(page).locator('[data-part="field-error"]');
     await expect(errors).toHaveCount(1);
     await expect(errors).toHaveText(expected.message);
     expect(nbsp(await errors.textContent())).toBe("Site latitude is outside -90 to 90. Enter a latitude in degrees.");
+    // The focused field reads its error as its description, so the error is not also a live alert: NVDA read it twice
+    // (UI-49.1, Req 49; docs/screen-reader-pass.md TF-4).
+    await expect(lat).toHaveAccessibleDescription(/Site latitude is outside -90 to 90\./);
+    await expect(dialog(page).getByRole("alert")).toHaveCount(0);
     expect(stub.calls, "no request goes out for an invalid ticket").toEqual([]);
 
     // Keyboard focus on the failed numeric field: the focus ring is the wrapper's and surrounds the input and its unit (Req 49.3).
@@ -279,15 +283,50 @@ test.describe("new ticket form", () => {
     const stub = await openTickets(page, testInfo);
     await openForm(page);
     await submit(page).click();
-    await expect(dialog(page).getByRole("combobox", { name: "Call sign", exact: true })).toBeFocused();
-    await expect(dialog(page).getByRole("alert")).toContainText("is not a provisioned ready-mix call sign. Choose a ready-mix truck.");
+    const callSign = dialog(page).getByRole("combobox", { name: "Call sign", exact: true });
+    await expect(callSign).toBeFocused();
+    await expect(callSign).toHaveAccessibleDescription(/is not a provisioned ready-mix call sign\. Choose a ready-mix truck\./);
+    await expect(dialog(page).getByRole("alert"), "the focused field's error is read once, as its description").toHaveCount(0);
     await fillValid(page);
     await dialog(page).getByLabel("Ticket ID", { exact: true }).fill("10482");
     stub.rejectTickets({ status: 409, body: { error: "Ticket ID 10482 is already in use. Enter another ID or leave it blank.", field: "ticketId" } });
     await submit(page).click();
     await expect(dialog(page).getByLabel("Ticket ID", { exact: true })).toBeFocused();
-    await expect(dialog(page).getByRole("alert")).toHaveText("Ticket ID 10482 is already in use. Enter another ID or leave it blank.");
+    await expect(dialog(page).locator('[data-part="field-error"]')).toHaveText("Ticket ID 10482 is already in use. Enter another ID or leave it blank.");
     expect(stub.calls).toHaveLength(1);
+  });
+
+  test("a failed save keeps focus on the submit button, which is aria-disabled while saving (UI-49.1, TF-7)", async ({ page }, testInfo) => {
+    const stub = await openTickets(page, testInfo);
+    await openForm(page);
+    await fillValid(page);
+    stub.rejectTickets({ status: 503, body: { error: "The database is unavailable. Retry when the server reconnects." } });
+    // A disabled button drops focus to the page: NVDA said "document" instead of staying on the button.
+    await submit(page).evaluate((b) => {
+      const w = window as unknown as { __busySeen: boolean };
+      w.__busySeen = false;
+      new MutationObserver(() => { if (b.getAttribute("aria-disabled") === "true" && !b.hasAttribute("disabled")) w.__busySeen = true; })
+        .observe(b, { attributes: true });
+    });
+    await submit(page).focus();
+    await page.keyboard.press("Enter");
+    await expect.poll(() => page.evaluate(() => (window as unknown as { __busySeen: boolean }).__busySeen), { message: "aria-disabled while saving" }).toBe(true);
+    await expect(dialog(page).getByRole("alert")).toHaveText("The database is unavailable. Retry when the server reconnects.");
+    await expect(submit(page)).toBeFocused();
+    await expect(submit(page)).not.toHaveAttribute("aria-disabled", "true");
+    await expect(submit(page)).not.toHaveAttribute("disabled", "");
+  });
+
+  test("Esc on the edit form returns focus to the row's Actions button (UI-49.1, TF-10)", async ({ page }, testInfo) => {
+    await openTickets(page, testInfo);
+    await actionsButton(page, 10490).focus();
+    await page.keyboard.press("Enter");
+    await page.getByRole("menuitem", { name: "Edit ticket", exact: true }).focus();
+    await page.keyboard.press("Enter");
+    await expect(dialog(page).getByRole("heading", { name: "EDIT TICKET 10490" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(actionsButton(page, 10490), "focus returns to the opener, not the menu item that is gone").toBeFocused();
   });
 
   test("submit posts the expected body with the batch time in UTC, then closes and returns focus", async ({ page }, testInfo) => {
@@ -653,7 +692,7 @@ test.describe("visual regression", () => {
     await expect(dialog(page)).toHaveScreenshot("form-empty.png");
     await fillValid(page, { lat: "95" });
     await submit(page).click();
-    await expect(dialog(page).getByRole("alert")).toHaveCount(1);
+    await expect(dialog(page).locator('[data-part="field-error"]')).toHaveCount(1);
     await expect(dialog(page).getByLabel("Site latitude", { exact: true })).toBeFocused();
     await expect(dialog(page)).toHaveScreenshot("form-error.png");
   });

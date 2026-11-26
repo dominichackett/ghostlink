@@ -6,7 +6,7 @@ import {
   tonnageDialogDescription, tonnageDialogHint, tonnageDialogLabels,
 } from "../../copy/terms";
 import { Button } from "../../ui/Button";
-import { Field } from "../../ui/Field";
+import { Field, firstInvalid } from "../../ui/Field";
 import { Icon } from "../../ui/icons/Icon";
 import { NumberInput } from "../../ui/NumberInput";
 import { Dialog } from "../../ui/primitives/Dialog";
@@ -67,6 +67,7 @@ export function TonnageCorrectionForm({ session, onApplied, onCancel, initialDis
     }
   };
 
+  const focused = firstInvalid(["tonnage", "dispatcher"] as const, errors);
   const { minTenths, maxTenths } = target.bounds;
   const hint = tonnageDialogHint(
     minTenths == null ? null : formatQuantity(minTenths, "t"),
@@ -75,10 +76,11 @@ export function TonnageCorrectionForm({ session, onApplied, onCancel, initialDis
 
   return (
     <form ref={formRef} className={styles.form} onSubmit={submit} noValidate data-correction-id={session.correctionId}>
-      <Field label={tonnageDialogLabels.newTonnage} hint={hint} error={errors.tonnage}>
+      {/* The focused field reads its error as its description, so it is not also a live alert (UI-49.1, Req 49). */}
+      <Field label={tonnageDialogLabels.newTonnage} hint={hint} error={errors.tonnage} errorLive={focused !== "tonnage"}>
         {(c) => <NumberInput {...c} unit="t" value={text} onChange={(e) => setText(e.target.value)} />}
       </Field>
-      <Field label={tonnageDialogLabels.dispatcher} error={errors.dispatcher}>
+      <Field label={tonnageDialogLabels.dispatcher} error={errors.dispatcher} errorLive={focused !== "dispatcher"}>
         {(c) => <TextInput {...c} value={dispatcher} onChange={(e) => setDispatcher(e.target.value)} autoComplete="name" />}
       </Field>
       {general ? (
@@ -89,7 +91,8 @@ export function TonnageCorrectionForm({ session, onApplied, onCancel, initialDis
       ) : null}
       <div className={styles.actions}>
         <Button onClick={onCancel}>{tonnageDialogLabels.cancel}</Button>
-        <Button variant="primary" type="submit" disabled={busy}>
+        {/* aria-disabled, not disabled, while applying: a disabled button drops focus to the page (UI-49.1, Req 49.2). */}
+        <Button variant="primary" type="submit" aria-disabled={busy || undefined}>
           {busy ? tonnageDialogLabels.applying : tonnageDialogLabels.apply}
         </Button>
       </div>

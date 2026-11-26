@@ -119,9 +119,12 @@ function RowActions({ row, busy, onAction }: {
   busy: boolean;
   onAction: (row: TicketListRow, action: TicketRowAction, opener: HTMLElement | null) => void;
 }) {
+  // The Actions button is the opener of the edit and cancel dialogs. The menu item that was focused when one was chosen
+  // is gone once the menu closes, so focus returned to the page instead of this button (UI-49.1, Req 49.2).
+  const trigger = useRef<HTMLButtonElement | null>(null);
   const items: MenuItemSpec[] = [];
   const add = (action: TicketRowAction, label: string) => {
-    if (row.actions.includes(action)) items.push({ id: action, label, onSelect: () => onAction(row, action, null) });
+    if (row.actions.includes(action)) items.push({ id: action, label, onSelect: () => onAction(row, action, trigger.current) });
   };
   add("edit", L.edit);
   add("arrived", L.arrived);
@@ -143,7 +146,7 @@ function RowActions({ row, busy, onAction }: {
         <Menu
           align="end"
           items={items}
-          trigger={<Button className={styles["row-button"]} aria-label={L.actionsFor(row.ticketId)} disabled={busy}>{busy ? L.working : L.actions}</Button>}
+          trigger={<Button ref={trigger} className={styles["row-button"]} aria-label={L.actionsFor(row.ticketId)} disabled={busy}>{busy ? L.working : L.actions}</Button>}
         />
       ) : null}
     </span>

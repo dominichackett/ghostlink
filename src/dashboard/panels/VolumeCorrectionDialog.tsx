@@ -7,7 +7,7 @@ import {
 } from "../../copy/terms";
 import type { Wire } from "../../server/sync/messages";
 import { Button } from "../../ui/Button";
-import { Field } from "../../ui/Field";
+import { Field, firstInvalid } from "../../ui/Field";
 import { Icon } from "../../ui/icons/Icon";
 import { NumberInput } from "../../ui/NumberInput";
 import { Dialog } from "../../ui/primitives/Dialog";
@@ -25,6 +25,9 @@ import styles from "./VolumeCorrectionDialog.module.css";
 
 // The dispatcher name is kept for the life of the page, so a dispatcher who corrects several tickets types it once.
 let rememberedDispatcher = "";
+
+/** Form order of the fields: the first one with an error takes focus. */
+const VOLUME_FIELD_ORDER = ["poured", "returned", "reason", "dispatcher"] as const;
 
 export interface VolumeCorrectionFormProps {
   session: VolumeCorrectionSession;
@@ -58,6 +61,9 @@ export function VolumeCorrectionForm({ session, onApplied, onCancel, initialValu
     () => [{ value: "0", label: L.reasonNone }, ...session.rules.reasons.map((r) => ({ value: String(r.code), label: r.label }))],
     [session.rules.reasons],
   );
+  // The focused field reads its error as its description, so only the errors of the other fields are live alerts. NVDA
+  // read the first error twice before (UI-49.1, Req 49).
+  const focused = firstInvalid(VOLUME_FIELD_ORDER, errors);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -84,14 +90,14 @@ export function VolumeCorrectionForm({ session, onApplied, onCancel, initialValu
   return (
     <form ref={formRef} className={styles.form} onSubmit={submit} noValidate data-correction-id={session.correctionId}>
       <div className={styles.row}>
-        <Field label={L.newPoured} hint={volumeDialogHint("poured")} error={errors.poured}>
+        <Field label={L.newPoured} hint={volumeDialogHint("poured")} error={errors.poured} errorLive={focused !== "poured"}>
           {(c) => <NumberInput {...c} unit="m³" value={values.poured} onChange={(e) => set({ poured: e.target.value })} />}
         </Field>
-        <Field label={L.newReturned} hint={volumeDialogHint("returned")} error={errors.returned}>
+        <Field label={L.newReturned} hint={volumeDialogHint("returned")} error={errors.returned} errorLive={focused !== "returned"}>
           {(c) => <NumberInput {...c} unit="m³" value={values.returned} onChange={(e) => set({ returned: e.target.value })} />}
         </Field>
       </div>
-      <Field label={L.reason} error={errors.reason}>
+      <Field label={L.reason} error={errors.reason} errorLive={focused !== "reason"}>
         {(c) => (
           <div className={styles.select}>
             <Select
@@ -105,7 +111,7 @@ export function VolumeCorrectionForm({ session, onApplied, onCancel, initialValu
           </div>
         )}
       </Field>
-      <Field label={L.dispatcher} error={errors.dispatcher}>
+      <Field label={L.dispatcher} error={errors.dispatcher} errorLive={focused !== "dispatcher"}>
         {(c) => <TextInput {...c} value={values.dispatcher} onChange={(e) => set({ dispatcher: e.target.value })} autoComplete="name" />}
       </Field>
       {general ? (
@@ -116,7 +122,8 @@ export function VolumeCorrectionForm({ session, onApplied, onCancel, initialValu
       ) : null}
       <div className={styles.actions}>
         <Button onClick={onCancel}>{L.cancel}</Button>
-        <Button variant="primary" type="submit" disabled={busy}>
+        {/* aria-disabled, not disabled, while applying: a disabled button drops focus to the page (UI-49.1, Req 49.2). */}
+        <Button variant="primary" type="submit" aria-disabled={busy || undefined}>
           {busy ? L.applying : L.apply}
         </Button>
       </div>
