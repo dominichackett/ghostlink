@@ -45,31 +45,31 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 3. Config storage: tables, row mapping, repo interface
-  - [-] 3.1 Add the configuration tables to the schema
+  - [x] 3.1 Add the configuration tables to the schema
     - Add `cfg_meta`, `cfg_vehicle_classes`, `cfg_call_signs`, `cfg_sites`, `cfg_loading_sites`, `cfg_low_stock`, `cfg_hydration`, `cfg_transport`, `cfg_beacon`, `cfg_tickets`, `cfg_pour`, `cfg_return_reasons`, `cfg_status_labels`, `cfg_theme`, `cfg_server`, `cfg_map`, `cfg_audit`, `admin_accounts`, `admin_sessions` to `src/server/db/schema.ts`, with InnoDB, `utf8mb4`, UTC `datetime(3)`, as specified in design.md Data Models
     - _Requirements: 1.1, 1.3, 1.4_
 
-  - [-] 3.2 Implement pure row mapping
+  - [x] 3.2 Implement pure row mapping
     - Create `src/server/config/config-rows.ts`: `toRows(config): ConfigRows`, `fromRows(rows): SystemConfig`, converting tons/m³ to tenths and TTD to cents with `Math.round` and back, stable key ordering
     - _Requirements: 1.2, 1.9_
 
-  - [-]* 3.3 Write property test for the configuration storage round trip
+  - [x]* 3.3 Write property test for the configuration storage round trip
     - **Property 1: Configuration storage round trip**
     - **Validates: Requirements 1.9**
 
-  - [-] 3.4 Generate the migration
+  - [x] 3.4 Generate the migration
     - Run `npm run db:generate` to produce `drizzle/0003_config_tables.sql` and its meta snapshot from the task 3.1 schema changes; do not hand-edit the generated SQL
     - _Requirements: 1.3_
 
-  - [~] 3.5 Define the `ConfigRepo` interface and the in-memory implementation
+  - [-] 3.5 Define the `ConfigRepo` interface and the in-memory implementation
     - Create `src/server/config/config-repo.ts` (interface: `readMeta`, `readRows`, `transaction(fn)` with `lockMeta`, `readRows`, `writeRows(diff)`, `appendAudit(entries)`, `setVersion(n)`, `countReferences(kind, key)`) and `src/server/config/memory-config-repo.ts`
     - _Requirements: 1.5, 4.4, 4.6, 11.1, 11.3_
 
-  - [~] 3.6 Implement the Drizzle `ConfigRepo`
+  - [-] 3.6 Implement the Drizzle `ConfigRepo`
     - Create `src/server/config/drizzle-config-repo.ts` over the task 3.1 tables, implementing the transaction-scoped interface including `SELECT ... FOR UPDATE` on `cfg_meta` inside `lockMeta`
     - _Requirements: 1.3, 4.4, 4.6, 4.7_
 
-  - [ ]* 3.7 Write MySQL integration test for the Drizzle config repo
+  - [-]* 3.7 Write MySQL integration test for the Drizzle config repo
     - Gated by `MYSQL_TEST_URL`, skipped otherwise; exercises seeding, a transactional write, and the `cfg_meta` lock against a throwaway database
     - _Requirements: 1.3, 1.5, 4.4_
 
