@@ -2,6 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { SITE_CODES, validateConfig, type SystemConfig } from "../../config/config-schema";
 import { systemConfig } from "../../config/system-config";
+import { applyChange } from "../../src/server/config/config-changes";
 import { applyDiff, diffRows } from "../../src/server/config/config-repo";
 import { fromRows, toRows } from "../../src/server/config/config-rows";
 import {
@@ -109,27 +110,20 @@ describe("reference-rules: sites (Req 6.2-6.5)", () => {
 });
 
 // ---------------------------------------------------------------------------------------------------------------------
-// Property tests. `ChangeOp` and `applyChange` (task 5.1, config-changes.ts) were not available, so the operation shape
-// is `ReferenceOp` and the candidate is built by the small helpers below. When 5.1 lands, see the report: replace
-// `setRetired` and `addSavedSite` with `applyChange` and keep the assertions.
+// Property tests. Candidates are built with `applyChange` (config-changes.ts); the rules take a `ReferenceOp`.
 // ---------------------------------------------------------------------------------------------------------------------
 
 type Entry = "callSign" | "returnReason";
-/** Stand-in for applyChange retire/restore: sets or clears the Retired flag of one entry. */
+/** `applyChange` retire or restore of one entry. */
 function setRetired(cfg: SystemConfig, kind: Entry, key: string, retired: boolean): SystemConfig {
-  const next = clone(cfg);
-  const entry = kind === "callSign" ? next.callSigns[key] : next.pour.returnReasons.find((r) => String(r.code) === key);
-  if (!entry) throw new Error(`No ${kind} ${key}`);
-  if (retired) entry.retired = true;
-  else delete entry.retired;
-  return next;
+  const part = kind === "callSign" ? "callSigns" : "returnReasons";
+  return applyChange(cfg, { part, action: retired ? "retire" : "restore", key }).candidate;
 }
 
-/** Stand-in for applyChange create on `savedSites`: the candidate that validateConfig sees. */
+/** `applyChange` create of a Saved Pour Site: the candidate that validateConfig sees. */
 function addSavedSite(cfg: SystemConfig, code: string, name: string): SystemConfig {
-  const next = clone(cfg);
-  next.savedSites[code] = { name, lat: cfg.map.bounds.south + 0.01, lon: cfg.map.bounds.west + 0.01 };
-  return next;
+  const value = { name, lat: cfg.map.bounds.south + 0.01, lon: cfg.map.bounds.west + 0.01 };
+  return applyChange(cfg, { part: "sites", action: "create", key: code, value }).candidate;
 }
 
 describe("Property 6: retiring then restoring a call sign or return reason is a round trip", () => {

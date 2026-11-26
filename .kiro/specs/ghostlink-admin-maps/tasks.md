@@ -76,52 +76,52 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
 - [x] 4. Checkpoint - Config storage complete
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 5. Configuration change pipeline and seeding
-  - [-] 5.1 Implement the pure change pipeline
+- [x] 5. Configuration change pipeline and seeding
+  - [x] 5.1 Implement the pure change pipeline
     - Create `src/server/config/config-changes.ts`: `ChangeOp` union (create/update/delete/retire/restore per part), `applyChange(current, op): { candidate, audit[], changed }` producing old/new values per entity, no-op detection (criterion 4.8)
     - _Requirements: 4.1, 4.3, 4.8, 11.1_
 
-  - [ ]* 5.2 Write property test for no-op changes
+  - [x]* 5.2 Write property test for no-op changes
     - **Property 4: A no-op change writes no audit entry and does not advance the version**
     - **Validates: Requirements 4.8**
 
-  - [ ]* 5.3 Write property test for audit reconstruction
+  - [x]* 5.3 Write property test for audit reconstruction
     - **Property 13: Audit entries reconstruct prior field values**
     - **Validates: Requirements 11.1, 11.8**
 
-  - [ ]* 5.4 Write property test for credential exclusion from audit entries
+  - [x]* 5.4 Write property test for credential exclusion from audit entries
     - **Property 14: No credential value appears in an audit entry**
     - **Validates: Requirements 11.4, 8.12, 25.16**
 
-  - [-] 5.5 Implement reference-rule checks
+  - [x] 5.5 Implement reference-rule checks
     - Create `src/server/config/reference-rules.ts`: `checkReferences(op, counts)` encoding the block/retire-only/allow rules for call signs, vehicle classes, sites, return reasons (Requirements 5.10-5.13, 6.2, 6.3, 7.2, 7.5)
     - _Requirements: 5.10, 5.11, 5.12, 5.13, 6.2, 6.3, 7.2, 7.5_
 
-  - [ ]* 5.6 Write property test for Protocol Site immutability
+  - [x]* 5.6 Write property test for Protocol Site immutability
     - **Property 7: Protocol Site identity is immutable**
     - **Validates: Requirements 6.2, 6.3**
 
-  - [ ]* 5.7 Write property test for retire/restore round trip
+  - [x]* 5.7 Write property test for retire/restore round trip
     - **Property 6: Retiring then restoring a call sign or return reason is a round trip**
     - **Validates: Requirements 5.7, 5.9, 7.3**
 
-  - [ ]* 5.8 Write property test for Saved Pour Site uniqueness
+  - [x]* 5.8 Write property test for Saved Pour Site uniqueness
     - **Property 8: Saved Pour Site codes and names are unique**
     - **Validates: Requirements 6.4, 6.5**
 
-  - [~] 5.9 Implement `ConfigService`
+  - [x] 5.9 Implement `ConfigService`
     - Create `src/server/config/config-service.ts`: `loadOrSeed()` (seed when `cfg_meta` has no seeded marker, in one transaction, rolling back and retrying later on failure), `change(op, actor, baseVersion)` (lock, build candidate, `validateConfig`, reference checks, write rows + audit + version in one transaction, conflict on version mismatch), `listAudit(filter)`
     - _Requirements: 1.5, 1.6, 1.7, 1.8, 4.1, 4.2, 4.4, 4.5, 4.6, 4.7, 4.11 (event_log on failure)_
 
-  - [ ]* 5.10 Write property test for concurrent changes at the same base version
+  - [x]* 5.10 Write property test for concurrent changes at the same base version
     - **Property 3: Concurrent changes at the same base version: exactly one succeeds**
     - **Validates: Requirements 4.6, 4.7**
 
-  - [~] 5.11 Implement `src/server/config/config-seed.ts`
+  - [x] 5.11 Implement `src/server/config/config-seed.ts`
     - The only module importing `config/system-config`; exports `seedConfig()` (validates the Seed File before seeding, records `CONFIG_SEED_FAILED` to `event_log` on failure) and `bootstrapSettings()` (the `db` block)
     - _Requirements: 1.6, 2.1, 2.2_
 
-  - [ ]* 5.12 Write unit tests for `ConfigService` against the in-memory repo
+  - [x]* 5.12 Write unit tests for `ConfigService` against the in-memory repo
     - Seeding idempotency, conflict response shape, reference-blocked delete, retire-then-list, no-op change, rollback on validation failure
     - _Requirements: 1.5, 1.7, 4.3, 4.5, 4.6, 4.7_
 
