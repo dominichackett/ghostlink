@@ -5,7 +5,11 @@ import {
   acknowledgeSelectedAlert, createShortcutListener, resolveShortcut, runShortcut, PANEL_FOCUS_SELECTORS,
   type ShortcutActions, type ShortcutKeyEvent,
 } from "../../src/dashboard/console/shortcuts";
+import { shortcutHelpLabels } from "../../src/copy/terms";
 import { ShortcutTable } from "../../src/ui/alerts/ShortcutHelp";
+import {
+  DEFAULT_SHORTCUTS_ENABLED, readShortcutsEnabled, SHORTCUTS_STORAGE_KEY, writeShortcutsEnabled,
+} from "../../src/ui/alerts/shortcut-setting";
 import { SHORTCUTS, shortcutForKey, type ShortcutId } from "../../src/ui/alerts/shortcuts";
 import { gridKey } from "../../src/ui/grid-keys";
 
@@ -147,6 +151,82 @@ describe("grid keys", () => {
         }
       }
     }
+  });
+});
+
+// WCAG 2.1.4 Character Key Shortcuts (Req 49): the "Single-key shortcuts" switch.
+describe("single-key shortcuts switch", () => {
+  const memory = () => {
+    const data = new Map<string, string>();
+    return { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => { data.set(k, v); }, data };
+  };
+  const CHARACTER_KEYS = ["1", "2", "3", "4", "n", "N", "a", "A", "d", "D", "/", "?"];
+
+  it("is on by default", () => {
+    expect(DEFAULT_SHORTCUTS_ENABLED).toBe(true);
+    expect(readShortcutsEnabled(memory())).toBe(true);
+    expect(readShortcutsEnabled(null)).toBe(true);
+    expect(readShortcutsEnabled({ getItem: () => "junk", setItem: () => {} })).toBe(true);
+    expect(readShortcutsEnabled({ getItem: () => { throw new Error("blocked"); }, setItem: () => {} })).toBe(true);
+    expect(resolveShortcut(key("n"))).toBe("new-ticket");
+  });
+
+  it("saves the setting and reads it back", () => {
+    const storage = memory();
+    writeShortcutsEnabled(false, storage);
+    expect(storage.data.get(SHORTCUTS_STORAGE_KEY)).toBe("off");
+    expect(readShortcutsEnabled(storage)).toBe(false);
+    writeShortcutsEnabled(true, storage);
+    expect(readShortcutsEnabled(storage)).toBe(true);
+  });
+
+  it("ignores every character key shortcut when off", () => {
+    for (const k of CHARACTER_KEYS) {
+      expect(resolveShortcut(key(k), false, true), k).not.toBeNull();
+      expect(resolveShortcut(key(k), false, false), k).toBeNull();
+    }
+  });
+
+  it("the listener does not act on or prevent a character key when off, and acts again when on", () => {
+    const { calls, actions } = recorder();
+    const closed = { querySelector: () => null };
+    let on = false;
+    const listener = createShortcutListener(() => actions, closed, () => on);
+    const press = (k: string) => {
+      let prevented = false;
+      listener({ key: k, target: { tagName: "BODY" }, defaultPrevented: false, preventDefault: () => { prevented = true; } } as unknown as KeyboardEvent);
+      return prevented;
+    };
+    for (const k of CHARACTER_KEYS) expect(press(k), k).toBe(false);
+    expect(calls).toEqual([]);
+    on = true;
+    expect(press("n")).toBe(true);
+    expect(calls).toEqual(["new-ticket"]);
+  });
+
+  it("leaves Esc and the grid keys alone, because they are not character key shortcuts", () => {
+    const { calls, actions } = recorder();
+    const closed = { querySelector: () => null };
+    const listener = createShortcutListener(() => actions, closed, () => false);
+    for (const k of ["Escape", "ArrowDown", "ArrowUp", "Enter", "Home", "End"]) {
+      let prevented = false;
+      listener({ key: k, target: { tagName: "BODY" }, defaultPrevented: false, preventDefault: () => { prevented = true; } } as unknown as KeyboardEvent);
+      expect(prevented, k).toBe(false); // the key reaches the dialog or the grid untouched
+    }
+    expect(calls).toEqual([]);
+    expect(shortcutForKey("Escape")).toMatchObject({ id: "close", owner: "dialog" });
+    // The grid reads its keys itself, without the setting.
+    expect(gridKey("ArrowDown", 0, 3)).toEqual({ kind: "move", index: 1 });
+    expect(gridKey("End", 0, 3)).toEqual({ kind: "move", index: 2 });
+    expect(gridKey("Home", 2, 3)).toEqual({ kind: "move", index: 0 });
+    expect(gridKey("Enter", 1, 3)).toEqual({ kind: "activate" });
+  });
+
+  it("the help table says the shortcuts are off, and keeps the one shared list", () => {
+    const off = renderToStaticMarkup(createElement(ShortcutTable, { enabled: false }));
+    expect(off).toContain(shortcutHelpLabels.offNotice);
+    expect([...off.matchAll(/data-shortcut="([^"]+)"/g)].map((m) => m[1])).toEqual(SHORTCUTS.map((s) => s.id));
+    expect(renderToStaticMarkup(createElement(ShortcutTable))).not.toContain(shortcutHelpLabels.offNotice);
   });
 });
 

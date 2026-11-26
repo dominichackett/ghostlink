@@ -475,11 +475,15 @@ Open: pass-through `?`, or activate `"Keyboard shortcuts"` in the header. Source
 | # | Step | Expected announcement | Result |
 |---|---|---|---|
 | SH-1 | Activate `"Keyboard shortcuts"`. | Dialog `"KEYBOARD SHORTCUTS"` with the description `"Single keys are ignored while a field or dialog has focus."` Focus lands on `"Close"`, button. | `[ ]` |
+| SH-1a | Tab once from `"Close"`. | `"Single-key shortcuts ON"`, toggle button, pressed. (WCAG 2.1.4: the switch turns the single-character shortcuts off.) | `[ ]` |
 | SH-2 | Read the dialog in browse mode. | A table with 12 rows (header plus 11) and 2 columns, with column headers `"Key"` and `"Action"`. | `[ ]` |
 | SH-3 | Read the rows. | `"1"` `"Focus the Alert Area"`; `"2"` `"Focus the fleet table"`; `"3"` `"Focus the ticket list"`; `"4"` `"Focus the map (then arrow keys pan, + and - zoom)"`; `"N"` `"New ticket"`; `"A"` `"Acknowledge the selected alert"`; `"D"` `"Toggle dark and light theme"`; `"/"` `"Focus the fleet filter"`; `"?"` `"Open the shortcut help overlay"`; `"Esc"` `"Close the dialog or overlay"`; `"Arrows, Enter, Home, End"` `"Move through and open rows in the focused grid"`. | `[ ]` |
 | SH-4 | With the dialog open, pass-through `D`. | Nothing happens: the theme does not change, because single keys are ignored while a dialog is open. | `[ ]` |
 | SH-5 | `Esc`. | Dialog closes. Focus returns to the element that had focus when the help opened: `"Keyboard shortcuts"`, button, when you used the button, or the grid row, row or control you pressed `?` on (`Console.tsx` passes it as `returnFocusTo`). Record where focus is. | `[ ]` |
 | SH-6 | Read the paragraph under the table. | `"Screen reader users: NVDA keeps these keys for its own navigation in browse mode. Press NVDA+Space to switch to focus mode, or move with Tab and the arrow keys inside the alert, fleet and ticket grids. Every shortcut also has a button or field on the page."` (the full text is `shortcutHelpLabels.screenReaderNote`). Then check it: in browse mode on the page, `2` jumps to a heading (NVDA quick key) and the fleet table does not take focus. After `NVDA+Space` (focus mode), `2` focuses the fleet table. | `[ ]` |
+| SH-7 | On `"Single-key shortcuts ON"` press `Space`. | `"Single-key shortcuts OFF"`, toggle button, not pressed. The table gains a caption, read before the headers: `"Single-key shortcuts are off. The keys 1, 2, 3, 4, N, A, D, / and ? do nothing. Turn the switch on to use them. Esc and the grid keys still work."` (`shortcutHelpLabels.offNotice`). | `[ ]` |
+| SH-8 | Press `Esc`, then in focus mode press `N`, `1`, `D` and `?`. Then Tab to a grid row and press `ArrowDown`. | The dialog closes. The character keys do nothing: no ticket form, no focus move, no theme change, no help. The grid keys still move between rows. | `[ ]` |
+| SH-9 | Reload the page, activate `"Keyboard shortcuts"` in the header. | The switch is still `"Single-key shortcuts OFF"` (saved per browser). Press `Space` to turn it on, `Esc`, then `N` opens `"NEW TICKET"`. | `[ ]` |
 
 ---
 

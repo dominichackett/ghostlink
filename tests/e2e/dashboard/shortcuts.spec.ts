@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { fleetLabels } from "../../../src/copy/terms";
+import { fleetLabels, shortcutHelpLabels } from "../../../src/copy/terms";
 import { SHORTCUTS } from "../../../src/ui/alerts/shortcuts";
 import { checkAxe, themeFor } from "../helpers";
 import { openConsole, TICKET_FIXTURE, type ConsoleHandle } from "../helpers/dashboard";
@@ -275,6 +275,69 @@ test.describe("keyboard shortcuts", () => {
     await expect(dialog(page)).toBeVisible();
     await checkAxe(page);
     await key(page, "Escape");
+    external.assertNone();
+  });
+
+  // WCAG 2.1.4 Character Key Shortcuts (Req 49): the "Single-key shortcuts" switch in the help dialog.
+  test("the single-key shortcuts switch turns the character keys off, survives a reload and turns them on", async ({ page }, testInfo) => {
+    const external = await open(page, testInfo);
+    const own = themeFor(testInfo);
+    const header = page.getByRole("button", { name: "Keyboard shortcuts" });
+    const toggle = dialog(page).getByRole("button", { name: new RegExp(shortcutHelpLabels.switchLabel) });
+    const state = dialog(page).locator('[data-part="shortcut-state"]');
+
+    // On by default.
+    await key(page, "?");
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await expect(state).toHaveText("ON");
+    await expect(dialog(page).locator('[data-part="shortcuts-off"]')).toHaveCount(0);
+
+    // Turn it off in the dialog. The help table says so and the setting is stored.
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await expect(state).toHaveText("OFF");
+    await expect(dialog(page).locator('[data-part="shortcuts-off"]')).toHaveText(shortcutHelpLabels.offNotice);
+    await expect(dialog(page).locator("tbody tr")).toHaveCount(SHORTCUTS.length);
+    expect(await page.evaluate(() => localStorage.getItem("ghostlink_dash_shortcuts"))).toBe("off");
+    await checkAxe(page); // axe with the dialog open and the shortcuts off
+    await key(page, "Escape");
+    await expect(dialog(page)).toHaveCount(0);
+
+    // N, 1 and the other character keys do nothing. Esc still closes the dialog (checked above).
+    await page.locator("body").press("n");
+    await page.locator("body").press("1");
+    await page.locator("body").press("?");
+    await page.locator("body").press("d");
+    await expect(dialog(page)).toHaveCount(0);
+    expect(await page.evaluate(() => document.activeElement?.closest("[data-panel]") != null)).toBe(false);
+    await expect(theme(page)).toHaveAttribute("data-theme", own);
+
+    // The grid keys still work once a grid has focus by other means.
+    await alertRow(page, "alert-4").focus();
+    await key(page, "ArrowDown");
+    await expect(alertRow(page, "no-contact-DUMP-05")).toBeFocused();
+    await key(page, "End");
+    await expect(alertRow(page, "alert-3")).toBeFocused();
+
+    // Reload: still off. The header button opens the help, so the switch is always reachable.
+    await page.reload();
+    await expect(alertRow(page, "alert-4")).toBeVisible();
+    await expect(gridRow(page, "tickets", 0)).toBeVisible();
+    await page.locator("body").press("n");
+    await expect(dialog(page)).toHaveCount(0);
+    await header.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await expect(state).toHaveText("OFF");
+
+    // Turn it on: N opens the ticket form again.
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await expect(state).toHaveText("ON");
+    await checkAxe(page); // axe with the dialog open and the shortcuts on
+    await key(page, "Escape");
+    await expect(dialog(page)).toHaveCount(0);
+    await page.locator("body").press("n");
+    await expect(dialog(page).getByRole("heading", { name: "NEW TICKET" })).toBeVisible();
     external.assertNone();
   });
 

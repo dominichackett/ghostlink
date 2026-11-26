@@ -420,7 +420,14 @@ export const alertRowLabels = {
 
 // Note under the shortcut table (Req 49.1, 49.2; WCAG 2.1.4). NVDA keeps single letters, digits and `/` for browse-mode
 // navigation, so the console shortcuts reach the page only in focus mode.
+// The switch below turns the single-character shortcuts off (WCAG 2.1.4, Req 49). Esc and the grid keys stay on.
 export const shortcutHelpLabels = {
+  switchLabel: "Single-key shortcuts",
+  stateOn: "ON",
+  stateOff: "OFF",
+  offNotice:
+    "Single-key shortcuts are off. The keys 1, 2, 3, 4, N, A, D, / and ? do nothing. Turn the switch on to use them. " +
+    "Esc and the grid keys still work.",
   screenReaderNote:
     "Screen reader users: NVDA keeps these keys for its own navigation in browse mode. Press NVDA+Space to switch to focus mode, " +
     "or move with Tab and the arrow keys inside the alert, fleet and ticket grids. Every shortcut also has a button or field on the page.",

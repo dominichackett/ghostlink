@@ -4,6 +4,7 @@
 // Radix dialog by itself, and arrows, Enter, Home and End belong to the focused grid (`DataTable`, the alert rows) or
 // to MapLibre (arrows pan, `+` and `-` zoom).
 import { useEffect, useRef } from "react";
+import { shortcutsEnabledNow } from "../../ui/alerts/shortcut-setting";
 import { shortcutForKey, shouldIgnoreShortcut, type ShortcutId, type ShortcutTarget } from "../../ui/alerts/shortcuts";
 
 export type FocusablePanel = "alerts" | "fleet" | "tickets" | "map";
@@ -34,7 +35,11 @@ const POPUP_SELECTOR = '[role="menu"], [role="listbox"], [role="combobox"]';
  * The shortcut a key event triggers, or null. Single keys are ignored while an input, select, textarea or dialog has
  * focus, while any dialog is open, and with Ctrl, Meta or Alt held (Req 46.8).
  */
-export function resolveShortcut(e: ShortcutKeyEvent, dialogOpen = false): ShortcutId | null {
+export function resolveShortcut(e: ShortcutKeyEvent, dialogOpen = false, enabled = true): ShortcutId | null {
+  // WCAG 2.1.4 Character Key Shortcuts (Req 49): with the "Single-key shortcuts" switch off, every character key
+  // shortcut (1-4, N, A, D, / and ?) is ignored. Esc and the grid keys are not character key shortcuts and are not
+  // handled here, so the switch does not touch them.
+  if (!enabled) return null;
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return null;
   const shortcut = shortcutForKey(e.key);
   if (!shortcut || shortcut.owner !== "console") return null;
@@ -116,12 +121,17 @@ export function dialogIsOpen(root: FocusRoot = document): boolean {
 }
 
 /** The keydown listener of the console. `preventDefault` stops the key from typing into a page that has no field. */
-export function createShortcutListener(actions: () => ShortcutActions, root: FocusRoot = document): (e: KeyboardEvent) => void {
+export function createShortcutListener(
+  actions: () => ShortcutActions,
+  root: FocusRoot = document,
+  enabled: () => boolean = shortcutsEnabledNow,
+): (e: KeyboardEvent) => void {
   return (e) => {
     if (e.defaultPrevented) return;
     const id = resolveShortcut(
       { key: e.key, ctrlKey: e.ctrlKey, metaKey: e.metaKey, altKey: e.altKey, repeat: e.repeat, target: e.target as Element | null },
       dialogIsOpen(root),
+      enabled(),
     );
     if (!id) return;
     e.preventDefault();
