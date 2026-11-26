@@ -5,6 +5,7 @@ import type { AlertRow } from "../db/agent-repo";
 import { acknowledgeAlert } from "../agent/alerts";
 import { noContact, type AgentEvent } from "../agent/crew-agent";
 import type { ResolvedConfig } from "../../../config/config-schema";
+import { INTERIM_PUBLIC_CONFIG_META, toPublicConfig as buildPublicConfig, type PublicConfig } from "../../../config/public-config";
 import {
   badRequest, getServices, notFound, optionalParam, parseDateRange, parseIdParam, parsePaging,
   publishAfterCommit, requiredCallSign, unavailable,
@@ -209,35 +210,11 @@ export async function handlePositions(request: Request): Promise<Response> {
 }
 
 /**
- * Public configuration subset (Req 13.13, 15.14, 45.4, 48.3). It leaves out the Site Free Time and rate, the loading
- * demurrage rates, the database settings and the server settings.
+ * Public configuration subset (Req 13.13, 15.14, 45.4, 48.3). The shape lives in `config/public-config.ts`.
+ * Version 0 and source SEED_FILE are interim until the ConfigService supplies them (admin-maps tasks 5 and 7).
  */
-export function toPublicConfig(cfg: ResolvedConfig) {
-  const callSigns = Object.fromEntries(
-    Object.entries(cfg.callSigns).map(([callSign, c]) => {
-      const cls = cfg.vehicleClasses[c.vehicleClass];
-      return [callSign, {
-        vehicleClass: c.vehicleClass,
-        kind: cls?.kind ?? null,
-        nominalTons: c.nominalTons ?? cls?.nominalTons ?? null,
-        minTons: cls?.minTons ?? null,
-        maxTons: cls?.maxTons ?? null,
-      }];
-    }),
-  );
-  return {
-    callSigns,
-    vehicleClasses: structuredClone(cfg.vehicleClasses),
-    sites: structuredClone(cfg.sites),
-    transport: structuredClone(cfg.transport),
-    beacon: structuredClone(cfg.beacon),
-    tickets: structuredClone(cfg.tickets),
-    pour: {
-      volumeToleranceM3: cfg.pour.volumeToleranceM3,
-      returnReasons: structuredClone(cfg.pour.returnReasons),
-    },
-    ui: structuredClone(cfg.ui),
-  };
+export function toPublicConfig(cfg: ResolvedConfig): PublicConfig {
+  return buildPublicConfig(cfg, INTERIM_PUBLIC_CONFIG_META);
 }
 
 /** `GET /api/config`: does not touch MySQL (Req 13.13, 15.14). */

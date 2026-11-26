@@ -170,7 +170,10 @@ describe("query routes (Req 21.1-21.9, 28.10-28.12)", () => {
     const body = await res.json();
     const first = Object.keys(systemConfig.callSigns)[0];
     expect(body.callSigns[first]).toMatchObject({ kind: expect.stringMatching(/^(DUMP|READY_MIX)$/), nominalTons: expect.any(Number) });
-    expect(body.pour).toEqual({ volumeToleranceM3: systemConfig.pour.volumeToleranceM3, returnReasons: systemConfig.pour.returnReasons });
+    expect(body.pour).toEqual({
+      volumeToleranceM3: systemConfig.pour.volumeToleranceM3,
+      returnReasons: systemConfig.pour.returnReasons.map((r) => ({ ...r, retired: false })),
+    });
     expect(body.ui.statusLabels).toBeDefined();
     expect(body.ui.sunriseLocal).toBe(systemConfig.ui.sunriseLocal);
     // Driver-side beacon and transport settings (Req 13.15-13.17, 13.24, 24.x).
@@ -187,9 +190,11 @@ describe("query routes (Req 21.1-21.9, 28.10-28.12)", () => {
     const text = JSON.stringify(body);
     expect(text).not.toContain("siteFreeMinutes");
     expect(text).not.toContain("siteRatePerMinuteTTD");
-    expect(text).not.toContain("ratePerMinuteTTD");
+    // Loading site demurrage rates are now a documented public block (admin-maps design, Public config).
+    expect(body.loadingSites).toEqual(systemConfig.loadingSites);
+    expect(body.version).toBe(0);
+    expect(body.source).toBe("SEED_FILE");
     expect(body.db).toBeUndefined();
-    expect(body.loadingSites).toBeUndefined();
   });
 });
 

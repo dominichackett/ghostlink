@@ -32,12 +32,12 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
     - Cover each new rule's accept and reject boundary (call sign pattern, site name case-insensitive clash, Map Bounds ordering, Saved Pour Site code pattern, return reason label length, new credential keys, non-multiple-of-0.1 tonnage)
     - _Requirements: 4.9, 4.10_
 
-  - [~] 1.6 Define the public config shape
+  - [x] 1.6 Define the public config shape
     - Create `config/public-config.ts`: `PublicConfig` type (adds `version`, `source`, `savedSites`, `loadingSites`, `lowStockTons`, `hydration`, `map`, `operationalDayOffsetMinutes`, retired flags, to the existing public blocks), `isPublicConfig(v)`, `toPublicConfig(cfg, meta)`
     - Update `src/server/http/query-handlers.ts` `toPublicConfig`/`handleConfig` to delegate to this module, and update `src/driver/ui/public-config.ts` to import `PublicConfig`/`isPublicConfig` from it instead of its local copy
     - _Requirements: 13.1, 13.15_
 
-  - [ ]* 1.7 Write unit tests for `toPublicConfig` and `isPublicConfig`
+  - [-]* 1.7 Write unit tests for `toPublicConfig` and `isPublicConfig`
     - Assert every documented block is present, retired entries keep their flag, and a body missing the new blocks is still accepted (old cache compatibility)
     - _Requirements: 13.1_
 
