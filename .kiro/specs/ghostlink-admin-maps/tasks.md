@@ -2,9 +2,9 @@
 
 ## Overview
 
-This plan builds the three features in dependency order: the pure configuration modules first, then the database-backed `ConfigService` and `ConfigProvider` rework, then the Admin API and Settings Area, then the satellite tileset and map type control, then the Pin Picker, each ending with a checkpoint. Pure modules (call-sign pattern, config row mapping, change pipeline, password/lockout/session logic, map-type and pin-model helpers) are built and property-tested before the code that wires them to MySQL, HTTP or the DOM, so nothing is left unintegrated. Client config-consumer migration (removing the build-time `config/system-config` imports) happens right after the new `GET /api/config` shape exists, so the app runs on the new path for the rest of the plan instead of carrying two paths in parallel.
+This plan builds the three features in dependency order: the pure configuration modules first, then the database-backed `ConfigService` and `ConfigProvider` rework, then admin accounts, sessions and the Host Commands with the Admin API, then the Settings Area, then satellite tileset serving and the map type control, then the Pin Picker, then the offline Imagery Pipeline that builds the tileset, each ending with a checkpoint. Pure modules (call-sign pattern, config row mapping, change pipeline, password/lockout/session logic, map-type and pin-model helpers) are built and property-tested before the code that wires them to MySQL, HTTP or the DOM, so nothing is left unintegrated. Client config-consumer migration (removing the build-time `config/system-config` imports) happens right after the new `GET /api/config` shape exists, so the app runs on the new path for the rest of the plan instead of carrying two paths in parallel.
 
-Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`), at least 100 runs, tagged `Feature: ghostlink-admin-maps, Property N: <title>`, placed next to the pure module they exercise. MySQL integration tests run only when `MYSQL_TEST_URL` is set and must never point at a real database. All new tables are added by one new Drizzle migration (task 2.3); no applied migration is edited. This is TypeScript throughout, matching the rest of the repository (`tsconfig.json` strict, ES2022, ESM), so no implementation language choice is needed.
+Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`), at least 100 runs, tagged `Feature: ghostlink-admin-maps, Property N: <title>`, placed next to the pure module they exercise. MySQL integration tests run only when `MYSQL_TEST_URL` is set and must never point at a real database. All new tables are added by one new Drizzle migration (task 3.4); no applied migration is edited. This is TypeScript throughout, matching the rest of the repository (`tsconfig.json` strict, ES2022, ESM), so no implementation language choice is needed.
 
 ## Tasks
 
@@ -24,7 +24,7 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
 
   - [ ] 1.4 Extend `config/config-schema.ts` types and `validateConfig`
     - Add `MapBounds`, `SavedSite`, `savedSites`, `map: { bounds }` to `SystemConfig`; add `retired?: boolean` to `callSigns` entries and `ReturnReason`
-    - Add validation: call sign pattern (via `isValidCallSign`), site name length and uniqueness without case, site coordinate ranges, Map Bounds ordering (west < east, south < north), Saved Pour Site code pattern (`^[A-Z0-9_]{1,32}$`), Return Reason label length (1-32), additional credential key names (`pin`, `adminPin`, `setupCode`, `salt`), and rejection of tonnage/volume values that are not multiples of 0.1 or rates not multiples of 0.01
+    - Add validation: call sign pattern (via `isValidCallSign`), site name length and uniqueness without case, site coordinate ranges, Map Bounds ordering (west < east, south < north), Saved Pour Site code pattern (`^[A-Z0-9_]{1,32}$`), Return Reason label length (1-32), additional credential key names (`pin`, `adminPin`, `setupCode`, `salt`, `password`, `passwordHash`, `sessionToken`), and rejection of tonnage/volume values that are not multiples of 0.1 or rates not multiples of 0.01
     - Update `config/system-config.ts` (Seed File) to add `savedSites: {}` and `map: { bounds: DEFAULT_MAP_BOUNDS }` so it keeps satisfying `SystemConfig`
     - _Requirements: 1.1, 4.9, 4.10, 5.1, 6.1, 6.4, 6.5, 7.9_
 
@@ -46,7 +46,7 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
 
 - [ ] 3. Config storage: tables, row mapping, repo interface
   - [ ] 3.1 Add the configuration tables to the schema
-    - Add `cfg_meta`, `cfg_vehicle_classes`, `cfg_call_signs`, `cfg_sites`, `cfg_loading_sites`, `cfg_low_stock`, `cfg_hydration`, `cfg_transport`, `cfg_beacon`, `cfg_tickets`, `cfg_pour`, `cfg_return_reasons`, `cfg_status_labels`, `cfg_theme`, `cfg_server`, `cfg_map`, `cfg_audit`, `admin_credential`, `admin_auth_state` to `src/server/db/schema.ts`, with InnoDB, `utf8mb4`, UTC `datetime(3)`, as specified in design.md Data Models
+    - Add `cfg_meta`, `cfg_vehicle_classes`, `cfg_call_signs`, `cfg_sites`, `cfg_loading_sites`, `cfg_low_stock`, `cfg_hydration`, `cfg_transport`, `cfg_beacon`, `cfg_tickets`, `cfg_pour`, `cfg_return_reasons`, `cfg_status_labels`, `cfg_theme`, `cfg_server`, `cfg_map`, `cfg_audit`, `admin_accounts`, `admin_sessions` to `src/server/db/schema.ts`, with InnoDB, `utf8mb4`, UTC `datetime(3)`, as specified in design.md Data Models
     - _Requirements: 1.1, 1.3, 1.4_
 
   - [ ] 3.2 Implement pure row mapping
@@ -91,7 +91,7 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
 
   - [ ]* 5.4 Write property test for credential exclusion from audit entries
     - **Property 14: No credential value appears in an audit entry**
-    - **Validates: Requirements 11.4, 8.9**
+    - **Validates: Requirements 11.4, 8.12, 25.16**
 
   - [ ] 5.5 Implement reference-rule checks
     - Create `src/server/config/reference-rules.ts`: `checkReferences(op, counts)` encoding the block/retire-only/allow rules for call signs, vehicle classes, sites, return reasons (Requirements 5.10-5.13, 6.2, 6.3, 7.2, 7.5)
@@ -110,7 +110,7 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
     - **Validates: Requirements 6.4, 6.5**
 
   - [ ] 5.9 Implement `ConfigService`
-    - Create `src/server/config/config-service.ts`: `loadOrSeed()` (seed when `cfg_meta` has no seeded marker, in one transaction, rolling back and retrying later on failure), `change(op, operator, baseVersion)` (lock, build candidate, `validateConfig`, reference checks, write rows + audit + version in one transaction, conflict on version mismatch), `listAudit(filter)`
+    - Create `src/server/config/config-service.ts`: `loadOrSeed()` (seed when `cfg_meta` has no seeded marker, in one transaction, rolling back and retrying later on failure), `change(op, actor, baseVersion)` (lock, build candidate, `validateConfig`, reference checks, write rows + audit + version in one transaction, conflict on version mismatch), `listAudit(filter)`
     - _Requirements: 1.5, 1.6, 1.7, 1.8, 4.1, 4.2, 4.4, 4.5, 4.6, 4.7, 4.11 (event_log on failure)_
 
   - [ ]* 5.10 Write property test for concurrent changes at the same base version
@@ -221,74 +221,125 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
 - [ ] 12. Checkpoint - Client configuration migration complete
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 13. Admin authentication: password, lockout, sessions, setup
-  - [ ] 13.1 Implement password hashing and policy
-    - Create `src/server/admin/password.ts`: `hashPin(pin, costOverride?)` (scrypt, 16-byte salt, cost embedded in the stored string), `verifyPin(pin, stored)` (constant-time compare), `validatePinPolicy(pin)` (6-64 chars, not a single repeated character)
-    - _Requirements: 8.7, 8.8, 8.10_
+- [ ] 13. Admin accounts, passwords and sessions: server logic
+  - [ ] 13.1 Implement username rules and the common password list
+    - Create `src/server/admin/username.ts`: `normaliseUsername` (lowercase), `validateUsername` (pattern `^[a-z0-9][a-z0-9._-]{2,31}$`, reserved `system` and `host-cli`)
+    - Create `src/server/admin/common-passwords.ts`: a `Set` of at least 200 lowercase entries of 10 or more characters, and `isCommonPassword(p)` (case-insensitive)
+    - _Requirements: 8.2, 8.3, 8.4, 8.5, 8.8_
 
-  - [ ]* 13.2 Write property test for the PIN policy predicate
-    - **Property 9: PIN policy predicate**
-    - **Validates: Requirements 8.7**
+  - [ ]* 13.2 Write property test for the username rule
+    - **Property 22: Username validation predicate**
+    - **Validates: Requirements 8.2, 8.3, 8.4, 8.21**
 
-  - [ ]* 13.3 Write property test for the password hash round trip
+  - [ ] 13.3 Implement the password module
+    - Create `src/server/admin/password.ts`: `normalisePassword` (NFKC), `validatePasswordPolicy(password, username)` (10 to 128 characters, not common, not equal to the username without case), `hashPassword` and `verifyPassword` with `crypto.scrypt` (N=131072, r=8, p=1, 16-byte salt, `maxmem` 256 MiB, stored as `scrypt$N$r$p$salt$hash`), `needsRehash`, `generateTemporaryPassword` (16 characters, `crypto.randomInt`), and a semaphore of 2 concurrent hashes
+    - Add a test-only cost override (N=16) as a parameter, not a global
+    - _Requirements: 8.6, 8.7, 8.9, 8.10, 8.11, 25.3_
+
+  - [ ]* 13.4 Write property test for the password policy predicate
+    - **Property 9: Password policy predicate**
+    - **Validates: Requirements 8.6, 8.8, 8.20**
+
+  - [ ]* 13.5 Write property test for the password hash round trip
     - **Property 10: Password hash round trip**
-    - **Validates: Requirements 8.7, 8.8, 8.10**
+    - **Validates: Requirements 8.9, 8.10, 8.11**
 
-  - [ ] 13.4 Implement the lockout state machine
-    - Create `src/server/admin/lockout.ts`: pure `attempt(state, ok, now)` over `{failedCount, lockedUntil}`, five consecutive failures lock for 15 minutes
-    - _Requirements: 9.11, 9.12, 9.13, 9.14_
+  - [ ] 13.6 Implement the per-account lockout state machine
+    - Create `src/server/admin/lockout.ts`: pure `attempt(state, ok, now)` over `{failedCount, lockedUntil}`, five consecutive failures lock for 15 minutes, success resets the count
+    - _Requirements: 9.16, 9.17, 9.18, 9.19, 9.20_
 
-  - [ ]* 13.5 Write property test for the lockout state machine
-    - **Property 11: Lockout triggers after five consecutive failures and clears on success**
-    - **Validates: Requirements 9.11, 9.14**
+  - [ ]* 13.7 Write property test for the lockout state machine
+    - **Property 11: Lockout is per account, starts on the fifth consecutive failure and clears on success**
+    - **Validates: Requirements 9.16, 9.17, 9.19, 9.20**
 
-  - [ ] 13.6 Implement the session store
-    - Create `src/server/admin/session-store.ts`: `create(operator, now)` (32-byte base64url token, stores `sha256(token)`), `touch(token, now)` (15-minute idle, 8-hour absolute limits, injected clock), `end`, `endAllExcept`, `clear`
-    - _Requirements: 9.1, 9.2, 9.4, 9.5, 9.6, 9.7, 9.8_
+  - [ ] 13.8 Implement the pure session module
+    - Create `src/server/admin/session.ts`: `newToken` (32 random bytes, base64url), `hashToken` (SHA-256 hex), `csrfFor(token)` (HMAC-SHA-256), `evaluateSession(row, accountEnabled, now)` returning `valid`, `idle`, `absolute` or `disabled`, with the 15-minute and 8-hour limits and an injected clock
+    - _Requirements: 9.5, 9.6, 9.7, 9.14, 9.23_
 
-  - [ ]* 13.7 Write property test for session expiry
-    - **Property 12: Session expiry is a pure function of elapsed time**
-    - **Validates: Requirements 9.5, 9.6**
+  - [ ]* 13.9 Write property test for session validity
+    - **Property 12: Session validity is a pure function of time and account state**
+    - **Validates: Requirements 9.6, 9.7, 9.23**
 
-  - [ ] 13.8 Implement the Setup Code holder
-    - Create `src/server/admin/setup-code.ts`: `ensure()` (12 chars from an unambiguous alphabet via `crypto.randomInt`, prints through an injected `print`, keeps only the SHA-256 digest), `verify(code)` (5-failure regeneration), reads `GHOSTLINK_ADMIN_SETUP_CODE` when set
-    - _Requirements: 8.2, 8.3, 8.4, 8.6_
+  - [ ] 13.10 Implement the account rules
+    - Create `src/server/admin/account-rules.ts`: pure `planAccountChange(accounts, op)` for create, enable, disable and delete, returning the new list or a refusal (`LAST_ENABLED_ADMIN`, `DUPLICATE`, `NOT_FOUND`, `RESERVED`)
+    - _Requirements: 8.5, 25.2, 25.8_
 
-  - [ ] 13.9 Implement `AdminService`
-    - Create `src/server/admin/admin-service.ts`: `status(req)`, `setup`, `unlock`, `lock`, `changePin`, `resetPinFromHost`; writes auth audit entries through `ConfigRepo` (part `ADMIN`) with no PIN value; `unlock` applies the lockout state machine and session store; `changePin` ends every other session
-    - _Requirements: 8.1, 8.5, 8.9, 8.11, 8.13, 9.1, 9.3, 9.9, 9.15_
+  - [ ]* 13.11 Write property test for the last administrator rule
+    - **Property 23: At least one enabled administrator always remains**
+    - **Validates: Requirements 25.8, 25.9, 25.18**
 
-  - [ ] 13.10 Implement `scripts/admin-reset-pin.ts`
-    - `npm run admin:reset-pin`: reads `MYSQL_*` env vars, prompts for a new PIN twice without echo (raw-mode stdin), calls `resetPinFromHost`, ends every session, clears the lockout, writes an audit entry with operator `host-cli` and the OS user name
-    - _Requirements: 8.12_
+  - [ ] 13.12 Define `AccountRepo` and the in-memory implementation
+    - Create `src/server/admin/account-repo.ts` (transaction-scoped interface: `lockEnabledAccounts`, `findByUsername`, `list`, `insert`, `update`, `delete`, `insertSession`, `findSessionByHash`, `touchSession`, `deleteSession`, `deleteSessionsOf(accountId, exceptSessionId?)`, `deleteExpired(now)`, `appendAudit`) and `memory-account-repo.ts`
+    - _Requirements: 8.1, 9.5, 9.18_
 
-  - [ ]* 13.11 Write unit tests for `AdminService`
-    - Setup with correct/wrong Setup Code, five-failure Setup Code regeneration, unlock success/failure/lockout, PIN change ends other sessions, reset-from-host clears lockout, MySQL-unavailable 503 behavior
-    - _Requirements: 8.1, 8.5, 8.6, 8.11, 8.12, 8.13, 9.11, 9.12_
+  - [ ] 13.13 Implement the Drizzle `AccountRepo`
+    - Create `src/server/admin/drizzle-account-repo.ts` over the `admin_accounts` and `admin_sessions` tables of task 3.1, with `SELECT ... FOR UPDATE` in `lockEnabledAccounts` and a delete that relies on the cascade for sessions
+    - _Requirements: 8.1, 9.5, 9.18, 25.9_
 
-- [ ] 14. Checkpoint - Admin authentication logic complete
+  - [ ]* 13.14 Write MySQL integration test for the Drizzle account repo
+    - Gated by `MYSQL_TEST_URL`, skipped otherwise: unique username without case, lockout state survives a new connection, session rows hold only a digest, the cascade on delete, `deleteExpired`, and two concurrent disables of the last two administrators
+    - _Requirements: 8.1, 9.5, 9.12, 9.18, 25.9_
+
+  - [ ] 13.15 Implement `AdminService` sign-in, sessions and own password change
+    - Create `src/server/admin/admin-service.ts`: `status`, `signIn` (dummy-hash path for unknown or disabled accounts, lockout, rehash on success, audit entries with the real account or `unknown`), `signOut`, `authenticate(cookie, now)` (touches `last_seen_at`, returns account, session and CSRF Token), `changeOwnPassword` (current password, policy, differs from current, clears must-change, deletes other sessions of the account)
+    - _Requirements: 8.11, 8.19, 9.1, 9.2, 9.8, 9.9, 9.10, 9.13, 9.19, 9.21, 11.9, 25.11, 25.12_
+
+  - [ ] 13.16 Implement `AdminService` account management and Host Command methods
+    - Extend `admin-service.ts`: `listAccounts`, `createAccount` (Temporary Password, must-change), `setEnabled`, `resetPassword`, `deleteAccount` (each inside one transaction with `lockEnabledAccounts`, `planAccountChange`, session deletion and an `ACCOUNT` audit entry, Configuration Version unchanged), `createFirstAccountFromHost` (refuses when an account exists) and `resetPasswordFromHost` (sets must-change, clears Lockout, deletes sessions, actor `host-cli` and the operating system user name)
+    - _Requirements: 8.13, 8.15, 8.16, 9.11, 11.10, 11.11, 25.3, 25.5, 25.6, 25.7, 25.8, 25.9, 25.13, 25.14, 25.16, 25.17_
+
+  - [ ]* 13.17 Write property test for session revocation
+    - **Property 24: Account changes revoke sessions**
+    - **Validates: Requirements 9.10, 9.11, 25.5, 25.6, 25.19**
+
+  - [ ] 13.18 Implement session cleanup
+    - Create `src/server/admin/session-cleanup.ts`: `startSessionCleanup(repo, clock)` runs `deleteExpired` at start and every 10 minutes with an `unref`'d timer, and writes no audit entry
+    - _Requirements: 9.12_
+
+  - [ ]* 13.19 Write unit tests for `AdminService`
+    - Unknown, disabled and wrong-password sign-ins return the same 401 and message, lockout then 429 without a password check, a new service instance on the same repo keeps a valid session (restart), idle and absolute expiry, cleanup, the forced-change gate data, first-account creation refused when an account exists, audit entries hold the real account and no secret
+    - _Requirements: 8.15, 9.2, 9.8, 9.12, 9.16, 9.17, 9.21, 11.9, 25.11_
+
+- [ ] 14. Checkpoint - Admin account logic complete
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 15. Admin API routes
-  - [ ] 15.1 Implement admin HTTP handler guards
-    - Create `src/server/http/admin-handlers.ts`: `requireSession`, `requireCsrf` (header `X-GhostLink-Admin: 1` and matching `Origin`), JSON body reader with a 64 KB cap, status code mapping (400/401/403/409/422/429/503), `Cache-Control: no-store` on every response; `server.ts` strips any incoming `x-ghostlink-remote-addr` header and sets it from the socket
-    - _Requirements: 9.9, 9.10, 12.6, 12.7, 12.8_
+- [ ] 15. Host Commands and Admin API routes
+  - [ ] 15.1 Implement the Host Command prompt helper and `admin:create`
+    - Create `scripts/lib/host-prompt.ts` (hidden prompt in raw-mode stdin, `--password-stdin`, refusal of a `--password` argument with the reason) and `scripts/admin-create.ts` (reads the `MYSQL_*` variables, builds its own pool and `drizzle-account-repo`, calls `createFirstAccountFromHost`, exits non-zero when an account exists); add `admin:create` to `package.json`
+    - _Requirements: 8.13, 8.14, 8.15, 8.16_
 
-  - [ ] 15.2 Implement the auth routes
-    - Create `src/app/api/admin/status/route.ts`, `setup/route.ts`, `session/route.ts` (POST and DELETE), `pin/route.ts`, delegating to `AdminService` through the guards
-    - _Requirements: 12.1, 12.2_
+  - [ ] 15.2 Implement `admin:reset-password`
+    - Create `scripts/admin-reset-password.ts` (`--username <name>`, same prompt helper, calls `resetPasswordFromHost`, exits non-zero for an unknown username); add `admin:reset-password` to `package.json`
+    - _Requirements: 25.13, 25.14_
 
-  - [ ] 15.3 Implement the config admin routes
-    - Create `src/app/api/admin/config/route.ts` (GET: every part with Bootstrap Settings, retired flags, reference counts) and `src/app/api/admin/config/[part]/route.ts` / `[part]/[key]/route.ts` (POST/PUT/DELETE, retire/restore), delegating to `ConfigService.change` with the base Configuration Version from the body
-    - _Requirements: 12.3, 12.4_
+  - [ ]* 15.3 Write unit tests for the Host Commands
+    - With injected prompt and in-memory repo: `--password` is refused, `--password-stdin` and prompt paths create or reset, `admin:create` fails when an account exists, reset of an unknown username fails and changes nothing, the audit actor is `host-cli` with the operating system user name
+    - _Requirements: 8.13, 8.14, 8.15, 8.16, 25.13, 25.14_
 
-  - [ ] 15.4 Implement the audit route
-    - Create `src/app/api/admin/audit/route.ts` (GET, filters: part, entity, operator, date range, pages of at most 200), delegating to `ConfigService.listAudit`
-    - _Requirements: 12.5_
+  - [ ] 15.4 Implement admin HTTP guards and wire the admin service
+    - Create `src/server/http/admin-handlers.ts`: body cap of 64 KB, `requireSession` (401), `requireCsrf` (header `X-GhostLink-CSRF` and `Origin`, 403), `requirePasswordChanged` (403 `PASSWORD_CHANGE_REQUIRED`, allowing status, sign-out and password change), status mapping 400/401/403/409/422/429/503, `Cache-Control: no-store`
+    - Update `src/server/container.ts` with `registerAdmin(...)` (builds `AdminService`, starts session cleanup after migrations), and `server.ts` to delete incoming `x-ghostlink-remote-addr` and `x-ghostlink-https` headers and set both from the socket
+    - _Requirements: 9.4, 9.13, 9.15, 12.6, 12.7, 12.8, 25.11_
 
-  - [ ]* 15.5 Write integration tests for the admin HTTP routes
-    - Status codes for each error path (missing session, bad origin, version conflict, validation error, lockout, MySQL unavailable), body size cap, `Cache-Control` header, end-to-end setup→unlock→change→audit flow against the in-memory config repo
-    - _Requirements: 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.7, 12.8, 12.9_
+  - [ ] 15.5 Implement the auth routes
+    - Create `src/app/api/admin/status/route.ts`, `session/route.ts` (POST sign-in and DELETE sign-out, cookie flags `HttpOnly`, `SameSite=Strict`, `Path=/`, `Secure` on HTTPS) and `password/route.ts`
+    - _Requirements: 9.1, 9.3, 9.4, 9.9, 12.1, 12.2, 25.12_
+
+  - [ ] 15.6 Implement the account routes
+    - Create `src/app/api/admin/accounts/route.ts` (GET and POST), `accounts/[username]/route.ts` (PUT enable or disable, DELETE) and `accounts/[username]/reset-password/route.ts`; the Temporary Password appears only in the response of the create and reset requests
+    - _Requirements: 12.2, 25.1, 25.3, 25.5, 25.6, 25.7, 25.8_
+
+  - [ ] 15.7 Implement the config admin routes
+    - Create `src/app/api/admin/config/route.ts` (GET: every part with Bootstrap Settings, retired flags, reference counts) and `config/[part]/route.ts` and `[part]/[key]/route.ts` (POST, PUT, DELETE, retire, restore), delegating to `ConfigService.change` with the Actor from the Admin Session and the base Configuration Version from the body; no Actor field is read from the request
+    - _Requirements: 11.9, 12.3, 12.4_
+
+  - [ ] 15.8 Implement the audit route
+    - Create `src/app/api/admin/audit/route.ts` (GET, filters part, entity, Actor, date range, pages of at most 200), delegating to `ConfigService.listAudit`
+    - _Requirements: 11.5, 12.5_
+
+  - [ ]* 15.9 Write integration tests for the admin HTTP routes
+    - Status codes for each error path (missing session, bad CSRF token, bad origin, required password change, version conflict, validation error, lockout, MySQL unavailable), body size cap, `Cache-Control` header, cookie flags, a request body that carries an `operator` field is ignored, and the flow create first account on the host, sign in, change password, create account, change a setting, read the audit with the right actors
+    - _Requirements: 9.3, 9.15, 11.9, 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.7, 12.8, 12.9, 25.11_
 
 - [ ] 16. Checkpoint - Admin API complete
   - Ensure all tests pass, ask the user if questions arise.
@@ -299,35 +350,41 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
     - _Requirements: 7.6, 7.7, 7.10_
 
   - [ ] 17.2 Implement the admin API client and primitive additions
-    - Create `src/dashboard/settings/admin-api.ts` (typed client sending `X-GhostLink-Admin` and `baseVersion`, mapping status codes to `src/copy/terms.ts` messages)
-    - Extend `src/ui/primitives/ToggleGroup.tsx` with `unavailable?: {description}` per option and `size?: "default" | "compact"` (needed later by the Map Type Control but added here alongside the other primitive work); extend `src/ui/primitives/Dialog.tsx` with a `size="map"` variant
-    - Add a `settings` icon to `src/ui/icons/registry.ts`
-    - _Requirements: 10.6, 10.7_
+    - Create `src/dashboard/settings/admin-api.ts` (typed client that sends `X-GhostLink-CSRF` from the status response and `baseVersion`, and maps status codes to messages in `src/copy/terms.ts`)
+    - Extend `src/ui/primitives/ToggleGroup.tsx` with `unavailable?: {description}` per option and `size?: "default" | "compact"`; extend `src/ui/primitives/Dialog.tsx` with a `size="map"` variant; add `settings` and the icons the Accounts section needs to `src/ui/icons/registry.ts`
+    - _Requirements: 10.6, 10.7, 25.4_
 
-  - [ ] 17.3 Implement `UnlockForm` and `SetupForm`
-    - Create `src/dashboard/settings/UnlockForm.tsx`, `SetupForm.tsx`: Operator Name, PIN fields, Setup Code field on setup, Lockout end time display in 24-hour America/Port_of_Spain time; register screen `SettingsUnlock`
-    - _Requirements: 8.1, 9.16, 10.10_
+  - [ ] 17.3 Implement the sign-in form
+    - Create `src/dashboard/settings/SignInForm.tsx`: Admin Username and password fields, the same generic error for every 401, Lockout end time in 24-hour America/Port_of_Spain time, and the no-account notice that names `npm run admin:create`; register screen `SettingsSignIn`
+    - _Requirements: 8.17, 9.2, 9.22, 10.10_
 
-  - [ ] 17.4 Implement `SettingsRoot` and `SettingsArea` shell
-    - Create `src/dashboard/settings/SettingsRoot.tsx` (reads `/api/admin/status`, renders unlock/setup/area, handles 401 by returning to unlock) and `SettingsArea.tsx` (left navigation of the 15 parts plus audit, header with version/source/last change, Lock button); create `src/app/dashboard/settings/page.tsx`; register screen `Settings`; add the console header link and the `,` shortcut in `shortcuts.ts` and `ShortcutHelp`
-    - _Requirements: 10.1, 10.2, 10.9, 10.11, 10.12, 10.17_
+  - [ ] 17.4 Implement the password change form
+    - Create `src/dashboard/settings/ChangePasswordForm.tsx`: current password, new password twice, policy hints and the 422 message on the field; used for the forced change (only this form and Sign out are shown) and for the voluntary change; register screen `SettingsPassword`
+    - _Requirements: 25.11, 25.12_
 
-  - [ ] 17.5 Implement `EntityTable`, `EntityDialog`, `SingletonForm`, `ConfirmDialog`
-    - Build the four generic components from the task 17.1 descriptors; `EntityTable`/`EntityDialog` serve Vehicle Classes, Call Signs, Sites, Return Reasons; `SingletonForm` serves the remaining parts; `ConfirmDialog` shows reference counts and (for call sign retirement) open tickets/timers; field errors use the `firstInvalid`/focus pattern of `TicketForm`; unsaved-change navigation prompts a discard confirmation
-    - Register screen `SettingsConfirm`
+  - [ ] 17.5 Implement `SettingsRoot` and the `SettingsArea` shell
+    - Create `src/dashboard/settings/SettingsRoot.tsx` (reads `/api/admin/status`, renders the sign-in form, the password change form or the area, returns to sign-in on 401) and `SettingsArea.tsx` (navigation of the 15 parts plus Accounts and Audit, header with version, source, last change, the signed-in Admin Username, Change password and Sign out); create `src/app/dashboard/settings/page.tsx`; register screen `Settings`; add the console header link and the `,` shortcut in `shortcuts.ts` and `ShortcutHelp`
+    - _Requirements: 10.1, 10.2, 10.9, 10.12, 10.17_
+
+  - [ ] 17.6 Implement `EntityTable`, `EntityDialog`, `SingletonForm`, `ConfirmDialog`
+    - Build the four generic components from the task 17.1 descriptors; `EntityTable`/`EntityDialog` serve Vehicle Classes, Call Signs, Sites, Return Reasons; `SingletonForm` serves the remaining parts; `ConfirmDialog` shows reference counts and (for call sign retirement) open tickets and timers; field errors use the `firstInvalid`/focus pattern of `TicketForm`; unsaved-change navigation prompts a discard confirmation; register screen `SettingsConfirm`
     - _Requirements: 5.3, 5.6, 5.10, 6.10, 7.1, 7.3, 7.8, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8, 10.14_
 
-  - [ ] 17.6 Implement the audit view
-    - Create `src/dashboard/settings/AuditView.tsx`: paged `DataTable`, filters part/entity/operator/date range, old/new values shown with the descriptor units, times in 24-hour America/Port_of_Spain with the time zone stated in the header
+  - [ ] 17.7 Implement the Accounts section
+    - Create `src/dashboard/settings/AccountsView.tsx` (table with username, enabled, must-change, Lockout end, last sign-in, creator) with dialogs to create, enable or disable, reset the password and delete, and `TempPasswordDialog.tsx` that shows a Temporary Password once with a copy action and discards it on close; the own-account disable and delete dialogs name the sign-out consequence; the 409 for the last administrator is shown on the dialog
+    - _Requirements: 25.1, 25.3, 25.4, 25.5, 25.6, 25.7, 25.8, 25.10_
+
+  - [ ] 17.8 Implement the audit view
+    - Create `src/dashboard/settings/AuditView.tsx`: paged `DataTable`, filters part, entity, Actor and date range, old and new values shown with the descriptor units, times in 24-hour America/Port_of_Spain with the time zone stated in the header
     - _Requirements: 11.5, 11.6, 11.7_
 
-  - [ ] 17.7 Wire read-only and offline states
-    - `SettingsArea` shows the active configuration as read-only with a "changes need the database" message while MySQL is unavailable, and a Config Source banner while the source is `SNAPSHOT` or `SEED_FILE`; each form has designed empty/loading/error/offline states
+  - [ ] 17.9 Wire unavailable and offline states
+    - `SettingsRoot` shows the message that Settings needs the database, and a retry action, while MySQL is unavailable; a Config Source banner shows while the source is `SNAPSHOT` or `SEED_FILE`; each form has designed empty, loading, error and offline states
     - _Requirements: 10.11, 10.12, 10.13_
 
-  - [ ]* 17.8 Write component tests for the Settings Area
-    - Version conflict shows the offered reload, validation errors focus the named field, confirm dialogs show reference counts, discard-changes prompt on navigation, read-only banner while MySQL is down
-    - _Requirements: 10.6, 10.7, 10.8, 10.11, 10.14_
+  - [ ]* 17.10 Write component tests for the Settings Area
+    - Sign-in generic error, forced password change shows only its form, version conflict offers the reload, validation errors focus the named field, confirm dialogs show reference counts, the Temporary Password is shown once and discarded, discard-changes prompt, database-unavailable message
+    - _Requirements: 8.17, 10.6, 10.7, 10.8, 10.11, 10.14, 25.4, 25.11_
 
 - [ ] 18. Checkpoint - Settings Area complete
   - Ensure all tests pass, ask the user if questions arise.
@@ -352,33 +409,33 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
 - [ ] 20. Checkpoint - Map Bounds validation complete
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 21. Satellite tileset build and serving
-  - [ ] 21.1 Implement the PMTiles raster header reader
-    - Create `src/server/map/pmtiles-header.ts`: pure `parsePmtilesHeader(buf)` (magic, version, tile_type, min/max zoom, bounds from the 127-byte v3 header), `readSatelliteInfo(path)` (reads header + metadata JSON, catches missing/short/bad files and returns `{available: false, reason}`)
+- [ ] 21. Satellite tileset reading and serving
+  - [ ] 21.1 Implement the PMTiles raster header and metadata reader
+    - Create `src/server/map/pmtiles-header.ts`: pure `parsePmtilesHeader(buf)` (magic, version, internal compression, tile_type, min and max zoom, bounds from the 127-byte v3 header, metadata offset and length), `readSatelliteInfo(path)` (reads the header, then the metadata block and gunzips it when the internal compression says gzip, returns `{available, bytes, minZoom, maxZoom, bounds, attribution, period, luminance}`, and `{available: false, reason}` for a missing, short or non-raster file)
     - _Requirements: 15.9, 18.8_
 
-  - [ ]* 21.2 Write unit tests for the PMTiles header reader
-    - Valid v3 raster header, non-PMTiles file, truncated file, non-raster tile type
+  - [ ]* 21.2 Write unit tests for the PMTiles header and metadata reader
+    - Valid v3 raster header with gzip and uncompressed metadata, non-PMTiles file, truncated file, non-raster tile type, metadata without an attribution
     - _Requirements: 15.9_
 
-  - [ ] 21.3 Implement `scripts/build-satellite.ts`
-    - `npm run map:satellite`: CLI args (`--source`, `--edition`, `--bbox`, `--maxzoom`, `--quality`, `--out`, `--licence-confirmed`), edition allowlist (2016 only without the flag), tile download with concurrency/retry, MBTiles write via `node:sqlite`, `pmtiles convert` invocation, zoom-10 luminance percentile sampling, metadata write (source/edition/licence/attribution/build date/bbox/zooms/bytes/luminance), printed size, non-zero exit above 150 MB
-    - _Requirements: 15.1, 15.2, 15.3, 15.4, 16.6, 16.7_
+  - [ ] 21.3 Implement the imagery metadata helpers
+    - Add `imageryAttribution(years)` to `src/copy/terms.ts` (`Contains modified Copernicus Sentinel data 2025`, or `2024-2025` for two years); create `src/server/map/imagery-metadata.ts`: `sensingYears(sceneDates)`, `buildTilesetMetadata(report, build)` (keys of the design Metadata table), `checkTilesetSize(bytes)` (fails above 150 MB)
+    - _Requirements: 15.3, 16.1, 16.3, 16.7, 26.16, 26.17_
 
   - [ ] 21.4 Serve the satellite tileset
-    - Update `src/server/static-tiles.ts`: `handleStaticRoutes` takes a route table for both tilesets; add `defaultSatellitePath(env)` reading `SATELLITE_TILES_PATH`; 404 text names `npm run map:satellite`
-    - Create `src/app/api/map/types/route.ts`: `GET /api/map/types` using `readSatelliteInfo`, 5-second cache
-    - _Requirements: 15.7, 15.8, 15.9, 15.10_
+    - Update `src/server/static-tiles.ts`: `handleStaticRoutes` takes a route table for both tilesets (`/tiles/trinidad.pmtiles`, `/tiles/trinidad-imagery.pmtiles`); add `defaultImageryPath(env)` reading `IMAGERY_TILES_PATH`; the 404 text names `npm run map:imagery`
+    - Create `src/app/api/map/types/route.ts`: `GET /api/map/types` using `readSatelliteInfo`, 5-second cache, returns the attribution text and the luminance percentiles from the metadata
+    - _Requirements: 15.7, 15.8, 15.9, 15.10, 16.3_
 
   - [ ]* 21.5 Write unit tests for tile serving and the map types endpoint
-    - Range/206/416/404 behavior for the satellite path, `available: false` when the file is missing, `available: true` with metadata for a valid fixture file
-    - _Requirements: 15.7, 15.9_
+    - Range, 206, 416 and 404 behaviour for the imagery path, `IMAGERY_TILES_PATH` override, `available: false` when the file is missing, `available: true` with the attribution for a valid fixture file
+    - _Requirements: 15.7, 15.8, 15.9_
 
-  - [ ] 21.6 Document the satellite build
-    - Add a "Satellite imagery" section to `docs/basemap.md`: licence (2016 edition, CC BY 4.0, link, date checked, non-commercial-licence warning for later editions), attribution text, command lines, expected size, rebuild steps, luminance step; create `docs/config-in-database.md` with the Requirement 24 change list and Admin Credential/Setup Code/PIN reset/snapshot operating instructions
-    - _Requirements: 15.5, 16.5, 24.8_
+  - [ ]* 21.6 Write unit tests for the imagery metadata helpers
+    - Attribution for one year and two years, sensing years from scene dates across a year boundary, size gate at 150 MB, metadata keys complete
+    - _Requirements: 16.1, 16.7, 26.16, 26.17_
 
-- [ ] 22. Checkpoint - Satellite tileset build complete
+- [ ] 22. Checkpoint - Satellite tileset serving complete
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 23. Map styles and legibility tokens
@@ -391,9 +448,9 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
     - _Requirements: 19.2, 19.8_
 
   - [ ] 23.3 Generate the satellite and hybrid styles
-    - Update `src/design/map-style.ts`: `styleFile(kind, theme)`, `buildMapStyle(kind, theme)` accepting `"street" | "satellite" | "hybrid"`; satellite style has one raster source/layer at tileSize 256, maxzoom 14, theme background; hybrid style adds road/boundary/place/water label layers from the vector source over imagery with halos/casings from the new tokens
+    - Update `src/design/map-style.ts`: `styleFile(kind, theme)`, `buildMapStyle(kind, theme)` accepting `"street" | "satellite" | "hybrid"`; satellite style has one raster source/layer at tileSize 256, maxzoom 14, theme background and no `attribution` (the controller sets it at runtime); hybrid style adds road/boundary/place/water label layers from the vector source over imagery with halos/casings from the new tokens
     - Update `scripts/build-map-style.ts` to generate all four style files into `public/map/` (`style-dark.json`, `style-light.json`, `style-satellite.json`, `style-hybrid.json`)
-    - _Requirements: 16.3, 17.2, 17.3, 17.4, 17.5, 17.6, 17.10_
+    - _Requirements: 17.2, 17.3, 17.4, 17.5, 17.6, 17.10_
 
   - [ ]* 23.4 Write unit tests for the generated styles
     - One example per (type, theme) combination asserting expected sources/layers; CI-style check that regenerating produces no diff
@@ -420,11 +477,11 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
     - _Requirements: 18.13_
 
   - [ ] 25.4 Extend `MapController` for map types
-    - Add `setMapType(type, theme)` (replaces `setStyle`), `container.dataset.mapType`, re-run `layoutLabels` on style load, preserve markers across a type change, revert to the previous type and surface an error on style load failure
-    - _Requirements: 17.7, 17.8, 18.9, 18.10, 18.11_
+    - Add `setMapType(type, theme)` (loads the style JSON, sets `sources.imagery.attribution` from `/api/map/types`, then calls `setStyle`), `container.dataset.mapType`, re-run `layoutLabels` on style load, preserve markers across a type change, revert to the previous type and surface an error on style load failure
+    - _Requirements: 16.3, 17.7, 17.8, 18.9, 18.10, 18.11_
 
   - [ ] 25.5 Implement `MapTypeControl`
-    - Create `src/ui/map/MapTypeControl.tsx`: `ToggleGroup` with `size="compact"`, visible labels `Street`/`Satellite`/`Hybrid`, `role="radiogroup"` with `role="radio"` items (verify via the Radix primitive), unavailable items `aria-disabled` with a description naming `npm run map:satellite`, arrow/Home/End keyboard navigation, polite live region announcing `Map type: <name>`, targets at least 32px with a 2px/3:1 focus indicator
+    - Create `src/ui/map/MapTypeControl.tsx`: `ToggleGroup` with `size="compact"`, visible labels `Street`/`Satellite`/`Hybrid`, `role="radiogroup"` with `role="radio"` items (verify via the Radix primitive), unavailable items `aria-disabled` with a description naming `npm run map:imagery`, arrow/Home/End keyboard navigation, polite live region announcing `Map type: <name>`, targets at least 32px with a 2px/3:1 focus indicator
     - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5, 18.12_
 
   - [ ]* 25.6 Write component tests for `MapTypeControl`
@@ -498,29 +555,76 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
 - [ ] 30. Checkpoint - Pin Picker complete
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 31. UI review records and final wiring
-  - [ ] 31.1 Register the new screens and write UI review records
-    - Add `SettingsUnlock`, `Settings`, `SettingsConfirm` to `src/design/screens.ts`; create `docs/ui-review/SettingsUnlock.md`, `docs/ui-review/Settings.md`, `docs/ui-review/SettingsConfirm.md` from `docs/ui-review-checklist.md` with every applicable item ticked; update `docs/ui-review/Console.md` and `docs/ui-review/TicketForm.md` for the Map Type Control and the Pin Picker
+- [ ] 31. Imagery Pipeline
+  - [ ] 31.1 Implement the pure compositing functions
+    - Create `scripts/imagery/composite.py`: `classify(scl)` (Clear 4, 5, 6; Marginal 2, 7, 10; Cloudy 3, 8, 9; Invalid 0, 1; Cloudy and thin cirrus dilated by 2 pixels), `select_composite(values, classes)` (median of Clear, else Marginal, else Cloudy of the lowest rank 3, 8, 9, else Residual Gap), `stretch(reflectance)` (`round(255 * clamp(r / 0.30, 0, 1) ** (1 / 2.2))`)
+    - Create `scripts/imagery/requirements-dev.txt` with `pytest` and `hypothesis`
+    - _Requirements: 26.8, 26.9, 26.10, 26.11, 26.13_
+
+  - [ ]* 31.2 Write property test for the composite selection
+    - **Property 25: Composite selection ignores observation order and prefers clear observations**
+    - Hypothesis test in `scripts/imagery/tests/test_composite_properties.py`, at least 100 examples, tagged `Feature: ghostlink-admin-maps, Property 25: ...`
+    - **Validates: Requirements 26.8, 26.10, 26.11, 26.22**
+
+  - [ ]* 31.3 Write property test for the colour stretch
+    - **Property 26: Colour stretch is monotonic and bounded**
+    - Hypothesis test in `scripts/imagery/tests/test_composite_properties.py`, at least 100 examples, tagged `Feature: ghostlink-admin-maps, Property 26: ...`
+    - **Validates: Requirements 26.13, 26.23**
+
+  - [ ] 31.4 Implement the composite build script
+    - Create `scripts/imagery/build_composite.py`: arguments `--start`, `--end`, `--max-cloud` (40), `--min-scenes` (5), `--max-gap-percent` (1), `--stac-url`, `--scenes`, `--collection`, `--cache`, `--out-dir`; STAC search with `pystac-client`; collection allowlist and `--licence-confirmed`; `scenes.json`; windowed COG reads of `red`, `green`, `blue`, `scl` with scale and offset from `raster:bands`, 3 retries, cache in `.cache/imagery/`; strips of 256 rows through `composite.py`; `gdal_fillnodata -md 5` and the neutral grey; writes `composite.tif` (8-bit, EPSG:32620) and `composite-report.json` (scene count, shares by class, skipped scenes, sensing dates, stretch constants, tool versions, luminance percentiles of the result)
+    - _Requirements: 16.6, 26.2, 26.3, 26.4, 26.5, 26.6, 26.7, 26.12, 26.18, 26.19, 26.20_
+
+  - [ ]* 31.5 Write unit tests for the composite build script
+    - With a stubbed STAC client and tiny synthetic rasters: too few scenes stops with the count, `--scenes` skips the search, a scene that fails 3 times is skipped and reported, residual gap above the limit stops, an unlisted collection is refused without `--licence-confirmed`
+    - _Requirements: 16.6, 26.4, 26.5, 26.12, 26.20_
+
+  - [ ] 31.6 Pin the pipeline tools
+    - Create `scripts/imagery/requirements.txt` (exact `==` versions of `pystac-client`, `rasterio`, `numpy` and the other imports, taken from the package index on the day) and `scripts/imagery/Dockerfile` (official GDAL image tag fixed, Python packages installed from the requirements file, go-pmtiles release fixed); record every version in the file header comments
+    - _Requirements: 26.21_
+
+  - [ ] 31.7 Implement the Node wrapper `npm run map:imagery`
+    - Create `scripts/build-imagery.ts` and add `map:imagery` and `map:imagery:test` to `package.json`: pure `planBuild(args)` that returns the ordered commands (Python composite, `gdalwarp -t_srs EPSG:3857 -r bilinear` at the zoom 14 resolution on the tile grid, `gdal_translate -of MBTILES -co TILE_FORMAT=JPEG -co QUALITY=85`, `gdaladdo -r average`), a prerequisite check (Python, GDAL, `pmtiles`, or Docker), an assertion that the MBTiles `maxzoom` is 14, metadata rows inserted with `node:sqlite` through `buildTilesetMetadata`, `pmtiles convert` to a temporary path that is renamed onto the target only after the size and metadata checks pass, then printed size and run time and a non-zero exit above 150 MB
+    - _Requirements: 15.3, 16.7, 26.1, 26.14, 26.15, 26.16, 26.17_
+
+  - [ ]* 31.8 Write unit tests for the wrapper
+    - `planBuild` order and arguments, `--out` override, prerequisite failure messages, size gate, `maxzoom` assertion
+    - _Requirements: 26.14, 26.15, 26.17_
+
+  - [ ] 31.9 Document the Imagery Pipeline
+    - Add a "Satellite imagery" section to `docs/basemap.md`: Copernicus Sentinel data terms and notice text, link and date checked, the STAC provider terms, prerequisites, Docker and native command lines, the options, the tiering and gap handling, the pinned versions, the estimate table of the design with an empty "measured" column for the maintainer, and the yearly rebuild steps with `--scenes`
+    - _Requirements: 15.5, 16.5, 26.21_
+
+- [ ] 32. Checkpoint - Imagery Pipeline complete
+  - Ensure all tests pass, ask the user if questions arise.
+
+- [ ] 33. UI review records, operations guide and final wiring
+  - [ ] 33.1 Register the new screens and write UI review records
+    - Add `SettingsSignIn`, `SettingsPassword`, `Settings`, `SettingsConfirm` to `src/design/screens.ts`; create `docs/ui-review/SettingsSignIn.md`, `SettingsPassword.md`, `Settings.md`, `SettingsConfirm.md` from `docs/ui-review-checklist.md` with every applicable item ticked; update `docs/ui-review/Console.md` and `docs/ui-review/TicketForm.md` for the Map Type Control and the Pin Picker
     - _Requirements: 23.1, 23.2_
 
-  - [ ] 31.2 Run the project-wide gates
+  - [ ] 33.2 Write the operations guide
+    - Create `docs/config-in-database.md`: the Requirement 24 change list, the Admin Accounts, `admin:create` and `admin:reset-password`, sessions and lockout, MySQL dependency of Settings, the Last Known Configuration Snapshot
+    - _Requirements: 24.8_
+
+  - [ ] 33.3 Run the project-wide gates
     - Run `npm run tokens`, `npm run lint`, `npm run check:ui-review`, `npm test`, and the Playwright suites; fix any violation surfaced by the new screens or components
     - _Requirements: 23.5, 23.6, 23.7_
 
-  - [ ]* 31.3 Write the end-to-end Settings Area E2E spec
-    - Playwright + axe-core for setup, unlock, editing each kind of form, confirm dialogs, audit view, in both Dashboard themes; visual regression baselines; request-blocking assertion for non-origin hosts
+  - [ ]* 33.4 Write the Settings Area E2E spec
+    - Playwright + axe-core for sign-in, forced password change, editing each kind of form, the Accounts section, confirm dialogs, audit view, in both Dashboard themes; visual regression baselines; request-blocking assertion for non-origin hosts
     - _Requirements: 23.3, 23.4, 23.8_
 
-- [ ] 32. Final checkpoint - All features complete
+- [ ] 34. Final checkpoint - All features complete
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for faster MVP; they are all test-writing tasks and are not required to make the feature work, only to verify it.
-- Every property test cites its design.md property number and the requirements it validates, per the project's property-based testing convention.
-- The client configuration migration (task 11) happens before the Admin API and Settings Area (tasks 13-18) so the Dashboard already reads configuration at runtime when Settings starts writing to it, avoiding a window where two configuration paths must be kept consistent by hand.
-- The satellite tileset build (task 21) can run in parallel with the admin/config work once task 1 is done, since it has no dependency on the configuration store; the dependency graph reflects this.
-- `npm run map:satellite` requires internet access and the `pmtiles` CLI tool on the machine that runs it, same as the existing `npm run map:style` extract step; it is not run in CI.
+- Every property test cites its design.md property number and the requirements it validates, per the project's property-based testing convention. Properties 25 and 26 are Python functions and use Hypothesis under pytest (`npm run map:imagery:test`), because Vitest cannot run them.
+- The client configuration migration (task 11) happens before the Admin API and Settings Area (tasks 13-18) so the Dashboard already reads configuration at runtime when Settings starts writing to it.
+- Accounts, sessions and the Host Commands (tasks 13-15) come before the Settings UI (task 17), which needs `GET /api/admin/status`, the account routes and the CSRF Token.
+- Satellite serving (task 21) needs no database and only reads a file. The Imagery Pipeline (task 31) runs outside the app on a PC with internet and is not run in CI. No task runs the pipeline against the real STAC API, because that is a maintainer's operation. The maintainer fills in the measured run time and size in `docs/basemap.md` after the first build.
 
 ## Task Dependency Graph
 
@@ -536,69 +640,84 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
     { "id": 6, "tasks": ["3.3", "3.4", "3.6"] },
     { "id": 7, "tasks": ["3.7"] },
     { "id": 8, "tasks": ["4"] },
-    { "id": 9, "tasks": ["5.1", "5.5", "21.1"] },
-    { "id": 10, "tasks": ["5.2", "5.3", "5.4", "21.2", "21.3"] },
-    { "id": 11, "tasks": ["5.6", "5.7", "5.8", "21.4"] },
-    { "id": 12, "tasks": ["5.9", "21.5", "21.6"] },
+    { "id": 9, "tasks": ["5.1", "5.5"] },
+    { "id": 10, "tasks": ["5.2", "5.3", "5.4"] },
+    { "id": 11, "tasks": ["5.6", "5.7", "5.8"] },
+    { "id": 12, "tasks": ["5.9"] },
     { "id": 13, "tasks": ["5.10", "5.11"] },
     { "id": 14, "tasks": ["5.12"] },
     { "id": 15, "tasks": ["6"] },
-    { "id": 16, "tasks": ["22"] },
-    { "id": 17, "tasks": ["7.1"] },
-    { "id": 18, "tasks": ["7.2"] },
-    { "id": 19, "tasks": ["7.3", "7.4"] },
-    { "id": 20, "tasks": ["7.5"] },
-    { "id": 21, "tasks": ["7.6"] },
-    { "id": 22, "tasks": ["8"] },
-    { "id": 23, "tasks": ["9.1"] },
-    { "id": 24, "tasks": ["9.2", "9.3", "9.4"] },
-    { "id": 25, "tasks": ["9.5", "9.6"] },
-    { "id": 26, "tasks": ["10"] },
-    { "id": 27, "tasks": ["11.1"] },
-    { "id": 28, "tasks": ["11.2", "11.3", "11.4", "11.5", "11.6"] },
-    { "id": 29, "tasks": ["11.7"] },
-    { "id": 30, "tasks": ["12"] },
-    { "id": 31, "tasks": ["13.1", "13.4", "13.6", "13.8"] },
-    { "id": 32, "tasks": ["13.2", "13.3", "13.5", "13.7", "13.9"] },
-    { "id": 33, "tasks": ["13.10", "13.11"] },
-    { "id": 34, "tasks": ["14"] },
-    { "id": 35, "tasks": ["15.1"] },
-    { "id": 36, "tasks": ["15.2", "15.3", "15.4"] },
-    { "id": 37, "tasks": ["15.5"] },
-    { "id": 38, "tasks": ["16"] },
-    { "id": 39, "tasks": ["17.1"] },
-    { "id": 40, "tasks": ["17.2"] },
-    { "id": 41, "tasks": ["17.3"] },
-    { "id": 42, "tasks": ["17.4"] },
-    { "id": 43, "tasks": ["17.5"] },
-    { "id": 44, "tasks": ["17.6", "17.7"] },
-    { "id": 45, "tasks": ["17.8"] },
-    { "id": 46, "tasks": ["18"] },
-    { "id": 47, "tasks": ["19.1"] },
-    { "id": 48, "tasks": ["19.2", "19.3", "19.4"] },
-    { "id": 49, "tasks": ["20"] },
-    { "id": 50, "tasks": ["23.1"] },
-    { "id": 51, "tasks": ["23.2", "23.3", "23.5"] },
-    { "id": 52, "tasks": ["23.4"] },
-    { "id": 53, "tasks": ["24"] },
-    { "id": 54, "tasks": ["25.1"] },
-    { "id": 55, "tasks": ["25.2", "25.3", "25.4"] },
-    { "id": 56, "tasks": ["25.5"] },
-    { "id": 57, "tasks": ["25.6", "25.7"] },
-    { "id": 58, "tasks": ["25.8"] },
-    { "id": 59, "tasks": ["26"] },
-    { "id": 60, "tasks": ["27.1"] },
-    { "id": 61, "tasks": ["27.2", "27.3", "27.4", "27.5"] },
-    { "id": 62, "tasks": ["27.6"] },
-    { "id": 63, "tasks": ["28"] },
-    { "id": 64, "tasks": ["29.1"] },
-    { "id": 65, "tasks": ["29.2"] },
-    { "id": 66, "tasks": ["29.3", "29.4", "29.5"] },
-    { "id": 67, "tasks": ["29.6"] },
-    { "id": 68, "tasks": ["30"] },
-    { "id": 69, "tasks": ["31.1"] },
-    { "id": 70, "tasks": ["31.2", "31.3"] },
-    { "id": 71, "tasks": ["32"] }
+    { "id": 16, "tasks": ["7.1"] },
+    { "id": 17, "tasks": ["7.2"] },
+    { "id": 18, "tasks": ["7.3", "7.4"] },
+    { "id": 19, "tasks": ["7.5"] },
+    { "id": 20, "tasks": ["7.6"] },
+    { "id": 21, "tasks": ["8"] },
+    { "id": 22, "tasks": ["9.1"] },
+    { "id": 23, "tasks": ["9.2", "9.3", "9.4"] },
+    { "id": 24, "tasks": ["9.5", "9.6"] },
+    { "id": 25, "tasks": ["10"] },
+    { "id": 26, "tasks": ["11.1"] },
+    { "id": 27, "tasks": ["11.2", "11.3", "11.4", "11.5", "11.6"] },
+    { "id": 28, "tasks": ["11.7"] },
+    { "id": 29, "tasks": ["12"] },
+    { "id": 30, "tasks": ["13.1", "13.6", "13.8"] },
+    { "id": 31, "tasks": ["13.2", "13.3", "13.7", "13.9", "13.10"] },
+    { "id": 32, "tasks": ["13.4", "13.5", "13.11", "13.12"] },
+    { "id": 33, "tasks": ["13.13", "13.18"] },
+    { "id": 34, "tasks": ["13.14", "13.15"] },
+    { "id": 35, "tasks": ["13.16"] },
+    { "id": 36, "tasks": ["13.17", "13.19"] },
+    { "id": 37, "tasks": ["14"] },
+    { "id": 38, "tasks": ["15.1", "15.4"] },
+    { "id": 39, "tasks": ["15.2", "15.5", "15.6", "15.7", "15.8"] },
+    { "id": 40, "tasks": ["15.3", "15.9"] },
+    { "id": 41, "tasks": ["16"] },
+    { "id": 42, "tasks": ["17.1"] },
+    { "id": 43, "tasks": ["17.2"] },
+    { "id": 44, "tasks": ["17.3"] },
+    { "id": 45, "tasks": ["17.4"] },
+    { "id": 46, "tasks": ["17.5"] },
+    { "id": 47, "tasks": ["17.6"] },
+    { "id": 48, "tasks": ["17.7"] },
+    { "id": 49, "tasks": ["17.8"] },
+    { "id": 50, "tasks": ["17.9"] },
+    { "id": 51, "tasks": ["17.10"] },
+    { "id": 52, "tasks": ["18"] },
+    { "id": 53, "tasks": ["19.1"] },
+    { "id": 54, "tasks": ["19.2", "19.3", "19.4"] },
+    { "id": 55, "tasks": ["20"] },
+    { "id": 56, "tasks": ["21.1", "21.3"] },
+    { "id": 57, "tasks": ["21.2", "21.4", "21.6"] },
+    { "id": 58, "tasks": ["21.5"] },
+    { "id": 59, "tasks": ["22"] },
+    { "id": 60, "tasks": ["23.1"] },
+    { "id": 61, "tasks": ["23.2", "23.3", "23.5"] },
+    { "id": 62, "tasks": ["23.4"] },
+    { "id": 63, "tasks": ["24"] },
+    { "id": 64, "tasks": ["25.1"] },
+    { "id": 65, "tasks": ["25.2", "25.3", "25.4"] },
+    { "id": 66, "tasks": ["25.5"] },
+    { "id": 67, "tasks": ["25.6", "25.7"] },
+    { "id": 68, "tasks": ["25.8"] },
+    { "id": 69, "tasks": ["26"] },
+    { "id": 70, "tasks": ["27.1"] },
+    { "id": 71, "tasks": ["27.2", "27.3", "27.4", "27.5"] },
+    { "id": 72, "tasks": ["27.6"] },
+    { "id": 73, "tasks": ["28"] },
+    { "id": 74, "tasks": ["29.1"] },
+    { "id": 75, "tasks": ["29.2"] },
+    { "id": 76, "tasks": ["29.3", "29.4", "29.5"] },
+    { "id": 77, "tasks": ["29.6"] },
+    { "id": 78, "tasks": ["30"] },
+    { "id": 79, "tasks": ["31.1"] },
+    { "id": 80, "tasks": ["31.2", "31.4"] },
+    { "id": 81, "tasks": ["31.3", "31.5", "31.6", "31.7"] },
+    { "id": 82, "tasks": ["31.8", "31.9"] },
+    { "id": 83, "tasks": ["32"] },
+    { "id": 84, "tasks": ["33.1", "33.2"] },
+    { "id": 85, "tasks": ["33.3", "33.4"] },
+    { "id": 86, "tasks": ["34"] }
   ]
 }
 ```
