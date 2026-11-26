@@ -4,6 +4,7 @@
  * Validation order: length, version, CRC, allowed status, payload shape.
  */
 import { decodeBeaconPayload } from "./beacon-payload";
+import { CALL_SIGN_RE } from "./call-sign";
 import {
   CALL_SIGN_LEN,
   CRC_LEN,
@@ -62,7 +63,7 @@ export interface ParseFrameOptions {
   mode: ParseMode;
 }
 
-const CALL_SIGN_RE = /^[A-Z0-9-]+$/;
+
 
 export type EncodeHeader = Omit<FrameHeader, "version" | "payloadLen"> & { version?: number };
 
@@ -71,7 +72,7 @@ const isUint = (n: number, max: number) => Number.isInteger(n) && n >= 0 && n <=
 /** Build a frame: header, payload, CRC-16. Throws RangeError on out-of-range header fields. */
 export function encodeFrame(header: EncodeHeader, payload: Uint8Array = new Uint8Array(0)): Uint8Array {
   if (payload.length > MAX_PAYLOAD_LEN) throw new RangeError("payload exceeds 255 bytes");
-  if (header.callSign.length < 1 || header.callSign.length > CALL_SIGN_LEN || !CALL_SIGN_RE.test(header.callSign)) {
+  if (!CALL_SIGN_RE.test(header.callSign)) {
     throw new RangeError("callSign must be 1-8 characters of [A-Z0-9-]");
   }
   const version = header.version ?? PROTOCOL_VERSION;
