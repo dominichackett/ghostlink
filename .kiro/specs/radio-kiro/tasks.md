@@ -92,7 +92,7 @@ The UI design system (Requirements 41 to 50) is built before any Driver App or D
 - [x] 4. Checkpoint - Protocol layer complete
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 5. AFSK modem and channel-busy detection
+- [x] 5. AFSK modem and channel-busy detection
   - [x] 5.1 Implement the AFSK modulator and HDLC/NRZI framing
     - Create `src/modem/nrzi-hdlc.ts` (bit stuffing after five 1-bits, `0x7E` flags, LSB-first bytes, NRZI where a `0` toggles the tone)
     - Create `src/modem/modulator.ts` (`AfskModulator`): 1200 Hz mark and 2200 Hz space, single phase accumulator for continuous phase, fractional bit-phase for non-integer samples per bit, 300 ms preamble, amplitude 0.8, 5 ms raised-cosine ramps, `load`, `render(128-sample quantum)`, and `abort`
@@ -625,7 +625,7 @@ The UI design system (Requirements 41 to 50) is built before any Driver App or D
     - Include the `ui` block in the public config subset (served by `GET /api/config` in task 11.3) and add unit tests for the new validation rules
     - _Requirements: 45.4, 47.3, 48.3_
 
-- [ ] 23. UI quality gates
+- [x] 23. UI quality gates
   - [x] 23.1 Implement the ESLint rules
     - Create a local ESLint plugin `eslint-rules/` with the rules `no-raw-visuals` (hard-coded colours, gradient strings, font sizes, radii, shadows, and inline `style` or `fontFamily` values outside `src/design/`), `no-emoji` (strings, JSX text, JSON labels, and CSS `content` using `\p{Extended_Pictographic}` and `\uFE0F`), `no-placeholder-copy` (`lorem`, `ipsum`, `placeholder` text and attribute, `John Doe`, `example.com`, `sample`, `welcome`, `hello`, `get started`), and `icon-registry-only` (icon imports outside `src/ui/icons`)
     - Add a rule that bans imports from a shadcn style `components/ui/*` path, a route allowlist test (`/`, `/driver`, `/dashboard`, `/styleguide`, `/api/*`), and a check that `public/` holds only fonts, tiles, glyphs, and the map style
@@ -659,7 +659,7 @@ The UI design system (Requirements 41 to 50) is built before any Driver App or D
     - Create `.github/workflows/ci.yml` that runs `npm run verify` and fails the build on a lint violation, an axe serious or critical violation, a visual difference above the threshold, or an unticked review record
     - _Requirements: 50.2, 50.5, 50.7, 50.9_
 
-- [ ] 24. Icons, copy, and formatting utilities
+- [x] 24. Icons, copy, and formatting utilities
   - [x] 24.1 Implement the icon registry and custom icons
     - Create `src/ui/icons/registry.ts` as an explicit allowlist of the `lucide-react` icons in use (`arrow-right`, `check`, `x`, `chevron-up`, `chevron-down`, `chevron-right`, `menu`, `sun`, `moon`, `navigation`, `map-pin`, `radio-tower`, `wifi`, `satellite`, `pause`, `play`, `clock`, `search`, `refresh-cw`, `plus`, `pencil`, `send`, `ticket`, `keyboard`, `crosshair`)
     - Draw the custom SVG icons on the same 24-unit grid with the same stroke weight 1.75 and square caps: `dump-truck`, `mixer-truck`, `quarry`, `hopper`, `silo`, `site-flag`, `signal-off`, the severity shapes `severity-info` (circle), `severity-warning` (triangle), `severity-critical` (octagon), and the eight load status icons from `status.ts`
