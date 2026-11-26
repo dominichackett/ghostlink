@@ -18,7 +18,9 @@ export const MIC_CONSTRAINTS = {
 
 export type ModemFailure =
   | { ok: false; reason: "AUDIO_FAULT"; detail: string }
-  | { ok: false; reason: "PERMISSION_DENIED"; detail: string };
+  | { ok: false; reason: "PERMISSION_DENIED"; detail: string }
+  /** No audio APIs on this origin (plain HTTP, no AudioWorklet or microphone API). Not a fault: HTTP transport still works. */
+  | { ok: false; reason: "UNAVAILABLE"; detail: string };
 export type ModemResult = { ok: true } | ModemFailure;
 
 export type TxOutcome = "done" | "aborted";
@@ -51,6 +53,8 @@ export interface ModemHostDeps {
   createContext(): AudioContextLike;
   createWorkletNode(ctx: AudioContextLike, name: string, options: unknown): WorkletNodeLike;
   getUserMedia(constraints: typeof MIC_CONSTRAINTS): Promise<MediaStreamLike>;
+  /** False when the page cannot use the audio APIs, as on a plain-HTTP LAN origin. Absent means available. */
+  audioSupported?(): boolean;
 }
 
 export interface ModemHostOptions {
@@ -72,7 +76,21 @@ export function browserDeps(): ModemHostDeps {
     createWorkletNode: (ctx, name, options) =>
       new AudioWorkletNode(ctx as unknown as AudioContext, name, options as AudioWorkletNodeOptions) as unknown as WorkletNodeLike,
     getUserMedia: (c) => navigator.mediaDevices.getUserMedia(c) as Promise<MediaStreamLike>,
+    audioSupported: browserAudioSupported,
   };
+}
+
+/**
+ * `AudioWorklet` and `getUserMedia` exist only in secure contexts (HTTPS or localhost). A phone that opens the app over
+ * plain HTTP on the LAN has neither, so audio is reported as unavailable instead of faulting (Req 1.6).
+ */
+export function browserAudioSupported(): boolean {
+  if (typeof AudioContext === "undefined" || typeof AudioWorkletNode === "undefined") return false;
+  return typeof navigator !== "undefined" && typeof navigator.mediaDevices?.getUserMedia === "function";
+}
+
+function unavailable(): ModemFailure {
+  return { ok: false, reason: "UNAVAILABLE", detail: "Audio needs HTTPS or localhost." };
 }
 
 function errorName(e: unknown): string {
@@ -119,6 +137,7 @@ export class ModemHost {
   async initTx(): Promise<ModemResult> {
     if (this.encoder) return { ok: true };
     if (this.fault) return this.fault;
+    if (this.deps.audioSupported && !this.deps.audioSupported()) return unavailable();
     try {
       const ctx = await this.ensureContext();
       await ctx.audioWorklet.addModule(this.options.encoderModuleUrl);
@@ -144,6 +163,7 @@ export class ModemHost {
   async startRx(): Promise<ModemResult> {
     if (this.decoder) return { ok: true };
     if (this.fault) return this.fault;
+    if (this.deps.audioSupported && !this.deps.audioSupported()) return unavailable();
     let stream: MediaStreamLike;
     try {
       stream = await this.deps.getUserMedia(MIC_CONSTRAINTS);

@@ -78,6 +78,11 @@ export function audioFaultMessage(): string {
   return "Audio subsystem failed to start. Transmission is disabled. Reload the app and allow audio.";
 }
 
+export function audioUnavailableMessage(): string {
+  // Req 1.6: not a fault. Radio audio needs HTTPS or localhost; the internet path works on any origin.
+  return "Radio audio is off because this page is not secure (HTTP). Statuses and tickets use the internet only. Open the app over HTTPS to use the radio.";
+}
+
 export function vhfReceiptOffMessage(): string {
   return "VHF ticket receipt is off because the microphone is blocked. Tap Enable to receive tickets by radio.";
 }

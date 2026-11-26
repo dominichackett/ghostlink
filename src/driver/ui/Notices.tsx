@@ -47,6 +47,9 @@ export function noticeItems(view: DriverViewModel, notice: string | null, onEnab
       action: { label: driverLabels.enable, onClick: onEnableRx },
     });
   }
+  if (view.audioUnavailable) {
+    items.push({ key: "audio-unavailable", tone: "warn", icon: "signal-off", text: view.audioUnavailable });
+  }
   if (notice) items.push({ key: "notice", tone: "bad", icon: "severity-critical", text: notice });
   if (view.noGpsFixIndicator) items.push({ key: "no-fix", tone: "warn", icon: "satellite", text: view.noGpsFixIndicator });
   if (view.wakeLockWarning) items.push({ key: "wake-lock", tone: "warn", icon: "severity-warning", text: view.wakeLockWarning });

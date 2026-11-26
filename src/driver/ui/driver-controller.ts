@@ -11,6 +11,7 @@ import { TICKET_STATUS_LABEL_KEYS, type TicketStatusLabelKey } from "../../../co
 import { formatLocalTime } from "../../copy/format";
 import {
   audioFaultMessage,
+  audioUnavailableMessage,
   backgroundNoticeMessage,
   configUnavailableMessage,
   gpsNoFix,
@@ -174,6 +175,8 @@ export interface DriverViewModel {
   backgroundNotice: string;
   /** Set on `AUDIO_FAULT`: transmission is disabled (Req 1.6). */
   audioFault: string | null;
+  /** Radio audio is off because the page is on plain HTTP. Not a fault: the internet path works (Req 1.6). */
+  audioUnavailable?: string | null;
   /** "VHF ticket receipt is off" with the Enable control, set when the microphone was refused (Req 33.3). */
   rxOffBanner: string | null;
   route: Route | null;
@@ -206,6 +209,7 @@ const EMPTY_VIEW: DriverViewModel = {
   wakeLockWarning: null,
   backgroundNotice: backgroundNoticeMessage(),
   audioFault: null,
+  audioUnavailable: null,
   rxOffBanner: null,
   route: null,
   activeTicket: null,
@@ -320,6 +324,7 @@ export class DriverController {
   private initPromise: Promise<void> | null = null;
   private txReady: Promise<boolean> | null = null;
   private audioFault = false;
+  private audioUnavailable = false;
   private sessionActive = false;
   private sending = false;
   private pageVisible: boolean;
@@ -519,7 +524,10 @@ export class DriverController {
   private ensureTx(): Promise<boolean> {
     this.txReady ??= this.deps.modem.initTx().then(
       (r) => {
-        if (!r.ok) this.onAudioFault();
+        if (!r.ok && r.reason === "UNAVAILABLE") {
+          this.audioUnavailable = true;
+          this.refresh();
+        } else if (!r.ok) this.onAudioFault();
         return r.ok;
       },
       () => {
@@ -995,6 +1003,7 @@ export class DriverController {
       beaconing: m.scheduler.snapshot().beaconing,
       wakeLockWarning: geo.wakeLockWarning ? wakeLockWarningMessage() : null,
       audioFault: audioFault ? audioFaultMessage() : null,
+      audioUnavailable: callSign && !audioFault && (this.audioUnavailable || m.rx.rxState === "unavailable") ? audioUnavailableMessage() : null,
       rxOffBanner: callSign && m.rx.permissionDenied ? vhfReceiptOffMessage() : null,
       route: m.session.getRoute(),
       activeTicket: m.ticketRefs.activeTicket(),

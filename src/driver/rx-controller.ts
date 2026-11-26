@@ -12,8 +12,9 @@ export interface RxModem {
   setListeners(listeners: ModemHostListeners): void;
 }
 
+/** `unavailable`: the page has no audio APIs (plain-HTTP origin). Internet delivery still works. */
 /** `denied` shows the "VHF ticket receipt is off" banner with an Enable control (Req 33.3). */
-export type RxState = "off" | "starting" | "listening" | "denied" | "fault";
+export type RxState = "off" | "starting" | "listening" | "denied" | "unavailable" | "fault";
 
 export interface RxControllerDeps {
   modem: RxModem;
@@ -67,7 +68,7 @@ export class RxController implements ChannelSource {
     });
     this.starting = this.deps.modem
       .startRx()
-      .then<RxState>((r) => (r.ok ? "listening" : r.reason === "PERMISSION_DENIED" ? "denied" : "fault"))
+      .then<RxState>((r) => (r.ok ? "listening" : r.reason === "PERMISSION_DENIED" ? "denied" : r.reason === "UNAVAILABLE" ? "unavailable" : "fault"))
       .catch<RxState>(() => "fault")
       .then((next) => {
         this.starting = null;

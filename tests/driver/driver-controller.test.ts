@@ -487,6 +487,20 @@ describe("AUDIO_FAULT (Req 1.6)", () => {
   });
 });
 
+describe("audio unavailable on a plain-HTTP origin (Req 1.6)", () => {
+  const unavailable = { ok: false, reason: "UNAVAILABLE", detail: "Audio needs HTTPS or localhost." } as const;
+  it("shows the call sign screen, not AUDIO_FAULT, and accepts a call sign", async () => {
+    const h = setup({ modemTx: unavailable, rx: unavailable });
+    await h.start();
+    expect(view(h).phase).toBe("SELECT_CALL_SIGN");
+    expect(h.c.selectCallSign("DUMP-01")).toBe(true);
+    await h.advance(0);
+    expect(view(h).phase).toBe("READY");
+    expect(view(h).audioFault).toBeNull();
+    expect(view(h).audioUnavailable).toMatch(/not secure/);
+    expect(view(h).buttonsDisabled).toBe(false);
+  });
+});
 describe("microphone denial (Req 33.3)", () => {
   it("shows the banner, keeps Internet tickets working, and enableRx clears it", async () => {
     const h = setup({ callSign: "MIX-01", rx: { ok: false, reason: "PERMISSION_DENIED", detail: "denied" } });
