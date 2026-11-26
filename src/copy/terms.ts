@@ -834,3 +834,33 @@ export const returnedMessages = {
   failed: (ticketId: number, server: string) =>
     `Disposition of ticket ${ticketId} was not set. ${server} Press APPLY to retry.`,
 } as const;
+
+// Admin API reference rules (ghostlink-admin-maps, Req 5.10 to 5.13, 6.2 to 6.5, 7.2, 7.5). Used by `reference-rules.ts`.
+const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+const perTable = (used: readonly [string, number][]): string => used.map(([t, c]) => `${t} (${c})`).join(", ");
+const named = (names: readonly string[]): string => (names.length > 0 ? ` (${names.join(", ")})` : "");
+export const referenceMessages = {
+  callSignReferenced: (callSign: string, used: readonly [string, number][]) =>
+    `Call sign ${callSign} is referenced by ${perTable(used)}. Retire the call sign instead of deleting it.`,
+  callSignClassLocked: (callSign: string, tickets: number, loads: number) =>
+    `Call sign ${callSign} has ${plural(tickets, "open ticket", "open tickets")} and ${plural(loads, "open load", "open loads")}. Change the vehicle class after they are completed or cancelled.`,
+  callSignRetireConfirm: (callSign: string, tickets: number, timers: number) =>
+    `Call sign ${callSign} has ${plural(tickets, "open ticket", "open tickets")} and ${plural(timers, "active hydration timer", "active hydration timers")}. Confirm to retire the call sign anyway.`,
+  vehicleClassRemove: (name: string, signs: number, names: readonly string[]) =>
+    `Vehicle class ${name} is used by ${plural(signs, "call sign", "call signs")}${named(names)}. Move those call signs to another class, then remove the class.`,
+  vehicleClassKind: (name: string, signs: number, names: readonly string[]) =>
+    `Kind of vehicle class ${name} is fixed while ${plural(signs, "call sign uses", "call signs use")} it${named(names)}. Move those call signs to another class, then change the kind.`,
+  protocolSiteRemove: (code: string) =>
+    `Protocol site ${code} is fixed by Frame Protocol v0x02. Edit its name or coordinates instead of removing it.`,
+  protocolSiteAdd: (code: string) =>
+    `Site ${code} is not a Protocol Site. Frame Protocol v0x02 fixes the eight Protocol Sites, so add a Saved Pour Site instead.`,
+  protocolSiteIdentity: (code: string) =>
+    `Code and type of protocol site ${code} are fixed by Frame Protocol v0x02. Edit its name, latitude or longitude instead.`,
+  siteCodeTaken: (code: string) => `Site code ${code} already exists. Enter a different code.`,
+  siteNameTaken: (name: string, otherCode: string) =>
+    `Site name ${name} matches the name of site ${otherCode} when case is ignored. Enter a different name.`,
+  returnReasonReferenced: (code: string, used: readonly [string, number][]) =>
+    `Return reason ${code} is referenced by ${perTable(used)}. Retire the reason instead of deleting it.`,
+  returnReasonCodeFixed: (code: string) =>
+    `Code of return reason ${code} is its permanent key. Add a new reason with the new code and retire this one.`,
+} as const;

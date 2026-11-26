@@ -44,7 +44,7 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
 - [x] 2. Checkpoint - Shared modules complete
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 3. Config storage: tables, row mapping, repo interface
+- [x] 3. Config storage: tables, row mapping, repo interface
   - [x] 3.1 Add the configuration tables to the schema
     - Add `cfg_meta`, `cfg_vehicle_classes`, `cfg_call_signs`, `cfg_sites`, `cfg_loading_sites`, `cfg_low_stock`, `cfg_hydration`, `cfg_transport`, `cfg_beacon`, `cfg_tickets`, `cfg_pour`, `cfg_return_reasons`, `cfg_status_labels`, `cfg_theme`, `cfg_server`, `cfg_map`, `cfg_audit`, `admin_accounts`, `admin_sessions` to `src/server/db/schema.ts`, with InnoDB, `utf8mb4`, UTC `datetime(3)`, as specified in design.md Data Models
     - _Requirements: 1.1, 1.3, 1.4_
@@ -61,23 +61,23 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
     - Run `npm run db:generate` to produce `drizzle/0003_config_tables.sql` and its meta snapshot from the task 3.1 schema changes; do not hand-edit the generated SQL
     - _Requirements: 1.3_
 
-  - [-] 3.5 Define the `ConfigRepo` interface and the in-memory implementation
+  - [x] 3.5 Define the `ConfigRepo` interface and the in-memory implementation
     - Create `src/server/config/config-repo.ts` (interface: `readMeta`, `readRows`, `transaction(fn)` with `lockMeta`, `readRows`, `writeRows(diff)`, `appendAudit(entries)`, `setVersion(n)`, `countReferences(kind, key)`) and `src/server/config/memory-config-repo.ts`
     - _Requirements: 1.5, 4.4, 4.6, 11.1, 11.3_
 
-  - [-] 3.6 Implement the Drizzle `ConfigRepo`
+  - [x] 3.6 Implement the Drizzle `ConfigRepo`
     - Create `src/server/config/drizzle-config-repo.ts` over the task 3.1 tables, implementing the transaction-scoped interface including `SELECT ... FOR UPDATE` on `cfg_meta` inside `lockMeta`
     - _Requirements: 1.3, 4.4, 4.6, 4.7_
 
-  - [-]* 3.7 Write MySQL integration test for the Drizzle config repo
+  - [x]* 3.7 Write MySQL integration test for the Drizzle config repo
     - Gated by `MYSQL_TEST_URL`, skipped otherwise; exercises seeding, a transactional write, and the `cfg_meta` lock against a throwaway database
     - _Requirements: 1.3, 1.5, 4.4_
 
-- [~] 4. Checkpoint - Config storage complete
+- [x] 4. Checkpoint - Config storage complete
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 5. Configuration change pipeline and seeding
-  - [~] 5.1 Implement the pure change pipeline
+  - [-] 5.1 Implement the pure change pipeline
     - Create `src/server/config/config-changes.ts`: `ChangeOp` union (create/update/delete/retire/restore per part), `applyChange(current, op): { candidate, audit[], changed }` producing old/new values per entity, no-op detection (criterion 4.8)
     - _Requirements: 4.1, 4.3, 4.8, 11.1_
 
@@ -93,7 +93,7 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
     - **Property 14: No credential value appears in an audit entry**
     - **Validates: Requirements 11.4, 8.12, 25.16**
 
-  - [~] 5.5 Implement reference-rule checks
+  - [-] 5.5 Implement reference-rule checks
     - Create `src/server/config/reference-rules.ts`: `checkReferences(op, counts)` encoding the block/retire-only/allow rules for call signs, vehicle classes, sites, return reasons (Requirements 5.10-5.13, 6.2, 6.3, 7.2, 7.5)
     - _Requirements: 5.10, 5.11, 5.12, 5.13, 6.2, 6.3, 7.2, 7.5_
 
