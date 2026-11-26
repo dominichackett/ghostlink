@@ -28,6 +28,8 @@ function project(name: string, theme: Theme, width: number, height: number): Pro
 export default defineConfig({
   testDir: "tests/e2e",
   testMatch: "**/*.spec.ts",
+  // The NVDA tests in tests/e2e-sr take over the desktop. They run only through playwright.sr.config.ts (`npm run test:sr`).
+  testIgnore: "**/e2e-sr/**",
   outputDir: "test-results",
   snapshotPathTemplate: "tests/e2e/__screenshots__/{projectName}/{testFilePath}/{arg}{ext}",
   fullyParallel: true,

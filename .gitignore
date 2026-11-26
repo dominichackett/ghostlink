@@ -12,3 +12,4 @@ playwright-report/
 # Local run logs
 *.log
 srv.err
+test-results-sr/

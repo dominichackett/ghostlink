@@ -19,6 +19,8 @@
     "lint": "eslint . && stylelint \"src/**/*.css\"",
     "pretest:e2e": "npm run worklets",
     "test:e2e": "playwright test",
+    "pretest:sr": "npm run worklets",
+    "test:sr": "playwright test --config playwright.sr.config.ts",
     "check:ui-review": "tsx scripts/check-ui-review.ts",
     "verify": "npm run tokens:check && npm run lint && vitest --run && npm run build && npm run test:e2e && npm run check:ui-review",
     "db:generate": "drizzle-kit generate",
@@ -49,6 +51,8 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
+    "@guidepup/guidepup": "^0.40.0",
+    "@guidepup/playwright": "^0.21.0",
     "@playwright/test": "^1.65.1",
     "@types/node": "^22.20.5",
     "@types/react": "^19.3.0",

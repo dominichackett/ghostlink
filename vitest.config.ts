@@ -4,7 +4,7 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["tests/**/*.test.ts", "src/**/*.test.ts"],
-    exclude: ["tests/e2e/**", "node_modules/**"],
+    exclude: ["tests/e2e/**", "tests/e2e-sr/**", "node_modules/**"],
     passWithNoTests: true,
     // The suite is large (~780 tests in ~98 files) and runs in parallel workers.
     // CPU contention makes otherwise fast tests exceed the 5000 ms default, so
