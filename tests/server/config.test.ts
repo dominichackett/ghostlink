@@ -56,7 +56,7 @@ describe("validateConfig", () => {
 
   it("rounds tolerance to tenths once", () => {
     const c = clone();
-    c.pour.volumeToleranceM3 = 0.34;
+    c.pour.volumeToleranceM3 = 0.1 + 0.2; // 0.30000000000000004 is accepted as 0.3 and derived as 3 tenths
     const r = validateConfig(c);
     expect(r.valid && r.config.derived.volumeToleranceTenths).toBe(3);
   });

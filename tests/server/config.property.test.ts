@@ -72,8 +72,11 @@ describe("Feature: radio-kiro, Property 40: Configuration validation", () => {
 
   it("accepts non-negative Volume Tolerance, Site Free Time and rate", () => {
     const nonNeg = fc.double({ min: 0, max: 1e4, noNaN: true });
+    // Tolerance is a multiple of 0.1 and the rate a multiple of 0.01 (Req 1.1); divide integers to get them.
+    const tenths = fc.integer({ min: 0, max: 100_000 }).map((n) => n / 10);
+    const cents = fc.integer({ min: 0, max: 1_000_000 }).map((n) => n / 100);
     fc.assert(
-      fc.property(nonNeg, nonNeg, nonNeg, (tol, free, rate) => {
+      fc.property(tenths, nonNeg, cents, (tol, free, rate) => {
         const c = clone();
         Object.assign(c.pour, { volumeToleranceM3: tol, siteFreeMinutes: free, siteRatePerMinuteTTD: rate });
         const r = validateConfig(c);

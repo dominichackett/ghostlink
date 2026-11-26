@@ -22,13 +22,13 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
     - Create `config/map-bounds.ts`: `MapBounds` type, `DEFAULT_MAP_BOUNDS` (west -61.95, south 10.03, east -60.89, north 10.85), `inBounds(lat, lon, bounds)`, `boundsMessage(field, bounds)`
     - _Requirements: 7.9, 20.1, 20.3_
 
-  - [~] 1.4 Extend `config/config-schema.ts` types and `validateConfig`
+  - [x] 1.4 Extend `config/config-schema.ts` types and `validateConfig`
     - Add `MapBounds`, `SavedSite`, `savedSites`, `map: { bounds }` to `SystemConfig`; add `retired?: boolean` to `callSigns` entries and `ReturnReason`
     - Add validation: call sign pattern (via `isValidCallSign`), site name length and uniqueness without case, site coordinate ranges, Map Bounds ordering (west < east, south < north), Saved Pour Site code pattern (`^[A-Z0-9_]{1,32}$`), Return Reason label length (1-32), additional credential key names (`pin`, `adminPin`, `setupCode`, `salt`, `password`, `passwordHash`, `sessionToken`), and rejection of tonnage/volume values that are not multiples of 0.1 or rates not multiples of 0.01
     - Update `config/system-config.ts` (Seed File) to add `savedSites: {}` and `map: { bounds: DEFAULT_MAP_BOUNDS }` so it keeps satisfying `SystemConfig`
     - _Requirements: 1.1, 4.9, 4.10, 5.1, 6.1, 6.4, 6.5, 7.9_
 
-  - [ ]* 1.5 Write unit tests for the extended `validateConfig`
+  - [x]* 1.5 Write unit tests for the extended `validateConfig`
     - Cover each new rule's accept and reject boundary (call sign pattern, site name case-insensitive clash, Map Bounds ordering, Saved Pour Site code pattern, return reason label length, new credential keys, non-multiple-of-0.1 tonnage)
     - _Requirements: 4.9, 4.10_
 

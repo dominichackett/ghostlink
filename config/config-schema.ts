@@ -1,5 +1,9 @@
 // Types and runtime validation for the System Configuration (Req 13).
 // This file must stay free of credentials and runtime side effects.
+import { isValidCallSign } from "../src/protocol/call-sign";
+import { inBounds, type MapBounds } from "./map-bounds";
+
+export type { MapBounds };
 
 export type QuarrySiteCode = "TAPANA_QTZ" | "MARACAS_LMS";
 export type PlantCode =
@@ -39,15 +43,26 @@ export interface ReturnReason {
   code: number;
   name: string;
   label: string;
+  /** Retired reasons stay valid for history but are not offered for new use (Req 6.4). */
+  retired?: boolean;
+}
+
+/** A Saved Pour Site (kind POUR_SITE). The record key is its permanent code (Req 4.9). */
+export interface SavedSite {
+  name: string;
+  lat: number;
+  lon: number;
 }
 
 export interface SystemConfig {
-  callSigns: Record<string, { vehicleClass: string; nominalTons?: number }>; // 13.1, 13.21
+  callSigns: Record<string, { vehicleClass: string; nominalTons?: number; retired?: boolean }>; // 13.1, 13.21
   vehicleClasses: Record<
     string,
     { kind: "DUMP" | "READY_MIX"; nominalTons: number; minTons?: number; maxTons?: number }
   >;
   sites: Record<SiteCode, { name: string; lat: number; lon: number }>; // 13.7
+  savedSites: Record<string, SavedSite>; // Saved Pour Sites
+  map: { bounds: MapBounds }; // Req 7.9
   loadingSites: Record<QuarrySiteCode, { freeMinutes: number; ratePerMinuteTTD: number }>; // 13.2
   lowStockTons: Record<PlantCode, { QUARTZITE: number; LIMESTONE: number }>; // 13.3
   hydration: { maxConcreteAgeMin: number; warningThresholdMin: number }; // 13.4
@@ -143,18 +158,36 @@ export type ValidationResult =
   | { valid: false; errors: string[] };
 
 const CREDENTIAL_KEY =
-  /^(password|passwd|pwd|secret|credentials?|api_?key|access_?key|auth_?token|token|user|username|db_?user|db_?password|mysql_?\w*)$/i;
+  /^(password|passwd|pwd|secret|credentials?|api_?key|access_?key|auth_?token|token|user|username|db_?user|db_?password|mysql_?\w*|pin|admin_?pin|setup_?code|salt|password_?hash|session_?token)$/i;
 
-function findCredentialKeys(value: unknown, path: string, out: string[]): void {
+const RECORD_PARTS = new Set(["callSigns", "sites", "savedSites", "vehicleClasses", "loadingSites", "lowStockTons"]);
+
+function findCredentialKeys(value: unknown, path: string, out: string[], depth = 0): void {
   if (value === null || typeof value !== "object") return;
   for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
     const p = path ? `${path}.${key}` : key;
-    if (CREDENTIAL_KEY.test(key) || /password/i.test(key)) out.push(p);
-    findCredentialKeys(child, p, out);
+    // Keys of code-keyed records are user data (call signs, site codes), so only their values are scanned.
+    const isRecordEntry = depth === 1 && RECORD_PARTS.has(path);
+    if (!isRecordEntry && (CREDENTIAL_KEY.test(key) || /password/i.test(key))) out.push(p);
+    findCredentialKeys(child, p, out, depth + 1);
   }
 }
 
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+
+/**
+ * True when `v` is a whole number of 1/`scale` units (scale 10 = tenths, 100 = hundredths)
+ * within floating-point noise, so 0.30000000000000004 passes as 0.3. The value is scaled to
+ * integer units and compared with a tolerance relative to its magnitude; nothing is rounded.
+ */
+function isMultipleOf(v: number, scale: 10 | 100): boolean {
+  const scaled = v * scale;
+  return Math.abs(scaled - Math.round(scaled)) <= 1e-9 * Math.max(1, Math.abs(scaled));
+}
+
+const SAVED_SITE_CODE = /^[A-Z0-9_]{1,32}$/;
+const SITE_NAME_MAX = 64;
+const RETURN_REASON_LABEL_MAX = 32;
 
 /**
  * Runtime validation (Req 13.9, 13.21-13.22, 13.25-13.27, design "System Configuration").
@@ -263,6 +296,98 @@ export function validateConfig(input: SystemConfig): ValidationResult {
     errors.push(
       `vehicleClasses has ${dumpCount} dump classes; at most ${MAX_DUMP_VEHICLE_CLASSES} are allowed (no distinct map marker shape for more)`,
     );
+  }
+
+  // Tonnage and volume are multiples of 0.1, rates multiples of 0.01 (Req 1.1).
+  const tenths = (label: string, v: unknown): void => {
+    if (isNum(v) && !isMultipleOf(v, 10)) errors.push(`${label} must be a multiple of 0.1`);
+  };
+  const hundredths = (label: string, v: unknown): void => {
+    if (isNum(v) && !isMultipleOf(v, 100)) errors.push(`${label} must be a multiple of 0.01`);
+  };
+  for (const [name, vc] of Object.entries(classes)) {
+    tenths(`vehicleClasses.${name}.nominalTons`, vc.nominalTons);
+    tenths(`vehicleClasses.${name}.minTons`, vc.minTons);
+    tenths(`vehicleClasses.${name}.maxTons`, vc.maxTons);
+  }
+  for (const [sign, cs] of Object.entries(cfg.callSigns ?? {})) {
+    tenths(`callSigns.${sign}.nominalTons`, cs.nominalTons);
+  }
+  tenths("tickets.maxVolumeM3", cfg.tickets?.maxVolumeM3);
+  tenths("pour.volumeToleranceM3", cfg.pour?.volumeToleranceM3);
+  hundredths("pour.siteRatePerMinuteTTD", cfg.pour?.siteRatePerMinuteTTD);
+  for (const [site, ls] of Object.entries(cfg.loadingSites ?? {})) {
+    hundredths(`loadingSites.${site}.ratePerMinuteTTD`, ls.ratePerMinuteTTD);
+  }
+  for (const [site, ls] of Object.entries(cfg.lowStockTons ?? {})) {
+    tenths(`lowStockTons.${site}.QUARTZITE`, ls.QUARTZITE);
+    tenths(`lowStockTons.${site}.LIMESTONE`, ls.LIMESTONE);
+  }
+
+  // Call sign pattern (Req 5.1)
+  for (const sign of Object.keys(cfg.callSigns ?? {})) {
+    if (!isValidCallSign(sign)) {
+      errors.push(`callSigns.${sign} must be 1 to 8 characters of A-Z, 0-9 and hyphen`);
+    }
+  }
+
+  // Map Bounds (Req 7.9)
+  const bounds = cfg.map?.bounds;
+  let boundsOk = false;
+  if (!bounds || ![bounds.west, bounds.south, bounds.east, bounds.north].every(isNum)) {
+    errors.push("map.bounds must define numeric west, south, east and north");
+  } else {
+    boundsOk = true;
+    if (bounds.west >= bounds.east) {
+      errors.push("map.bounds.west must be less than map.bounds.east");
+      boundsOk = false;
+    }
+    if (bounds.south >= bounds.north) {
+      errors.push("map.bounds.south must be less than map.bounds.north");
+      boundsOk = false;
+    }
+    if (bounds.south < -90 || bounds.north > 90 || bounds.west < -180 || bounds.east > 180) {
+      errors.push("map.bounds must lie within latitude -90 to 90 and longitude -180 to 180");
+      boundsOk = false;
+    }
+  }
+
+  // Sites and Saved Pour Sites (Req 4.9, 4.10)
+  const siteNames = new Map<string, string>();
+  const checkSite = (part: string, code: string, s: { name: string; lat: number; lon: number }): void => {
+    const label = `${part}.${code}`;
+    if (typeof s?.name !== "string" || s.name.trim().length < 1 || s.name.length > SITE_NAME_MAX) {
+      errors.push(`${label}.name must be 1 to ${SITE_NAME_MAX} characters`);
+    } else {
+      const key = s.name.trim().toLowerCase();
+      const other = siteNames.get(key);
+      if (other) errors.push(`${label}.name duplicates the name of ${other} (names are compared ignoring case)`);
+      else siteNames.set(key, label);
+    }
+    if (!isNum(s?.lat) || s.lat < -90 || s.lat > 90) {
+      errors.push(`${label}.lat must be a number from -90 to 90`);
+    }
+    if (!isNum(s?.lon) || s.lon < -180 || s.lon > 180) {
+      errors.push(`${label}.lon must be a number from -180 to 180`);
+    } else if (boundsOk && isNum(s.lat) && !inBounds(s.lat, s.lon, bounds as MapBounds)) {
+      errors.push(`${label} is outside map.bounds`);
+    }
+  };
+  for (const [code, s] of Object.entries(cfg.sites ?? {})) checkSite("sites", code, s);
+  for (const [code, s] of Object.entries(cfg.savedSites ?? {})) {
+    if (!SAVED_SITE_CODE.test(code)) {
+      errors.push(`savedSites.${code} code must match ^[A-Z0-9_]{1,32}$`);
+    } else if (code in (cfg.sites ?? {})) {
+      errors.push(`savedSites.${code} code is already used by a protocol site`);
+    }
+    checkSite("savedSites", code, s);
+  }
+
+  // Return Reason label (Req 6.1)
+  for (const r of cfg.pour?.returnReasons ?? []) {
+    if (typeof r.label !== "string" || r.label.length < 1 || r.label.length > RETURN_REASON_LABEL_MAX) {
+      errors.push(`pour.returnReasons code ${String(r.code)} label must be 1 to ${RETURN_REASON_LABEL_MAX} characters`);
+    }
   }
 
   // UI (Req 45.4, 47.3, 48.3)

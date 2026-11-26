@@ -2,6 +2,7 @@
 // port, user and password come from environment variables only (Req 13.9, 13.10).
 // Site coordinates are approximate and should be surveyed before production use.
 import type { SystemConfig } from "./config-schema";
+import { DEFAULT_MAP_BOUNDS } from "./map-bounds";
 
 export const systemConfig = {
   vehicleClasses: {
@@ -11,7 +12,7 @@ export const systemConfig = {
   callSigns: {
     "DUMP-01": { vehicleClass: "DUMP_TRUCK" },
     "DUMP-02": { vehicleClass: "DUMP_TRUCK" },
-    "DUMP-03": { vehicleClass: "DUMP_TRUCK" },
+    "TEF-5690": { vehicleClass: "DUMP_TRUCK" },
     "MIX-01": { vehicleClass: "READY_MIX" },
     "MIX-02": { vehicleClass: "READY_MIX" },
   },
@@ -25,6 +26,8 @@ export const systemConfig = {
     CONCRETE_PLANT_4: { name: "Concrete Plant 4", lat: 10.6407, lon: -61.3951 },
     CONCRETE_PLANT_5: { name: "Concrete Plant 5", lat: 10.5384, lon: -61.3004 },
   },
+  savedSites: {},
+  map: { bounds: DEFAULT_MAP_BOUNDS },
   loadingSites: {
     TAPANA_QTZ: { freeMinutes: 60, ratePerMinuteTTD: 5 },
     MARACAS_LMS: { freeMinutes: 60, ratePerMinuteTTD: 5 },
