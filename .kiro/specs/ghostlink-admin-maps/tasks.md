@@ -8,7 +8,7 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
 
 ## Tasks
 
-- [ ] 1. Shared pure modules: call sign pattern, Map Bounds, public config shape
+- [x] 1. Shared pure modules: call sign pattern, Map Bounds, public config shape
   - [x] 1.1 Extract the shared call sign pattern
     - Create `src/protocol/call-sign.ts` exporting `CALL_SIGN_RE` (built from `CALL_SIGN_LEN`), `isValidCallSign(s)` and `normaliseCallSignInput(s)` (uppercases)
     - Update `src/protocol/frame.ts` to import `CALL_SIGN_RE` from this module instead of its local copy, with no behavior change to `encodeFrame`/`parseFrame`
@@ -37,27 +37,27 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
     - Update `src/server/http/query-handlers.ts` `toPublicConfig`/`handleConfig` to delegate to this module, and update `src/driver/ui/public-config.ts` to import `PublicConfig`/`isPublicConfig` from it instead of its local copy
     - _Requirements: 13.1, 13.15_
 
-  - [-]* 1.7 Write unit tests for `toPublicConfig` and `isPublicConfig`
+  - [x]* 1.7 Write unit tests for `toPublicConfig` and `isPublicConfig`
     - Assert every documented block is present, retired entries keep their flag, and a body missing the new blocks is still accepted (old cache compatibility)
     - _Requirements: 13.1_
 
-- [~] 2. Checkpoint - Shared modules complete
+- [x] 2. Checkpoint - Shared modules complete
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 3. Config storage: tables, row mapping, repo interface
-  - [~] 3.1 Add the configuration tables to the schema
+  - [-] 3.1 Add the configuration tables to the schema
     - Add `cfg_meta`, `cfg_vehicle_classes`, `cfg_call_signs`, `cfg_sites`, `cfg_loading_sites`, `cfg_low_stock`, `cfg_hydration`, `cfg_transport`, `cfg_beacon`, `cfg_tickets`, `cfg_pour`, `cfg_return_reasons`, `cfg_status_labels`, `cfg_theme`, `cfg_server`, `cfg_map`, `cfg_audit`, `admin_accounts`, `admin_sessions` to `src/server/db/schema.ts`, with InnoDB, `utf8mb4`, UTC `datetime(3)`, as specified in design.md Data Models
     - _Requirements: 1.1, 1.3, 1.4_
 
-  - [~] 3.2 Implement pure row mapping
+  - [-] 3.2 Implement pure row mapping
     - Create `src/server/config/config-rows.ts`: `toRows(config): ConfigRows`, `fromRows(rows): SystemConfig`, converting tons/m³ to tenths and TTD to cents with `Math.round` and back, stable key ordering
     - _Requirements: 1.2, 1.9_
 
-  - [ ]* 3.3 Write property test for the configuration storage round trip
+  - [-]* 3.3 Write property test for the configuration storage round trip
     - **Property 1: Configuration storage round trip**
     - **Validates: Requirements 1.9**
 
-  - [~] 3.4 Generate the migration
+  - [-] 3.4 Generate the migration
     - Run `npm run db:generate` to produce `drizzle/0003_config_tables.sql` and its meta snapshot from the task 3.1 schema changes; do not hand-edit the generated SQL
     - _Requirements: 1.3_
 
