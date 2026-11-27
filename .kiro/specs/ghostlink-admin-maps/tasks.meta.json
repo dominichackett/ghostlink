@@ -872,6 +872,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795761749009
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795763821503
       }
     ],
     "17.2 Implement the admin API client and primitive additions": [
@@ -884,6 +889,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795761749304
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795763821990
       }
     ],
     "17.3 Implement the sign-in form": [
@@ -896,6 +906,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795761749862
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795763822532
       }
     ],
     "17.4 Implement the password change form": [
@@ -908,6 +923,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795761750561
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795763823317
       }
     ],
     "17.5 Implement `SettingsRoot` and the `SettingsArea` shell": [
@@ -920,6 +940,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795761750856
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795763821016
       }
     ],
     "17.6 Implement `EntityTable`, `EntityDialog`, `SingletonForm`, `ConfirmDialog`": [
@@ -927,6 +952,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795734249844
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795763828613
       }
     ],
     "17.7 Implement the Accounts section": [
@@ -934,6 +964,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795734249934
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795763830304
       }
     ],
     "17.8 Implement the audit view": [
@@ -941,6 +976,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795734250018
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795763830636
       }
     ],
     "17.9 Wire unavailable and offline states": [
@@ -948,6 +988,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795734250112
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795763832578
       }
     ],
     "18. Checkpoint - Settings Area complete": [
@@ -1567,6 +1612,13 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795761730537
+      }
+    ],
+    "17.10 Write component tests for the Settings Area": [
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795763832810
       }
     ]
   }

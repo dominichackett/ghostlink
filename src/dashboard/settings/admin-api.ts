@@ -27,13 +27,20 @@ export interface SignInResult {
 
 export type ConfigSource = "DATABASE" | "SNAPSHOT" | "SEED_FILE";
 
-/** `GET /api/admin/config`. `config` and `references` are read by the forms of tasks 17.6 and later. */
+/** Rows counted per table or counter, for example `{ frames: 12, tickets: 0 }` (Req 5.10, 5.12). */
+export type ReferenceCountMap = Record<string, number>;
+
+/**
+ * `GET /api/admin/config`. `config` is the active `SystemConfig` without its derived values. `references` is
+ * `group -> key -> slot -> counts`: group `callSigns`, `vehicleClasses` or `returnReasons`, slot `total` (rows that refer to
+ * the key) and, for call signs, `open` (open tickets, active hydration timers, open loads).
+ */
 export interface ConfigView {
   version: number;
   source: ConfigSource | null;
   bootstrap: unknown;
   config: Record<string, unknown>;
-  references: Record<string, Record<string, Record<string, { total: number } & Record<string, unknown>>>>;
+  references: Record<string, Record<string, Record<string, ReferenceCountMap>>>;
 }
 
 export interface AccountRow {

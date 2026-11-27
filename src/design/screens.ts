@@ -46,4 +46,7 @@ export const SCREENS: readonly ScreenEntry[] = [
   { id: "SettingsSignIn", app: "dashboard", module: "src/dashboard/settings/SignInForm.tsx" },
   { id: "SettingsPassword", app: "dashboard", module: "src/dashboard/settings/ChangePasswordForm.tsx" },
   { id: "Settings", app: "dashboard", module: "src/dashboard/settings/SettingsArea.tsx" },
+  // Remove, Retire, discard and Accounts confirmations of the Settings Area (task 17.6). The add and edit dialog, the
+  // Temporary Password dialog and the tables are parts of Settings and are reviewed in its record.
+  { id: "SettingsConfirm", app: "dashboard", module: "src/dashboard/settings/ConfirmDialog.tsx" },
 ];

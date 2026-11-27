@@ -893,8 +893,6 @@ export const settingsLabels = {
     "Settings needs the database. MySQL is unavailable, so Settings cannot sign in or save. " +
     "The Dispatch Dashboard continues with the Config Source in use. Retry when the server has reconnected.",
   offline: "Settings is offline. The GhostLink server was not reached. Check the network connection, then retry.",
-  /** Content pane of an entry whose form this version of Settings does not include yet. */
-  entryMissing: (label: string) => `${label}: the form is not part of this version of Settings. Update GhostLink to edit it.`,
   /** Header values while the configuration is loading or could not be read. */
   metaLoading: "loading",
   metaError: "not loaded",

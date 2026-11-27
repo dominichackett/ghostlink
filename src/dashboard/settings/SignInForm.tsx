@@ -12,6 +12,7 @@ import { Field, firstInvalid } from "../../ui/Field";
 import { Icon } from "../../ui/icons/Icon";
 import { TextInput } from "../../ui/TextInput";
 import type { AdminApi, AdminError, SignInResult } from "./admin-api";
+import { MonoTimes } from "./MonoTimes";
 import styles from "./SettingsForm.module.css";
 
 export interface SignInFieldErrors {
@@ -112,7 +113,8 @@ export function SignInFormView({
         {error ? (
           <p className={styles.error} role="alert" data-part="form-error" data-kind={error.kind}>
             <Icon id="severity-critical" size="md" />
-            <span>{error.message}</span>
+            {/* The end of the Lockout is a time, so it is set in the monospace face (UI-43.4). */}
+            <span><MonoTimes text={error.message} /></span>
           </p>
         ) : null}
         {/* aria-disabled, not disabled, while signing in: a disabled button drops focus to the page (UI-49.1, Req 49.2). */}

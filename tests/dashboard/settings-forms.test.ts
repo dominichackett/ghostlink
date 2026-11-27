@@ -65,6 +65,14 @@ describe("sign-in form (task 17.3)", () => {
     expect(text(html)).not.toMatch(/\b(AM|PM)\b/);
   });
 
+  it("sets the Lockout end time in the monospace face, not the body font (UI-43.4)", () => {
+    const error = describeFailure(429, { lockedUntil: "2025-03-12T22:05:09Z", code: "LOCKED" }, "900", "signin", NOW);
+    const html = signIn({ error });
+    expect(html).toMatch(/<span[^>]*data-part="time"[^>]*>18:05:09 AST \(UTC-4\)<\/span>/);
+    // The sentence around the time stays in the body font.
+    expect(text(html)).toContain("Try again at 18:05:09 AST (UTC-4) , or ask another administrator");
+  });
+
   it("shows the instruction to run npm run admin:create and no form when no account exists (Req 8.17)", () => {
     const html = signIn({ noAccount: true });
     expect(html).toContain('data-state="no-account"');

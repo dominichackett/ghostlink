@@ -1,4 +1,4 @@
-﻿import type { ReactNode } from "react";
+import type { ReactNode } from "react";
 import * as RadixTabs from "@radix-ui/react-tabs";
 import styles from "./Tabs.module.css";
 

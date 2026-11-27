@@ -1,0 +1,125 @@
+/* Layout shared by the entity dialog, the singleton form and the Accounts and audit controls. */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--size-menu-min) * 2), 1fr));
+  gap: var(--space-4) var(--space-5);
+  align-items: start;
+}
+
+/* A dialog holds one column of fields. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border: var(--border-1) solid var(--color-border-subtle);
+  border-radius: var(--radius-1);
+}
+
+.legend {
+  padding: 0 var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  line-height: var(--text-xs-lh);
+}
+
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  max-width: 80ch;
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--text-sm-lh);
+}
+
+.note > svg {
+  flex: none;
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+}
+
+.error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  max-width: 80ch;
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--text-sm-lh);
+  border-left: var(--border-3) solid var(--color-severity-critical);
+}
+
+.error > svg {
+  flex: none;
+  margin-top: var(--space-1);
+  color: var(--color-severity-critical);
+}
+
+.warning {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  max-width: 80ch;
+  padding: var(--space-3) var(--space-4);
+  border-left: var(--border-3) solid var(--color-severity-warning);
+}
+
+.warning-text {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--text-sm-lh);
+}
+
+.warning-text > svg {
+  flex: none;
+  margin-top: var(--space-1);
+  color: var(--color-severity-warning);
+}
+
+.warning-note {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm-lh);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.actions-end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: flex-end;
+}
+
+.dirty {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums slashed-zero;
+}

@@ -31,7 +31,7 @@ Evidence key. Module: `src/dashboard/settings/SignInForm.tsx` (markup `SignInFor
 | UI-43.1 | Fonts are served from the GhostLink server and no request goes to a third-party font service | lint, layout | [x] | browser check: only host 127.0.0.1:3100
 | UI-43.2 | Text font is IBM Plex Sans and monospace font is IBM Plex Mono, taken from the tokens | lint | [x] | CSS reads var(--font-mono) and inherits the rest; lint passes
 | UI-43.3 | Only the named sizes of the type scale are used | lint | [x] | token rules pass
-| UI-43.4 | Every number (tonnage, volume, time, coordinate, speed, countdown, Ticket ID) uses a monospace or tabular-figure setting | lint, visual | [ ] | the lockout time (`18:05:09 AST (UTC-4)`) is inside a sentence in the text font, not mono; open until the message renders the time in a mono span
+| UI-43.4 | Every number (tonnage, volume, time, coordinate, speed, countdown, Ticket ID) uses a monospace or tabular-figure setting | lint, visual | [x] | the lockout time is a mono span (`MonoTimes`); `tests/dashboard/settings-forms.test.ts` checks the markup and the permanent spec `tests/e2e/dashboard/settings.spec.ts` reads the computed font of `14:47:07 AST (UTC-4)` (plexMono) and of the sentence around it (plexSans) in all four dash projects
 | UI-43.5 | Every Call Sign and every source, destination and load status code is monospace and uppercase | lint, visual | [x] | n/a: none on this screen; the command `npm run admin:create` is mono
 | UI-43.6 | Numbers in table columns are right-aligned | visual, manual | [x] | n/a: no table
 

@@ -1,0 +1,28 @@
+/* The table fills the rest of the pane and scrolls inside its own frame (Req 10.16). */
+.table {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: var(--border-1) solid var(--color-border-subtle);
+}
+
+.actions {
+  display: inline-flex;
+  gap: var(--space-2);
+}
+
+/* Row buttons are 28 px tall, the row height, above the 24 px minimum of WCAG 2.5.8. The row clips, so the focus ring sits inside. */
+.row-action {
+  min-width: 0;
+  min-height: var(--size-row-compact);
+  padding: 0 var(--space-3);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs-lh);
+  border-width: var(--border-1);
+}
+
+.row-action:focus-visible {
+  outline-offset: calc(-1 * var(--size-focus-width));
+}
