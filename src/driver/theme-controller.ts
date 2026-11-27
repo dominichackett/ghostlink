@@ -53,7 +53,7 @@ export class ThemeController {
   private handles: unknown[] = [];
   private sensor: LightSensorLike | null = null;
   private unsubVisible: (() => void) | null = null;
-  private readonly cfg: ThemeControllerConfig;
+  private cfg: ThemeControllerConfig;
   private readonly storage: ThemeControllerDeps["storage"];
   private readonly root: AttrTarget | null;
   private readonly meta: AttrTarget | null;
@@ -133,6 +133,17 @@ export class ThemeController {
       this.themeValue = candidate;
       this.apply();
     }
+  }
+
+  /**
+   * New sunrise, sunset or light thresholds from a configuration change. Re-evaluates the theme without a reload; a change
+   * from a light reading still waits for the hold time (ghostlink-admin-maps Req 13.8).
+   */
+  updateConfig(cfg: ThemeControllerConfig): void {
+    this.cfg = cfg;
+    this.pending = null;
+    if (this.lastLux !== undefined) this.onLuxSample(this.lastLux);
+    else this.recheck();
   }
 
   /** Time fallback check. Runs every 60 s and when the page becomes visible. */

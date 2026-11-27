@@ -8,6 +8,7 @@ import { Panel } from "../../ui/Panel";
 import type { AggregateName, InventoryRow, StockCell } from "./inventory-model";
 import { panelStatusFor, type SlotStatus } from "./panel-view";
 import { quantityParts } from "./quantity";
+import type { ReactNode } from "react";
 import styles from "./InventoryPanel.module.css";
 
 export interface InventoryPanelProps {
@@ -15,6 +16,8 @@ export interface InventoryPanelProps {
   status: SlotStatus;
   offline: boolean;
   lastUpdateMs: number | null;
+  /** Action of the error state, for example a retry button for a configuration that did not load. */
+  stateAction?: ReactNode;
 }
 
 function Level({ cell }: { cell: StockCell | null }) {
@@ -49,9 +52,9 @@ const COLUMNS: readonly DataTableColumn<InventoryRow>[] = [
 ];
 
 /** Per-plant quartzite and limestone levels, in tonnes, with the low-stock mark (Req 8.2, 8.3, 8.4). */
-export function InventoryPanel({ rows, status, offline, lastUpdateMs }: InventoryPanelProps) {
+export function InventoryPanel({ rows, status, offline, lastUpdateMs, stateAction }: InventoryPanelProps) {
   return (
-    <Panel panel="inventory" status={panelStatusFor(status, rows.length > 0)} offline={offline} lastUpdateMs={lastUpdateMs}>
+    <Panel panel="inventory" status={panelStatusFor(status, rows.length > 0)} offline={offline} lastUpdateMs={lastUpdateMs} stateAction={stateAction}>
       <DataTable label={inventoryLabels.table} columns={COLUMNS} rows={rows} getRowId={(r) => r.plantCode} />
     </Panel>
   );

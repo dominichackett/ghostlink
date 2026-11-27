@@ -157,64 +157,64 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
 - [x] 8. Checkpoint - Config provider and sync complete
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 9. Test isolation: fixture configuration
+- [x] 9. Test isolation: fixture configuration
   - [x] 9.1 Create the Fixture Configuration
     - Create `tests/fixtures/test-config.ts`: a deeply frozen, typed `SystemConfig` literal with at least one entry per Configuration Part, call sign names different from the Seed File, and does not import `config/system-config`; add `arbConfig`, a fast-check arbitrary for valid configurations, next to it
     - _Requirements: 14.1, 14.2, 14.6_
 
-  - [-]* 9.2 Write a test asserting the Fixture Configuration passes `validateConfig`
+  - [x]* 9.2 Write a test asserting the Fixture Configuration passes `validateConfig`
     - _Requirements: 14.3_
 
-  - [-] 9.3 Migrate existing tests off the Seed File
+  - [x] 9.3 Migrate existing tests off the Seed File
     - Update every test under `tests/` that imports `config/system-config` (for example `tests/server/crew-agent.test.ts`, `demurrage.test.ts`, `demurrage.property.test.ts`, `completion-once.property.test.ts`, `beacon-ack-state.property.test.ts`, `tests/ui/icons-terms.test.ts`, `tests/ui/map.test.ts`) to import `tests/fixtures/test-config.ts` instead, except the one seed test created in task 9.4
     - _Requirements: 14.7_
 
-  - [-] 9.4 Create the dedicated seed file test
+  - [x] 9.4 Create the dedicated seed file test
     - Create `tests/config/seed.test.ts`: asserts the Seed File passes `validateConfig` and that `seedConfig()` against an empty in-memory repo writes every Configuration Part; this is the only test allowed to import `config/system-config`
     - _Requirements: 14.5_
 
-  - [-] 9.5 Add the static no-live-config scan
+  - [x] 9.5 Add the static no-live-config scan
     - Create `tests/design/no-live-config.test.ts`: fails if any file under `tests/` or any `src/**/*.test.ts` file imports `config/system-config`, except `tests/config/seed.test.ts`
     - _Requirements: 14.4_
 
-  - [-] 9.6 Add the ESLint rule banning the static config import outside the seed module
+  - [x] 9.6 Add the ESLint rule banning the static config import outside the seed module
     - Create `eslint-rules/rules/no-static-config.mjs`: reports an import of a specifier ending in `config/system-config` from any file under `src/` other than `src/server/config/config-seed.ts`; register it in `eslint-rules/index.mjs` and `eslint.config.mjs`
     - _Requirements: 13.16_
 
-- [~] 10. Checkpoint - Test isolation complete
+- [x] 10. Checkpoint - Test isolation complete
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 11. Client configuration consumers move to runtime config
-  - [~] 11.1 Implement the Dashboard config store
+  - [-] 11.1 Implement the Dashboard config store
     - Create `src/dashboard/config/config-store.ts`: framework-free store (`getSnapshot`, `subscribe`, `load`, `applyVersion`) that fetches `/api/config`, validates with `isPublicConfig`, swaps once, retries every 5s on failure while keeping the held value, states `loading`/`ready`/`error`
     - Create `src/dashboard/config/ConfigProvider.tsx` and `useConfig()` (React context over the store with `useSyncExternalStore`)
     - _Requirements: 13.5, 13.6, 13.7, 13.13, 13.14_
 
-  - [ ]* 11.2 Write property test for the config store version monotonicity
+  - [-]* 11.2 Write property test for the config store version monotonicity
     - **Property 17: Config client version never regresses**
     - **Validates: Requirements 13.5, 13.6**
 
-  - [~] 11.3 Update `fleet-state.ts`, `MapPanel.tsx`, `inventory-model.ts`, `tonnage-model.ts`, `volume-model.ts` to take configuration at runtime
+  - [-] 11.3 Update `fleet-state.ts`, `MapPanel.tsx`, `inventory-model.ts`, `tonnage-model.ts`, `volume-model.ts` to take configuration at runtime
     - `fleet-state.ts`: take `dayOffsetMinutes` from the snapshot message only, remove the Seed File fallback import
     - `MapPanel.tsx`: use `useConfig()` and pass the config into `buildMapViews`
     - `inventory-model.ts`, `tonnage-model.ts`, `volume-model.ts`: change the module-level `const config = systemConfig` into a function parameter (`config` first), update call sites to pass `useConfig()` or the panel's received config
     - _Requirements: 13.15_
 
-  - [~] 11.4 Update `src/copy/terms.ts`, `src/app/layout.tsx`, and theme consumers
+  - [-] 11.4 Update `src/copy/terms.ts`, `src/app/layout.tsx`, and theme consumers
     - `terms.ts`: make the `ui` parameter of `statusLabels`, `statusLabel`, `statusLabelDisplay` required (remove the Seed File default)
     - `layout.tsx`: set `export const dynamic = "force-dynamic"`, build the theme script per request from `getServices().config.get().ui`, falling back to `config-seed.ts`'s bootstrap values only if services are unavailable (for example during `next build`)
     - `theme-store.ts` and the Driver `ThemeController`: subscribe to configuration changes and re-evaluate the theme
     - _Requirements: 13.8, 13.9, 13.15_
 
-  - [~] 11.5 Update the style guide sample data
+  - [-] 11.5 Update the style guide sample data
     - Create `src/ui/styleguide/sample-config.ts` with local sample data; update `src/ui/styleguide/ComponentSections.tsx` to use it instead of `config/system-config`
     - _Requirements: 13.16_
 
-  - [~] 11.6 Update the Driver App public config client
+  - [-] 11.6 Update the Driver App public config client
     - Update `src/driver/ui/public-config.ts` to import `PublicConfig`/`isPublicConfig` from `config/public-config.ts` (if not already done in task 1.6) and add `refreshPublicConfig(deps)` comparing versions; wire the driver controller to call it on start, on reconnect, and on a `config` event from `/api/tickets/stream`
     - _Requirements: 13.10, 13.11, 13.12_
 
-  - [ ]* 11.7 Write unit tests for the client config migration
+  - [-]* 11.7 Write unit tests for the client config migration
     - Dashboard panels render their loading/error states with no configuration, re-render with new values after a swap, Driver App keeps its screen and Active Ticket across a config refresh, offline Driver App keeps using its cache
     - _Requirements: 13.11, 13.12, 13.13, 13.14_
 

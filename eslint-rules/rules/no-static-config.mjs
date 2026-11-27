@@ -9,21 +9,6 @@ import { normalizePath } from "../util.mjs";
 /** The only module that may import the Seed File. */
 export const SEED_MODULE = "src/server/config/config-seed.ts";
 
-/**
- * TEMPORARY allowlist: files that still import the Seed File until the client configuration consumers move to the runtime
- * config in section 11 of ghostlink-admin-maps/tasks.md. Section 11 migrates each of these files and deletes this list, so
- * the rule then applies to all of src/. Do NOT add a file here. A new file that imports the Seed File must fail lint.
- */
-export const TEMPORARY_ALLOWLIST = Object.freeze([
-  "src/app/layout.tsx",
-  "src/copy/terms.ts",
-  "src/dashboard/fleet-state.ts",
-  "src/dashboard/panels/MapPanel.tsx",
-  "src/dashboard/panels/inventory-model.ts",
-  "src/dashboard/panels/tonnage-model.ts",
-  "src/dashboard/panels/volume-model.ts",
-  "src/ui/styleguide/ComponentSections.tsx",
-]);
 
 const SEED_SPECIFIER = /(^|\/)config\/system-config(\.[cm]?[jt]s)?$/;
 
@@ -40,9 +25,6 @@ export function isSeedModule(filename) {
   return endsWithPath(filename, SEED_MODULE);
 }
 
-export function isTemporarilyAllowed(filename) {
-  return TEMPORARY_ALLOWLIST.some((rel) => endsWithPath(filename, rel));
-}
 
 export default {
   meta: {
@@ -55,7 +37,7 @@ export default {
   },
   create(context) {
     const filename = context.filename ?? context.getFilename();
-    if (!isUnderSrc(filename) || isSeedModule(filename) || isTemporarilyAllowed(filename)) return {};
+    if (!isUnderSrc(filename) || isSeedModule(filename)) return {};
     const check = (node, source) => {
       if (typeof source === "string" && SEED_SPECIFIER.test(source)) {
         context.report({ node, messageId: "seed", data: { source } });

@@ -161,7 +161,7 @@ export interface TicketStreamOptions {
  */
 export async function handleTicketStream(request: Request, opts: TicketStreamOptions = {}): Promise<Response> {
   const callSign = requireProvisionedCallSign(new URL(request.url).searchParams);
-  const { ticketPush, sync } = getServices();
+  const { ticketPush, sync, config } = getServices();
   if (!ticketPush || !sync) throw unavailable();
   const signal = opts.signal ?? request.signal;
 
@@ -189,6 +189,7 @@ export async function handleTicketStream(request: Request, opts: TicketStreamOpt
   }
 
   let closePresence: (() => void) | undefined;
+  let unsubscribeConfig: (() => void) | undefined;
   let timer: ReturnType<typeof setInterval> | undefined;
   let controllerRef: ReadableStreamDefaultController<Uint8Array> | undefined;
   const cleanup = () => {
@@ -196,6 +197,7 @@ export async function handleTicketStream(request: Request, opts: TicketStreamOpt
     closed = true;
     if (timer !== undefined) clearInterval(timer);
     unsubscribe();
+    unsubscribeConfig?.();
     closePresence?.();
     try {
       controllerRef?.close();
@@ -216,6 +218,15 @@ export async function handleTicketStream(request: Request, opts: TicketStreamOpt
       for (const t of initial) emit(t);
       ready = true;
       for (const t of buffered.splice(0)) emit(t);
+      // A named `config` event tells the Driver App to refetch `/api/config` (ghostlink-admin-maps Req 13.10). It is not
+      // a default `message` event, so the ticket handler of the client never sees it.
+      unsubscribeConfig = config?.subscribe((change) => {
+        try {
+          write(`event: config\ndata: ${JSON.stringify({ version: change.version })}\n\n`);
+        } catch {
+          cleanup();
+        }
+      });
       timer = setInterval(() => {
         try {
           write(": keep-alive\n\n");

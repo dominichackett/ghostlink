@@ -1,5 +1,4 @@
 // One term per Glossary concept (Req 48.3, 48.6). Messages follow object, condition, action.
-import systemConfig from "../../config/system-config";
 import type { TicketStatusLabelKey, UiConfig } from "../../config/config-schema";
 import { formatCode } from "./format";
 
@@ -31,14 +30,14 @@ export type TermKey = keyof typeof terms;
 
 /** Status labels come from `ui.statusLabels` of the System Configuration (Req 48.3). */
 export function statusLabels(
-  ui: Pick<UiConfig, "statusLabels"> = systemConfig.ui,
+  ui: Pick<UiConfig, "statusLabels">,
 ): Record<TicketStatusLabelKey, string> {
   return ui.statusLabels;
 }
 
 export function statusLabel(
   key: TicketStatusLabelKey,
-  ui: Pick<UiConfig, "statusLabels"> = systemConfig.ui,
+  ui: Pick<UiConfig, "statusLabels">,
 ): string {
   return ui.statusLabels[key];
 }
@@ -46,7 +45,7 @@ export function statusLabel(
 /** Upper-case form for badges and buttons. */
 export function statusLabelDisplay(
   key: TicketStatusLabelKey,
-  ui: Pick<UiConfig, "statusLabels"> = systemConfig.ui,
+  ui: Pick<UiConfig, "statusLabels">,
 ): string {
   return formatCode(statusLabel(key, ui));
 }
@@ -99,6 +98,9 @@ export function wakeLockWarningMessage(): string {
 export function backgroundNoticeMessage(): string {
   return "Beaconing pauses while the app is in the background or the screen is locked. Keep the app open.";
 }
+
+/** Retry action of a Dashboard panel whose configuration could not be loaded (ghostlink-admin-maps Req 13.14). */
+export const configStateLabels = { retry: "RETRY" } as const;
 
 export function configUnavailableMessage(): string {
   return "Configuration is unavailable. The server was not reached and nothing is cached. Connect to the GhostLink network and retry.";

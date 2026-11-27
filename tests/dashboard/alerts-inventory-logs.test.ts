@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { testConfig } from "../fixtures/test-config";
 import { FleetState } from "../../src/dashboard/fleet-state";
 import { buildBillingRows, formatWait } from "../../src/dashboard/panels/billing-model";
 import { buildHydrationRows, formatRemaining, minuteOf } from "../../src/dashboard/panels/hydration-model";
@@ -169,25 +170,25 @@ describe("Alert Area contents (Req 8.4, 11.6, 30.18, 31.13, 36.7, 46.6)", () => 
 
 describe("OPEN action (Req 30.18, 36.7)", () => {
   afterEach(() => { registerVolumeCorrectionOpener(() => undefined)(); });
-  const tonnageRows = buildTonnageRows([{ id: 7, callSign: "DUMP-01", tonnageTenths: 185, tonnageSource: "ESTIMATED", sourceCode: 1, destCode: 0x10, ts: iso(T0) }]);
+  const tonnageRows = buildTonnageRows(testConfig, [{ id: 7, callSign: "TD-01", tonnageTenths: 185, tonnageSource: "ESTIMATED", sourceCode: 1, destCode: 0x10, ts: iso(T0) }]);
   const alert = (id: string, over: Partial<AlertItem>): AlertItem => ({
-    id, type: "TONNAGE_REVIEW", createdMs: T0, subject: "DUMP-01", detail: "", status: "ACTIVE", ...over,
+    id, type: "TONNAGE_REVIEW", createdMs: T0, subject: "TD-01", detail: "", status: "ACTIVE", ...over,
   });
 
   it("opens the tonnage correction of the linked entry with the Vehicle Class bounds", () => {
-    const r = resolveOpen(alert("alert-2", { ref: { serverId: 2, tonnageLogId: 7, callSign: "DUMP-01" } }), tonnageRows);
-    expect(r).toEqual({ kind: "tonnage", target: { id: 7, callSign: "DUMP-01", currentTenths: 185, bounds: { minTenths: 50, maxTenths: 300 } } });
+    const r = resolveOpen(testConfig, alert("alert-2", { ref: { serverId: 2, tonnageLogId: 7, callSign: "TD-01" } }), tonnageRows);
+    expect(r).toEqual({ kind: "tonnage", target: { id: 7, callSign: "TD-01", currentTenths: 185, bounds: { minTenths: 50, maxTenths: 300 } } });
   });
 
   it("says so when the tonnage entry does not exist yet", () => {
-    const r = resolveOpen(alert("alert-2", { ref: { serverId: 2, tonnageLogId: null } }), tonnageRows);
+    const r = resolveOpen(testConfig, alert("alert-2", { ref: { serverId: 2, tonnageLogId: null } }), tonnageRows);
     expect(r).toMatchObject({ kind: "notice" });
-    expect((r as { text: string }).text).toContain("DUMP-01 has no tonnage entry yet");
+    expect((r as { text: string }).text).toContain("TD-01 has no tonnage entry yet");
   });
 
   it("says so when the pour names no ticket, because there is no ticket volume to correct against", () => {
     const a = alert("alert-3", { type: "VOLUME_REVIEW", subject: "MIX-01", ref: { serverId: 3, ticketId: null, callSign: "MIX-01" } });
-    expect(resolveOpen(a, tonnageRows)).toEqual({
+    expect(resolveOpen(testConfig, a, tonnageRows)).toEqual({
       kind: "notice",
       text: "The pour of MIX-01 names no ticket, so its volumes cannot be corrected here. Check the pour with the driver, then acknowledge the alert.",
     });
@@ -196,7 +197,7 @@ describe("OPEN action (Req 30.18, 36.7)", () => {
     const seen: unknown[] = [];
     const unregister = registerVolumeCorrectionOpener((t) => seen.push(t));
     const a = alert("alert-3", { type: "VOLUME_REVIEW", subject: "MIX-01", ref: { serverId: 3, ticketId: 10482, callSign: "MIX-01" } });
-    const r = resolveOpen(a, tonnageRows);
+    const r = resolveOpen(testConfig, a, tonnageRows);
     expect(r).toEqual({ kind: "volume", target: { alertId: "alert-3", ticketId: 10482, callSign: "MIX-01" } });
     if (r?.kind === "volume") currentVolumeCorrectionOpener()?.(r.target);
     expect(seen).toEqual([{ alertId: "alert-3", ticketId: 10482, callSign: "MIX-01" }]);
@@ -205,7 +206,7 @@ describe("OPEN action (Req 30.18, 36.7)", () => {
   });
 
   it("has no OPEN result for other alert types", () => {
-    expect(resolveOpen(alert("x", { type: "LOW_STOCK" }), tonnageRows)).toBeNull();
+    expect(resolveOpen(testConfig, alert("x", { type: "LOW_STOCK" }), tonnageRows)).toBeNull();
   });
 });
 
@@ -315,7 +316,7 @@ describe("tonnage rows (Req 10.3, 10.5, 10.6, 30.12)", () => {
   });
 
   it("totals per source-destination pair with the ESTIMATED portion", () => {
-    const rows = buildTonnageRows([
+    const rows = buildTonnageRows(testConfig, [
       entry(1, 185, "ENTERED", DestinationCode.BLOCK_PLANT, { scaleTicket: "ST-1" }),
       entry(2, 200, "ESTIMATED", DestinationCode.BLOCK_PLANT),
       entry(3, 120, "ESTIMATED", DestinationCode.CONCRETE_PLANT_2),
@@ -331,7 +332,7 @@ describe("tonnage rows (Req 10.3, 10.5, 10.6, 30.12)", () => {
   });
 
   it("counts an entry with no recognised source in the total but not in the ESTIMATED portion", () => {
-    const rows = buildTonnageRows([entry(1, 100, "SCALE", DestinationCode.BLOCK_PLANT)]);
+    const rows = buildTonnageRows(testConfig, [entry(1, 100, "SCALE", DestinationCode.BLOCK_PLANT)]);
     expect(rows[0]!.source).toBeNull();
     expect(cumulativeByRoute(rows)[0]).toMatchObject({ totalTenths: 100, estimatedTenths: 0 });
   });
@@ -350,7 +351,7 @@ describe("tonnage rows (Req 10.3, 10.5, 10.6, 30.12)", () => {
 
 describe("inventory rows (Req 8.2, 8.3, 8.4)", () => {
   it("makes one row per plant with both aggregates and marks a level below its threshold", () => {
-    const rows = buildInventoryRows([
+    const rows = buildInventoryRows(testConfig, [
       { plantCode: "BLOCK_PLANT", aggregate: "QUARTZITE", levelTenths: 800, updatedAt: iso(T0) },
       { plantCode: "BLOCK_PLANT", aggregate: "LIMESTONE", levelTenths: 1500, updatedAt: iso(T0 - 5000) },
       { plantCode: "CONCRETE_PLANT_2", aggregate: "LIMESTONE", levelTenths: -20, updatedAt: iso(T0) },

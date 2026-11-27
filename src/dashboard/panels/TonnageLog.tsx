@@ -11,6 +11,7 @@ import { Icon } from "../../ui/icons/Icon";
 import { Num } from "../../ui/Num";
 import { PanelState } from "../../ui/PanelState";
 import type { PanelSlotProps } from "../console/slots";
+import { usePanelConfig } from "../config/ConfigProvider";
 import { defaultDashboardApi, type DashboardApi } from "./api";
 import { tabViewFor } from "./panel-view";
 import { quantityParts } from "./quantity";
@@ -82,7 +83,8 @@ function useTonnageAudit(api: DashboardApi, entryId: number | null, stamp: strin
  */
 export function TonnageLog({ snapshot, status, offline, lastUpdateMs, api: apiProp }: TonnageLogProps) {
   const api = useMemo(() => apiProp ?? defaultDashboardApi(), [apiProp]);
-  const rows = useMemo(() => buildTonnageRows(snapshot.tonnageToday), [snapshot.tonnageToday]);
+  const { config, status: panelStatus, stateAction } = usePanelConfig(status);
+  const rows = useMemo(() => (config ? buildTonnageRows(config, snapshot.tonnageToday) : []), [config, snapshot.tonnageToday]);
   const routes = useMemo(() => cumulativeByRoute(rows), [rows]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [target, setTarget] = useState<CorrectionTarget | null>(null);
@@ -114,14 +116,14 @@ export function TonnageLog({ snapshot, status, offline, lastUpdateMs, api: apiPr
           onClick={(e) => {
             returnFocus.current = e.currentTarget;
             setSelectedId(r.id);
-            setTarget(targetOf(r));
+            if (config) setTarget(targetOf(config, r));
           }}
         >
           {tonnageLabels.correct}
         </Button>
       ),
     },
-  ], []);
+  ], [config]);
 
   const close = useCallback(() => setTarget(null), []);
   const onApplied = useCallback(() => {
@@ -129,8 +131,8 @@ export function TonnageLog({ snapshot, status, offline, lastUpdateMs, api: apiPr
     setApplied((n) => n + 1);
   }, []);
 
-  const view = tabViewFor(status, offline, rows.length > 0);
-  if (view.state) return <PanelState panel="logs" tab="TONNAGE" state={view.state} lastUpdateMs={lastUpdateMs} />;
+  const view = tabViewFor(panelStatus, offline, rows.length > 0);
+  if (view.state) return <PanelState panel="logs" tab="TONNAGE" state={view.state} lastUpdateMs={lastUpdateMs} action={view.state === "error" ? stateAction : undefined} />;
 
   return (
     <div className={styles.root}>

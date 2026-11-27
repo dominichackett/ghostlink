@@ -50,10 +50,10 @@ describe("IconButton (Req 48.2)", () => {
 
 describe("status labels (Req 48.3, 49.4)", () => {
   it("equals the configured terms for every key", () => {
-    expect(statusLabels()).toEqual(systemConfig.ui.statusLabels);
+    expect(statusLabels(systemConfig.ui)).toEqual(systemConfig.ui.statusLabels);
     for (const key of TICKET_STATUS_LABEL_KEYS) {
-      expect(statusLabel(key)).toBe(systemConfig.ui.statusLabels[key]);
-      expect(statusLabelDisplay(key)).toBe(systemConfig.ui.statusLabels[key].toUpperCase());
+      expect(statusLabel(key, systemConfig.ui)).toBe(systemConfig.ui.statusLabels[key]);
+      expect(statusLabelDisplay(key, systemConfig.ui)).toBe(systemConfig.ui.statusLabels[key].toUpperCase());
     }
   });
 

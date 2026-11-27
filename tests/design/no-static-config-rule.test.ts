@@ -1,3 +1,4 @@
+import * as ruleModule from "../../eslint-rules/rules/no-static-config.mjs";
 import { RuleTester } from "eslint";
 import fs from "node:fs";
 import path from "node:path";
@@ -6,9 +7,7 @@ import tsParser from "@typescript-eslint/parser";
 import plugin from "../../eslint-rules/index.mjs";
 import {
   isSeedModule,
-  isTemporarilyAllowed,
   SEED_MODULE,
-  TEMPORARY_ALLOWLIST,
 } from "../../eslint-rules/rules/no-static-config.mjs";
 
 // ESLint rule ghostlink/no-static-config (ghostlink-admin-maps Req 13.16).
@@ -27,14 +26,12 @@ const tester = new RuleTester({
 
 // Built from two pieces so that the static scan of tests/ (no-live-config.test.ts) sees no import of the Seed File here.
 const SEED = "config/" + "system-config";
-const fresh = "src/dashboard/panels/NewPanel.tsx"; // not on the allowlist
+const fresh = "src/dashboard/panels/NewPanel.tsx";
 
 tester.run("no-static-config", plugin.rules["no-static-config"], {
   valid: [
     // The seed module is the one allowed importer.
     { code: `import { systemConfig } from "../../../${SEED}";`, filename: "src/server/config/config-seed.ts" },
-    // A listed file (temporary, until section 11).
-    { code: `import systemConfig from "../../../${SEED}";`, filename: "src/dashboard/panels/MapPanel.tsx" },
     // Other imports and files outside src/ are not this rule's business.
     { code: `import { validateConfig } from "../../config/config-schema";`, filename: fresh },
     { code: `import { systemConfig } from "../${SEED}";`, filename: "scripts/tool.ts" },
@@ -57,39 +54,34 @@ tester.run("no-static-config", plugin.rules["no-static-config"], {
   ],
 });
 
-describe("no-static-config allowlist", () => {
-  it("lists exactly the files that still import the Seed File until section 11", () => {
-    expect([...TEMPORARY_ALLOWLIST].sort()).toEqual(
-      [
-        "src/app/layout.tsx",
-        "src/copy/terms.ts",
-        "src/dashboard/fleet-state.ts",
-        "src/dashboard/panels/MapPanel.tsx",
-        "src/dashboard/panels/inventory-model.ts",
-        "src/dashboard/panels/tonnage-model.ts",
-        "src/dashboard/panels/volume-model.ts",
-        "src/ui/styleguide/ComponentSections.tsx",
-      ].sort(),
-    );
+describe("no-static-config has no allowlist", () => {
+  it("exports no allowlist and no allowlist check, so the rule applies to all of src/", () => {
+    expect(Object.keys(ruleModule).sort()).toEqual(["SEED_MODULE", "default", "isSeedModule"]);
   });
 
-  it("never lists server code or the seed module, and every entry exists", () => {
+  it("reports each file that used to be allowlisted", () => {
+    const former = [
+      "src/app/layout.tsx",
+      "src/copy/terms.ts",
+      "src/dashboard/fleet-state.ts",
+      "src/dashboard/panels/MapPanel.tsx",
+      "src/dashboard/panels/inventory-model.ts",
+      "src/dashboard/panels/tonnage-model.ts",
+      "src/dashboard/panels/volume-model.ts",
+      "src/ui/styleguide/ComponentSections.tsx",
+    ];
     const root = path.resolve(__dirname, "../..");
-    for (const rel of TEMPORARY_ALLOWLIST) {
-      expect(rel.startsWith("src/server/"), rel).toBe(false);
-      expect(fs.existsSync(path.join(root, rel)), rel).toBe(true);
+    for (const rel of former) {
+      const text = fs.readFileSync(path.join(root, rel), "utf8");
+      expect(text.includes(SEED), `${rel} must not import the Seed File`).toBe(false);
     }
-    expect(TEMPORARY_ALLOWLIST).not.toContain(SEED_MODULE);
+    expect(SEED_MODULE).toBe("src/server/config/config-seed.ts");
   });
 
-  it("matches paths by full relative path, not by suffix of a name", () => {
-    expect(isTemporarilyAllowed("C:\\projects\\ghostlink\\src\\copy\\terms.ts")).toBe(true);
-    expect(isTemporarilyAllowed("src/copy/more-terms.ts")).toBe(false);
-    expect(isTemporarilyAllowed("src/other/copy/terms.ts")).toBe(false);
+  it("matches the seed module by full relative path, not by suffix of a name", () => {
     expect(isSeedModule("src/server/config/config-seed.ts")).toBe(true);
     expect(isSeedModule("src/server/config/other-config-seed.ts")).toBe(false);
   });
-
   it("is registered as an error in eslint.config.mjs, not a warning", () => {
     const text = fs.readFileSync(path.resolve(__dirname, "../../eslint.config.mjs"), "utf8");
     const entries = [...text.matchAll(/"ghostlink\/no-static-config":\s*"(\w+)"/g)].map((m) => m[1]);

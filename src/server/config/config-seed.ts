@@ -10,6 +10,15 @@ export function bootstrapSettings(): SystemConfig["db"] {
   return structuredClone((systemConfig as SystemConfig).db);
 }
 
+/**
+ * Theme times of the Seed File, for the root layout when the services are not available, for example during
+ * `next build` (ghostlink-admin-maps Req 13.9). Never used while a configuration is active.
+ */
+export function bootstrapTheme(): { sunriseLocal: string; sunsetLocal: string } {
+  const { sunriseLocal, sunsetLocal } = (systemConfig as SystemConfig).ui;
+  return { sunriseLocal, sunsetLocal };
+}
+
 export type SeedResult =
   | { ok: true; config: SystemConfig }
   | { ok: false; errors: string[] };

@@ -12,6 +12,8 @@ import { SyncClient } from "../sync-client";
 import {
   DEFAULT_MAX_BACKOFF_MS, TransmitStation, type CourtesySettings,
 } from "../transmit-station";
+import { ConfigProvider } from "../config/ConfigProvider";
+import { announcedConfigVersion, ConfigStore } from "../config/config-store";
 import { Console, type ConsoleProps } from "./Console";
 import { RadioListenController } from "./header-controls";
 
@@ -49,7 +51,15 @@ async function loadCourtesySettings(): Promise<CourtesySettings> {
 function createRuntime() {
   const modem = createDashboardModem();
   let station: TransmitStation | undefined;
-  const client = new SyncClient({ onMessage: (message) => station?.onServerMessage(message) });
+  const config = new ConfigStore();
+  const client = new SyncClient({
+    onMessage: (message) => {
+      station?.onServerMessage(message);
+      // A `config` message or the snapshot's `configVersion` that is newer than the held version loads the config (Req 13.5).
+      const version = announcedConfigVersion(message as { type?: unknown });
+      if (version !== null) config.applyVersion(version);
+    },
+  });
   const receiver = createDashboardReceiver(client, modem);
   const listen = new RadioListenController(receiver);
   station = new TransmitStation({
@@ -62,26 +72,33 @@ function createRuntime() {
     settings: loadCourtesySettings,
     send: (message) => client.send(message),
   });
-  return { client, receiver, listen, station };
+  return { client, receiver, listen, station, config };
 }
 
 export function ConsoleHost(props: Omit<ConsoleProps, "client" | "radio" | "radioBusy" | "radioError" | "radioRemembered" | "onRadioListen" | "onRadioStop">) {
-  const [{ client, receiver, listen, station }] = useState(createRuntime);
+  const [{ client, receiver, listen, station, config }] = useState(createRuntime);
   const radio = useSyncExternalStore(receiver.subscribe, receiver.getSnapshot, receiver.getSnapshot);
   // Storage is not readable on the server, so the first render says "not remembered" and the client snapshot follows.
   const remembered = useSyncExternalStore(listen.subscribe, listen.getSnapshot, () => false);
   // The Transmit Station tells the server when the audio input permission changes (Req 32.9).
   useEffect(() => receiver.subscribe(() => station.refreshAudio()), [receiver, station]);
+  // The Config Client loads at mount, retries every 5 s on failure and stops with the page (Req 13.5, 13.6).
+  useEffect(() => {
+    void config.load();
+    return () => config.stop();
+  }, [config]);
   return (
-    <Console
-      {...props}
-      client={client}
-      radio={radio.state}
-      radioBusy={radio.busy}
-      radioError={radio.error}
-      radioRemembered={remembered}
-      onRadioListen={() => void listen.listen()}
-      onRadioStop={() => listen.stop()}
-    />
+    <ConfigProvider store={config} autoLoad={false}>
+      <Console
+        {...props}
+        client={client}
+        radio={radio.state}
+        radioBusy={radio.busy}
+        radioError={radio.error}
+        radioRemembered={remembered}
+        onRadioListen={() => void listen.listen()}
+        onRadioStop={() => listen.stop()}
+      />
+    </ConfigProvider>
   );
 }

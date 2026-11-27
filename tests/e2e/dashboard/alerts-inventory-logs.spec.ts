@@ -1,8 +1,13 @@
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { formatLocalTime } from "../../../src/copy/format";
-import { destinationName, sourceName } from "../../../src/dashboard/panels/tonnage-model";
+import { destinationName as destinationNameOf, sourceName as sourceNameOf } from "../../../src/dashboard/panels/tonnage-model";
+import { testConfig } from "../../fixtures/test-config";
 import { SourceCode, DestinationCode } from "../../../src/protocol/types";
 import { checkAxe, expectNoScroll, themeFor } from "../helpers";
+
+// Site names come from the Fixture Configuration, which carries the same names as the seeded database the e2e run uses.
+const sourceName = (code: number | null) => sourceNameOf(testConfig, code);
+const destinationName = (code: number | null) => destinationNameOf(testConfig, code);
 import {
   FIXED_TIME, OPS_ALERT_ORDER, OPS_AUDIT, OPS_TONNAGE, openConsole, waitForConsole, type ConsoleHandle, type PanelStateName,
 } from "../helpers/dashboard";

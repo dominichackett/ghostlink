@@ -156,6 +156,8 @@ export interface EventSourceLike {
   onopen: ((e: unknown) => void) | null;
   onmessage: ((e: { data: string }) => void) | null;
   onerror: ((e: unknown) => void) | null;
+  /** Named events. The server sends config on a configuration change (ghostlink-admin-maps Req 13.10). */
+  addEventListener?(type: string, listener: (e: { data: string }) => void): void;
   close(): void;
 }
 
@@ -193,6 +195,11 @@ export interface TicketReceiverDeps {
    */
   onCancel?: (ticket: ReceivedTicket, info: { wasActive: boolean }) => void;
   onError?: (message: string, error?: unknown) => void;
+  /**
+   * The stream opened, or the server sent a config event with ersion. The Driver App refreshes its configuration (Req 13.10).
+   * ersion is null when the stream only opened.
+   */
+  onConfigSignal?: (version: number | null) => void;
 }
 
 const ticketKey = (ticketId: number) => ticketId;
@@ -452,7 +459,17 @@ export class TicketReceiver {
       if (gen !== this.generation) return;
       this.sseOpen = true;
       this.stopPolling();
+      this.deps.onConfigSignal?.(null);
     };
+    es.addEventListener?.("config", (e) => {
+      if (gen !== this.generation) return;
+      try {
+        const v = (JSON.parse(e.data) as { version?: unknown }).version;
+        this.deps.onConfigSignal?.(typeof v === "number" && Number.isFinite(v) ? v : null);
+      } catch {
+        this.deps.onConfigSignal?.(null);
+      }
+    });
     es.onmessage = (e) => {
       if (gen !== this.generation) return;
       try {

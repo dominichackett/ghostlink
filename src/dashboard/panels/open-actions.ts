@@ -6,7 +6,7 @@
 // shows a line in the Alert Area that says so and the alert stays active.
 import { tonnageEntryMissingMessage, volumeCorrectionNoTicketMessage } from "../../copy/alert-text";
 import type { AlertItem } from "../../ui/alerts/severity";
-import { boundsOf, type TonnageRow } from "./tonnage-model";
+import { boundsOf, type TonnageConfig, type TonnageRow } from "./tonnage-model";
 import type { CorrectionTarget } from "./tonnage-correction";
 
 export interface VolumeCorrectionTarget {
@@ -42,7 +42,7 @@ export type OpenResult =
  * Decides what `OPEN` does for `alert`. `tonnage` is the tonnage list of the operational day, which holds the current
  * tonnage of the entry for the dialog.
  */
-export function resolveOpen(alert: AlertItem, tonnage: readonly TonnageRow[]): OpenResult | null {
+export function resolveOpen(config: TonnageConfig, alert: AlertItem, tonnage: readonly TonnageRow[]): OpenResult | null {
   const ref = alert.ref ?? {};
   if (alert.type === "TONNAGE_REVIEW") {
     const callSign = ref.callSign ?? alert.subject;
@@ -51,8 +51,8 @@ export function resolveOpen(alert: AlertItem, tonnage: readonly TonnageRow[]): O
     return {
       kind: "tonnage",
       target: row
-        ? { id: row.id, callSign: row.callSign, currentTenths: row.tenths, bounds: boundsOf(row.callSign) }
-        : { id: ref.tonnageLogId, callSign, currentTenths: null, bounds: boundsOf(callSign) },
+        ? { id: row.id, callSign: row.callSign, currentTenths: row.tenths, bounds: boundsOf(config, row.callSign) }
+        : { id: ref.tonnageLogId, callSign, currentTenths: null, bounds: boundsOf(config, callSign) },
     };
   }
   if (alert.type === "VOLUME_REVIEW") {

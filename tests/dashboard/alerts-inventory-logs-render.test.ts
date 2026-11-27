@@ -1,6 +1,7 @@
 import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { testPublicConfig, renderWithConfig } from "../fixtures/test-public-config";
 import { FleetState } from "../../src/dashboard/fleet-state";
 import { consoleSlots, type PanelSlotProps } from "../../src/dashboard/console/slots";
 import "../../src/dashboard/panels/register";
@@ -70,7 +71,8 @@ function slotProps(s: { fleet: FleetState; client: SyncClient }, over: Partial<P
   };
 }
 
-const html = (c: ComponentType<never>, props: object) => renderToStaticMarkup(createElement(c as ComponentType<object>, props));
+// Rendered inside a Config Client that holds the Fixture Configuration, as the console does once the config is loaded.
+const html = (c: ComponentType<never>, props: object) => renderWithConfig(c, props);
 const text = (out: string) =>
   out.replace(/<[^>]+>/g, " ").replace(/&gt;/g, ">").replace(/&lt;/g, "<").replace(/&quot;/g, '"').replace(/&amp;/g, "&")
     .replace(/&nbsp;|\u00A0/g, " ").replace(/\s+/g, " ");
@@ -147,7 +149,7 @@ describe("AlertsPanel markup (Req 8.4, 8.5, 11.6, 30.18, 31.13, 36.7, 46.5-46.7)
 });
 
 describe("InventoryPanel markup (Req 8.2, 8.3, 8.4)", () => {
-  const rows = buildInventoryRows(seeded().inventory);
+  const rows = buildInventoryRows(testPublicConfig, seeded().inventory);
   const base = { rows, status: "ready" as const, offline: false, lastUpdateMs: T0 };
 
   it("lists the plant with both aggregates in tonnes and marks a low level with text", () => {

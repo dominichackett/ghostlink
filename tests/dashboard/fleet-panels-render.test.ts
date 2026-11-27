@@ -1,6 +1,7 @@
-import { createElement, type ComponentType } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import type { ComponentType } from "react";
 import { describe, expect, it } from "vitest";
+import { testConfig } from "../fixtures/test-config";
+import { renderWithConfig } from "../fixtures/test-public-config";
 import { consoleSlots, type CounterSlotProps, type PanelSlotProps } from "../../src/dashboard/console/slots";
 import "../../src/dashboard/panels/register";
 import { ChannelDisplay } from "../../src/dashboard/panels/ChannelDisplay";
@@ -50,7 +51,8 @@ function ready(): FleetSnapshot {
   return s.getSnapshot();
 }
 
-const html = (c: ComponentType<never>, props: object) => renderToStaticMarkup(createElement(c as ComponentType<object>, props));
+// Rendered inside a Config Client that holds the Fixture Configuration, as the console does once the config is loaded.
+const html = (c: ComponentType<never>, props: object) => renderWithConfig(c, props);
 
 function slotProps(snapshot: FleetSnapshot, over: Partial<PanelSlotProps> = {}): PanelSlotProps {
   return {
@@ -62,7 +64,7 @@ function slotProps(snapshot: FleetSnapshot, over: Partial<PanelSlotProps> = {}):
 describe("FleetPanel markup (Req 6.3, 28.8, 44.2, 46.4)", () => {
   const snap = ready();
   const rows = buildFleetRows(snap, T0);
-  const base = { rows, status: "ready" as const, offline: false, lastUpdateMs: T0 };
+  const base = { rows, ui: testConfig.ui, status: "ready" as const, offline: false, lastUpdateMs: T0 };
 
   it("renders a grid of call signs with configured status labels, 24-hour times and units", () => {
     const out = html(FleetPanel, base);
@@ -118,7 +120,7 @@ describe("FramesTab and FrameList markup (Req 6.1, 6.8)", () => {
   const snap = ready();
 
   it("lists frames newest first with Channel, source, destination, coordinates and times", () => {
-    const out = html(FrameList, { rows: buildFrameRows(snap.frames) });
+    const out = html(FrameList, { rows: buildFrameRows(snap.frames), ui: testConfig.ui });
     expect(out).toContain('aria-label="Frames"');
     expect(out.indexOf("DT-03")).toBeLessThan(out.indexOf("RM-07"));
     for (const t of ["TAPANA_QTZ", "BLOCK_PLANT", "10.6000, -61.3000", "14:31:57", "14:31:47", "RADIO", "INTERNET", "EN ROUTE"]) expect(out).toContain(t);

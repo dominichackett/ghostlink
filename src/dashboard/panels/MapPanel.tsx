@@ -1,10 +1,10 @@
 "use client";
 import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
-import systemConfig from "../../../config/system-config";
 import { Panel, type PanelStatus } from "../../ui/Panel";
 import { MapView } from "../../ui/map/MapView";
 import type { MapTheme } from "../../design/map-style";
 import type { FleetSnapshot } from "../fleet-state";
+import { usePanelConfig } from "../config/ConfigProvider";
 import { buildMapViews } from "./map-model";
 import { panelStatusFor, type SlotStatus } from "./panel-view";
 
@@ -34,14 +34,15 @@ export function MapPanel({ snapshot, status, offline, lastUpdateMs }: MapPanelPr
   const theme = useMapTheme();
   const [failed, setFailed] = useState(false);
   const { trucks: truckSource, tickets } = snapshot;
+  const { config, status: configStatus, stateAction } = usePanelConfig(status);
   const views = useMemo(
-    () => buildMapViews({ trucks: truckSource, tickets }, systemConfig),
-    [truckSource, tickets],
+    () => (config ? buildMapViews({ trucks: truckSource, tickets }, config) : { trucks: [], sites: [] }),
+    [config, truckSource, tickets],
   );
   const onError = useCallback(() => setFailed(true), []);
-  const panelStatus: PanelStatus = failed ? "error" : panelStatusFor(status, views.trucks.length > 0);
+  const panelStatus: PanelStatus = failed ? "error" : panelStatusFor(configStatus, views.trucks.length > 0);
   return (
-    <Panel panel="map" status={panelStatus} offline={offline} lastUpdateMs={lastUpdateMs}>
+    <Panel panel="map" status={panelStatus} offline={offline} lastUpdateMs={lastUpdateMs} stateAction={stateAction}>
       <MapView theme={theme} trucks={views.trucks} sites={views.sites} onError={onError} />
     </Panel>
   );

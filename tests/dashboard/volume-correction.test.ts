@@ -261,7 +261,7 @@ describe("Volume Review alert link (Req 36.7)", () => {
   it("hands the alert to the registered dialog and removes it again", () => {
     const seen: unknown[] = [];
     const off = registerVolumeCorrectionOpener((t) => seen.push(t));
-    const r = resolveOpen(alert(10482), []);
+    const r = resolveOpen(systemConfig, alert(10482), []);
     expect(r).toEqual({ kind: "volume", target: { alertId: "alert-3", ticketId: 10482, callSign: "MIX-01" } });
     if (r?.kind === "volume") currentVolumeCorrectionOpener()?.(r.target);
     expect(seen).toHaveLength(1);
@@ -270,8 +270,8 @@ describe("Volume Review alert link (Req 36.7)", () => {
   });
 
   it("no longer says the control is unavailable", () => {
-    expect(resolveOpen(alert(10482), [])).toMatchObject({ kind: "volume" });
-    expect(resolveOpen(alert(null), [])).toMatchObject({ kind: "notice", text: expect.stringContaining("names no ticket") });
+    expect(resolveOpen(systemConfig, alert(10482), [])).toMatchObject({ kind: "volume" });
+    expect(resolveOpen(systemConfig, alert(null), [])).toMatchObject({ kind: "notice", text: expect.stringContaining("names no ticket") });
   });
 });
 

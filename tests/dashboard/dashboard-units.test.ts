@@ -10,6 +10,7 @@
 import { createElement, type ComponentType } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { testConfig } from "../fixtures/test-config";
 import { FleetState } from "../../src/dashboard/fleet-state";
 import { AlertsPanel } from "../../src/dashboard/panels/AlertsPanel";
 import { FleetPanel } from "../../src/dashboard/panels/FleetPanel";
@@ -103,7 +104,7 @@ describe("load status colours (Req 6.3)", () => {
     };
     fleet.applySnapshot(snap);
     const rows = buildFleetRows(fleet.getSnapshot(), T0);
-    const out = html(FleetPanel, { rows, status: "ready", offline: false, lastUpdateMs: T0 });
+    const out = html(FleetPanel, { rows, ui: testConfig.ui, status: "ready", offline: false, lastUpdateMs: T0 });
 
     it("renders each status through StatusBadge with its colour token", () => {
       expect(rows).toHaveLength(8);

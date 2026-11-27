@@ -2,7 +2,6 @@
 // 36.14, 37.8, 38.9, 39.5, 46.6, 46.7, 46.9, 46.10, 46.11). Plain TypeScript with no browser dependency, so Node
 // tests drive it directly. The snapshot always replaces the lists, events then change them in order. A frame, beacon
 // or ACK whose Frame ID was already applied changes nothing, so a duplicate never counts twice (Req 6.8, 19.5).
-import systemConfig from "../../config/system-config";
 import { tonnageReviewDetail, volumeReviewDetail } from "../copy/alert-text";
 import { formatLocalTime } from "../copy/format";
 import type { PanelId } from "../copy/panel-states";
@@ -155,7 +154,8 @@ export class FleetState {
   private returned = new Map<number, Wire>();
   private demurrage: Wire[] = [];
   private volumeSummary: Wire | null = null;
-  private dayOffsetMinutes: number = systemConfig.server.operationalDayOffsetMinutes;
+  /** From the snapshot message only. 0 until the first snapshot arrives (ghostlink-admin-maps Req 13.15). */
+  private dayOffsetMinutes = 0;
   private counts: SessionCounts = emptyCounts();
 
   private view: FleetSnapshot;
@@ -228,7 +228,7 @@ export class FleetState {
     this.demurrage = Array.isArray(m.demurrage) ? m.demurrage.filter(isObj).slice(-MAX_DEMURRAGE) : [];
     this.volumeSummary = m.volumeSummaryToday!;
     this.dayOffsetMinutes = typeof m.operationalDayOffsetMinutes === "number" && Number.isFinite(m.operationalDayOffsetMinutes)
-      ? m.operationalDayOffsetMinutes : systemConfig.server.operationalDayOffsetMinutes;
+      ? m.operationalDayOffsetMinutes : 0;
     this.counts = structuredClone(m.counts);
     this.syncAlertsFromSnapshot(m.alerts!.filter(isObj), at);
     for (const p of PANEL_IDS) {

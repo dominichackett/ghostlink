@@ -6,6 +6,7 @@ import { panelStateMessage } from "../../../src/copy/panel-states";
 import { LOAD_STATUS_VISUALS, LOAD_STATUSES, NO_CONTACT_VISUAL } from "../../../src/design/status";
 import { contrastRatio, resolveToken, type ThemeName } from "../../../src/design/tokens";
 import { AXE_TAGS, checkAxe, themeFor } from "../helpers";
+import { testConfig } from "../../fixtures/test-config";
 import {
   beaconMessage, FIXED_TIME, FIXTURE_COUNTS, FIXTURE_NO_CONTACT_TIME, FIXTURE_TICKET, FIXTURE_TRUCKS, FIXTURE_URGENCY_ORDER,
   fixtureFrames, openConsole, type ConsoleHandle, type ConsoleOptions, type PanelStateName,
@@ -156,7 +157,7 @@ test.describe("fleet panel", () => {
       const visual = LOAD_STATUS_VISUALS[status];
       await expect(badge, `${status} badge`).toHaveAttribute("data-tone", visual.colorToken);
       await expect(badge).toHaveAttribute("data-pattern", "solid");
-      expect(nbsp(await badge.textContent()), `${status} label`).toBe(statusLabelDisplay(status));
+      expect(nbsp(await badge.textContent()), `${status} label`).toBe(statusLabelDisplay(status, testConfig.ui));
       // The 4 px edge is the status colour token, never a literal.
       const want = await resolved(page, `--color-${visual.colorToken}`);
       expect(await badge.evaluate((el) => getComputedStyle(el).borderLeftColor), `${status} edge colour`).toBe(want);

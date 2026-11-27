@@ -1,9 +1,10 @@
 // Daily volume summaries of the Dispatch Dashboard (task 20.10; Req 39.2, 39.3, 39.4, 39.5, 43.6, 46.9-46.11, 48.4). The
 // client model that reuses the server's aggregation, the operational day boundary, live `pour` and `returned` updates
 // with an injected clock, and the panel markup, driven in Node.
-import { createElement, type ComponentType } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import type { ComponentType } from "react";
 import { describe, expect, it } from "vitest";
+import { testConfig } from "../fixtures/test-config";
+import { renderWithConfig } from "../fixtures/test-public-config";
 import { consoleSlots, type PanelSlotProps } from "../../src/dashboard/console/slots";
 import { FleetState } from "../../src/dashboard/fleet-state";
 import "../../src/dashboard/panels/register";
@@ -57,7 +58,7 @@ const POURS = [
 
 function snapshotOf(over: Partial<SnapshotMessage> = {}): SnapshotMessage {
   return {
-    type: "snapshot", configVersion: 0, fleet: [], counts: COUNTS, pours: POURS, returnedConcrete: [], demurrage: [],
+    type: "snapshot", configVersion: 0, operationalDayOffsetMinutes: testConfig.server.operationalDayOffsetMinutes, fleet: [], counts: COUNTS, pours: POURS, returnedConcrete: [], demurrage: [],
     volumeSummaryToday: { pouredTenths: 0 }, inventory: [], alerts: [], tickets: TICKETS, hydration: [], tonnageToday: [],
     ...over,
   };
@@ -71,7 +72,7 @@ function state(snapshot: SnapshotMessage | null, clock: { now: number } = { now:
 
 const viewOf = (s: ReturnType<typeof state>, nowMs = T0) => {
   const { pours, tickets, operationalDayOffsetMinutes } = s.fleet.getSnapshot();
-  return buildVolumeView({ pours, tickets, offsetMinutes: operationalDayOffsetMinutes }, nowMs);
+  return buildVolumeView(testConfig, { pours, tickets, offsetMinutes: operationalDayOffsetMinutes }, nowMs);
 };
 const sums = (r: { orderedTenths: number; pouredTenths: number; returnedTenths: number }) =>
   [r.orderedTenths, r.pouredTenths, r.returnedTenths];
@@ -82,7 +83,7 @@ function slotProps(s: ReturnType<typeof state>, over: Partial<PanelSlotProps> = 
     lastUpdateMs: T0, nowMs: T0, ...over,
   };
 }
-const html = (c: ComponentType<never>, props: object) => renderToStaticMarkup(createElement(c as ComponentType<object>, props));
+const html = (c: ComponentType<never>, props: object) => renderWithConfig(c, props);
 const text = (out: string) =>
   out.replace(/<[^>]+>/g, " ").replace(/&nbsp;|\u00A0/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ");
 

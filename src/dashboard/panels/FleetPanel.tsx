@@ -1,7 +1,8 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useCallback, useId, useMemo, useState, type ReactNode } from "react";
 import { formatLocalTime } from "../../copy/format";
+import type { UiConfig } from "../../../config/config-schema";
 import { fleetLabels, fleetNoMatchMessage, statusLabelDisplay } from "../../copy/terms";
 import type { LoadStatusName } from "../../design/status";
 import { DataTable, type DataTableColumn } from "../../ui/DataTable";
@@ -18,13 +19,16 @@ export interface FleetPanelProps {
   status: SlotStatus;
   offline: boolean;
   lastUpdateMs: number | null;
+  /** Status labels of the active configuration (Req 13.7, 13.15). */
+  ui: Pick<UiConfig, "statusLabels">;
   /** Filter text. Without it the panel keeps its own. */
   initialFilter?: string;
+  /** Action of the error state, for example a retry button for a configuration that did not load. */
+  stateAction?: ReactNode;
 }
 
-const labelOf = (s: LoadStatusName): string => statusLabelDisplay(s);
-
-const COLUMNS: readonly DataTableColumn<FleetRow>[] = [
+function columnsFor(labelOf: (s: LoadStatusName) => string): readonly DataTableColumn<FleetRow>[] {
+  return [
   { id: "callSign", header: fleetLabels.callSign, kind: "code", value: (r) => r.callSign, weight: 1 },
   {
     id: "status", header: fleetLabels.status, kind: "code", weight: 2.2,
@@ -48,16 +52,19 @@ const COLUMNS: readonly DataTableColumn<FleetRow>[] = [
       return p ? <Num value={p.value} unit={p.unit} /> : null;
     },
   },
-];
+  ];
+}
 
 /**
  * Fleet table: colour-coded load status with icon and configured label, last-seen time and the dashed `NO CONTACT`
  * badge (Req 6.3, 28.8, 28.9, 44.2, 46.4). The console shortcut handler focuses the filter on `/` (Req 46.8).
  */
-export function FleetPanel({ rows, status, offline, lastUpdateMs, initialFilter = "" }: FleetPanelProps) {
+export function FleetPanel({ rows, status, offline, lastUpdateMs, ui, initialFilter = "", stateAction }: FleetPanelProps) {
   const [query, setQuery] = useState(initialFilter);
   const filterId = useId();
-  const shown = useMemo(() => filterFleet(rows, query, labelOf), [rows, query]);
+  const labelOf = useCallback((s: LoadStatusName): string => statusLabelDisplay(s, ui), [ui]);
+  const columns = useMemo(() => columnsFor(labelOf), [labelOf]);
+  const shown = useMemo(() => filterFleet(rows, query, labelOf), [rows, query, labelOf]);
 
   const panelStatus: PanelStatus = panelStatusFor(status, rows.length > 0);
   const filter = (
@@ -74,11 +81,11 @@ export function FleetPanel({ rows, status, offline, lastUpdateMs, initialFilter 
   );
 
   return (
-    <Panel panel="fleet" status={panelStatus} offline={offline} lastUpdateMs={lastUpdateMs} actions={filter}>
+    <Panel panel="fleet" status={panelStatus} offline={offline} lastUpdateMs={lastUpdateMs} actions={filter} stateAction={stateAction}>
       {shown.length === 0 ? (
         <p className={styles["no-match"]} role="status">{fleetNoMatchMessage(query.trim())}</p>
       ) : (
-        <DataTable label={fleetLabels.table} columns={COLUMNS} rows={shown} getRowId={(r) => r.callSign} />
+        <DataTable label={fleetLabels.table} columns={columns} rows={shown} getRowId={(r) => r.callSign} />
       )}
     </Panel>
   );

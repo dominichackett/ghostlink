@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { volumeLabels as L } from "../../copy/terms";
 import { DataTable, type DataTableColumn } from "../../ui/DataTable";
 import { Num } from "../../ui/Num";
@@ -16,6 +16,8 @@ export interface VolumeSummaryPanelProps {
   status: SlotStatus;
   offline: boolean;
   lastUpdateMs: number | null;
+  /** Action of the error state, for example a retry button for a configuration that did not load. */
+  stateAction?: ReactNode;
 }
 
 type Grouping = "plant" | "customer";
@@ -44,10 +46,10 @@ const CUSTOMER_COLUMNS = columns(L.customer);
  * (Req 39.2, 39.3, 39.4). The panel is half the width of the bottom row in the wide profile, which fits one table of four
  * columns, so a PLANT and CUSTOMER tab group switches between the two tables and each uses the whole panel.
  */
-export function VolumeSummaryPanel({ view, status, offline, lastUpdateMs }: VolumeSummaryPanelProps) {
+export function VolumeSummaryPanel({ view, status, offline, lastUpdateMs, stateAction }: VolumeSummaryPanelProps) {
   const [grouping, setGrouping] = useState<Grouping>("plant");
   return (
-    <Panel panel="volumes" status={panelStatusFor(status, view.hasData)} offline={offline} lastUpdateMs={lastUpdateMs}>
+    <Panel panel="volumes" status={panelStatusFor(status, view.hasData)} offline={offline} lastUpdateMs={lastUpdateMs} stateAction={stateAction}>
       <div className={styles.root}>
         <Tabs
           label={L.groupTabs}

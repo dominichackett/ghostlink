@@ -40,7 +40,7 @@ import { pourConfigFrom, validatePourEntry, type PourEntryError } from "../pour-
 import { RxController, type RxModem } from "../rx-controller";
 import { SessionStore, type KeyValueStorage, type Route } from "../session-store";
 import type { ThemeMode, ResolvedTheme } from "../theme-resolver";
-import { ThemeController, type ThemeControllerDeps } from "../theme-controller";
+import { ThemeController, type ThemeControllerConfig, type ThemeControllerDeps } from "../theme-controller";
 import {
   TicketReceiver,
   type EventSourceLike,
@@ -50,7 +50,7 @@ import { TicketRefStore, type CancelNotice } from "../ticket-ref-store";
 import { TransportSelector, type FetchLike, type TransportIndicator } from "../transport-selector";
 import { TxQueue, type AudioEmitter } from "../tx-queue";
 import type { ModemResult } from "../../modem/modem-host";
-import { loadPublicConfig, type ConfigResponseLike, type PublicConfig } from "./public-config";
+import { loadPublicConfig, refreshPublicConfig, type ConfigResponseLike, type PublicConfig } from "./public-config";
 
 // --- Dependencies -------------------------------------------------------------------------------------------------
 
@@ -314,6 +314,17 @@ interface Modules {
   theme: ThemeController;
 }
 
+/** Theme settings of the `ui` block (Req 13.8). */
+function themeConfigOf(ui: PublicConfig["ui"]): ThemeControllerConfig {
+  return {
+    sunriseLocal: ui.sunriseLocal,
+    sunsetLocal: ui.sunsetLocal,
+    toNightBelow: ui.toNightBelowLux,
+    toDayAbove: ui.toDayAboveLux,
+    holdSec: ui.themeHoldSec,
+  };
+}
+
 export class DriverController {
   private config: PublicConfig | null = null;
   private m: Modules | null = null;
@@ -322,6 +333,7 @@ export class DriverController {
   private readonly cleanups: Array<() => void> = [];
   private configError: string | null = null;
   private initPromise: Promise<void> | null = null;
+  private refreshing: Promise<void> = Promise.resolve();
   private txReady: Promise<boolean> | null = null;
   private audioFault = false;
   private audioUnavailable = false;
@@ -477,6 +489,11 @@ export class DriverController {
       reassemblyTimeoutSec: () => cfg().tickets.reassemblyTimeoutSec,
       onDisplay: (t) => ticketRefs.onDisplay(t),
       onCancel: (t, info) => ticketRefs.onCancel(t, info),
+      // The stream opened or sent a config event: refresh when the server has a newer version (Req 13.10).
+      onConfigSignal: (version) => {
+        if (version !== null && version <= (this.config?.version ?? -1)) return;
+        void this.refreshConfig();
+      },
     });
     ticketRefs = new TicketRefStore({ outbox, tickets: receiver, pourEntries, assembler, selector });
 
@@ -493,13 +510,7 @@ export class DriverController {
       storage: d.storage,
       now: d.now,
       ...d.theme,
-      cfg: {
-        sunriseLocal: ui.sunriseLocal,
-        sunsetLocal: ui.sunsetLocal,
-        toNightBelow: ui.toNightBelowLux,
-        toDayAbove: ui.toDayAboveLux,
-        holdSec: ui.themeHoldSec,
-      },
+      cfg: themeConfigOf(ui),
     });
     return {
       session,
@@ -903,18 +914,30 @@ export class DriverController {
     void this.refreshConfig();
   }
 
-  private async refreshConfig(): Promise<void> {
-    const loaded = await loadPublicConfig({
+  /**
+   * Fetches the configuration and applies it only when its version is newer (Req 13.10). The screen, the signed-in call
+   * sign and the Active Ticket live in the modules, not in the config, so they are not touched (Req 13.11). A failed
+   * fetch keeps the held configuration (Req 13.12). Overlapping calls run one after the other.
+   */
+  private refreshConfig(): Promise<void> {
+    this.refreshing = this.refreshing.then(() => this.refreshConfigOnce());
+    return this.refreshing;
+  }
+
+  private async refreshConfigOnce(): Promise<void> {
+    if (this.disposed) return;
+    const result = await refreshPublicConfig({
       fetch: (url) => this.deps.fetch(url),
       storage: this.deps.storage,
       timers: this.deps.timers,
+      held: this.config,
     });
-    if (this.disposed || !loaded || loaded.source !== "network") return;
-    this.config = loaded.config;
+    if (this.disposed || result.kind !== "updated") return;
+    this.config = result.config;
     this.m?.scheduler.refreshSettings();
+    this.m?.theme.updateConfig(themeConfigOf(result.config.ui));
     this.refresh();
   }
-
   /** Page hidden: beaconing is `SUSPENDED`. Page visible: it resumes and the Wake Lock is re-acquired (Req 24.5, 24.8, 24.9). */
   private onVisibilityChange(visible: boolean): void {
     this.pageVisible = visible;

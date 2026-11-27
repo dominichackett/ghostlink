@@ -8,7 +8,8 @@ import { defaultDashboardApi, type DashboardApi, type VolumeApi } from "./api";
 import { currentVolumeCorrectionOpener, registerVolumeCorrectionOpener, resolveOpen, type VolumeCorrectionTarget } from "./open-actions";
 import { TonnageCorrectionDialog } from "./TonnageCorrectionDialog";
 import type { CorrectionTarget } from "./tonnage-correction";
-import { buildTonnageRows } from "./tonnage-model";
+import { useConfig } from "../config/ConfigProvider";
+import { buildTonnageRows, NO_TONNAGE_CONFIG } from "./tonnage-model";
 import { VolumeCorrectionDialog } from "./VolumeCorrectionDialog";
 
 export interface AlertsPanelProps extends PanelSlotProps {
@@ -35,7 +36,9 @@ export function AlertsPanel({ client, snapshot, status, offline, lastUpdateMs, n
   const store = client.alerts;
   const held = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
   const alerts = useMemo(() => [...held.active, ...held.acknowledged], [held]);
-  const tonnage = useMemo(() => buildTonnageRows(snapshot.tonnageToday), [snapshot.tonnageToday]);
+  // The alert list does not wait for the configuration. Site names and bounds are unknown until it is loaded.
+  const config = useConfig() ?? NO_TONNAGE_CONFIG;
+  const tonnage = useMemo(() => buildTonnageRows(config, snapshot.tonnageToday), [config, snapshot.tonnageToday]);
   const [notice, setNotice] = useState<AlertNotice | null>(null);
   const [target, setTarget] = useState<CorrectionTarget | null>(null);
   const [volumeTarget, setVolumeTarget] = useState<VolumeCorrectionTarget | null>(null);
@@ -65,7 +68,7 @@ export function AlertsPanel({ client, snapshot, status, offline, lastUpdateMs, n
     const alert = store.get(id);
     if (!alert) return;
     setNotice(null);
-    const result = resolveOpen(alert, tonnage);
+    const result = resolveOpen(config, alert, tonnage);
     if (!result) return;
     switch (result.kind) {
       case "tonnage":
@@ -78,7 +81,7 @@ export function AlertsPanel({ client, snapshot, status, offline, lastUpdateMs, n
       case "notice":
         setNotice({ alertId: id, kind: "info", text: result.text });
     }
-  }, [store, tonnage]);
+  }, [store, config, tonnage]);
 
   // A line about an alert goes when the alert is resolved or acknowledged, so it never outlives the alert (Req 46.7).
   const shown = notice && store.get(notice.alertId)?.status === "ACTIVE" ? notice : null;

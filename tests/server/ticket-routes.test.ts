@@ -55,7 +55,11 @@ async function readUntil(reader: ReadableStreamDefaultReader<Uint8Array>, text: 
   }
   return acc.s;
 }
-const dataLines = (s: string) => s.split("\n").filter((l) => l.startsWith("data: ")).map((l) => JSON.parse(l.slice(6)) as TicketRow);
+/** Ticket messages of an SSE body. The named `config` events are not tickets. */
+const dataLines = (s: string) =>
+  s.split("\n\n").filter((f) => !f.startsWith("event: config")).flatMap((f) => f.split("\n")).filter((l) => l.startsWith("data: ")).map((l) => JSON.parse(l.slice(6)) as TicketRow);
+/** Config events of an SSE body, in order. */
+const configEvents = (s: string) => [...s.matchAll(/event: config\ndata: (\{[^\n]*\})\n\n/g)].map((m) => JSON.parse(m[1]!) as { version: number });
 
 describe("POST /api/tickets (Req 34.1)", () => {
   it("201 with revision 1 and an assigned Ticket ID", async () => {
@@ -260,6 +264,21 @@ describe("GET /api/tickets/stream (Req 32.3, 32.4)", () => {
     const attempts = await repo.listDeliveryAttempts(created.ticketId);
     expect(attempts[0]).toMatchObject({ transport: "INTERNET", result: "PUSHED" });
     ac.abort();
+  });
+
+  it("sends a named config event with the new version after a configuration change, and none after abort (Req 13.10)", async () => {
+    const ac = new AbortController();
+    const res = await ticketStream(new Request("http://x/s?callSign=TM-01", { signal: ac.signal }), ctx() as never);
+    const reader = res.body!.getReader();
+    const acc = { s: "" };
+    await readUntil(reader, "retry: 5000", acc);
+    await services.config.activate(structuredClone(systemConfig) as never, 7, "SNAPSHOT");
+    await readUntil(reader, 'event: config\ndata: {"version":7}\n\n', acc);
+    expect(configEvents(acc.s)).toEqual([{ version: 7 }]);
+    expect(dataLines(acc.s)).toEqual([]);
+    ac.abort();
+    // The config listener is gone after abort: a later change must not throw into a closed stream.
+    await expect(services.config.activate(structuredClone(systemConfig) as never, 8, "SNAPSHOT")).resolves.toBe(true);
   });
 
   it("releases presence when the client cancels the stream", async () => {

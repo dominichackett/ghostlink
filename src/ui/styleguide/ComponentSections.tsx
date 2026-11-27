@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import systemConfig from "../../../config/system-config";
+import { SAMPLE_CONFIG } from "./sample-config";
 import { GROUP_HEADINGS, STYLE_GUIDE_COPY as copy } from "../../copy/styleguide";
 import { terms } from "../../copy/terms";
 import { DELIVERY_STATES, LOAD_STATUSES, SEVERITIES } from "../../design/status";
@@ -300,10 +300,10 @@ function MarkerSection() {
   const trucks = DEMO_TRUCKS.map((t) =>
     truckMarkerView(
       { ...t, lat: 10.6, lon: -61.4, positionAtMs: NOW_MS - 11 * 60_000 },
-      systemConfig.vehicleClasses,
+      SAMPLE_CONFIG.vehicleClasses,
     ),
   );
-  const sites = siteMarkerViews(systemConfig, [
+  const sites = siteMarkerViews(SAMPLE_CONFIG, [
     { ticketId: 10482, jobSite: "Chaguanas", siteLat: 10.5, siteLon: -61.4, ticketStatus: "SENT" },
   ]);
   const picked = (["quarry", "plant", "pour"] as const)
@@ -368,7 +368,7 @@ function PrimitiveSection({ theme }: { theme: ThemeName }) {
           <Select
             label="Vehicle class"
             defaultValue="DUMP_TRUCK"
-            options={Object.keys(systemConfig.vehicleClasses).map((v) => ({ value: v, label: v }))}
+            options={Object.keys(SAMPLE_CONFIG.vehicleClasses).map((v) => ({ value: v, label: v }))}
           />
         </StateCell>
         <StateCell state="disabled" name="SELECT">

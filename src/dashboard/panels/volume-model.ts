@@ -3,16 +3,16 @@
 // `summarizeVolumes` and operational-day functions (shared module `src/server/reports/volume-summary.ts`), so the client
 // and the server compute the same totals. The client state applies every `pour` message at once, so the summary follows
 // the broadcast with no refetch (Req 39.5). Volumes are integer tenths of a cubic metre.
-import systemConfig from "../../../config/system-config";
-import type { SystemConfig } from "../../../config/config-schema";
 import type { Wire } from "../../server/sync/messages";
 import { operationalDayKey } from "../../server/reports/operational-day";
 import {
   summarizeVolumes, UNASSIGNED_PLANT, type VolumeEntry, type VolumeRow, type VolumeSums,
 } from "../../server/reports/volume-summary";
 
-const config: SystemConfig = systemConfig;
-const siteNames: Readonly<Record<string, { name: string }>> = config.sites;
+/** The configuration blocks the model reads. The caller passes the active configuration (ghostlink-admin-maps Req 13.15). */
+export interface VolumeConfig {
+  sites: Readonly<Record<string, { name: string }>>;
+}
 
 export { UNASSIGNED_PLANT };
 
@@ -30,6 +30,15 @@ export interface VolumeView {
   /** True when at least one Pour Record falls in the operational day. */
   hasData: boolean;
 }
+
+/** The view of a panel that holds no configuration yet. It is never shown as data. */
+export const EMPTY_VOLUME_VIEW: VolumeView = Object.freeze({
+  day: "",
+  byPlant: [],
+  byCustomer: [],
+  totals: Object.freeze({ pours: 0, orderedTenths: 0, pouredTenths: 0, returnedTenths: 0 }),
+  hasData: false,
+});
 
 export interface VolumeInput {
   pours: readonly Wire[];
@@ -67,16 +76,16 @@ export function volumeEntries(pours: readonly Wire[], tickets: readonly Wire[]):
 }
 
 /** Plant name for a plant code. `UNASSIGNED` and unknown codes are shown as they are. */
-export const plantLabel = (key: string): string => siteNames[key]?.name ?? key;
+export const plantLabel = (config: VolumeConfig, key: string): string => config.sites[key]?.name ?? key;
 
 /** The summary of the operational day that contains `nowMs`, for the plant and the customer breakdown (Req 39.2, 39.3). */
-export function buildVolumeView(input: VolumeInput, nowMs: number): VolumeView {
+export function buildVolumeView(config: VolumeConfig, input: VolumeInput, nowMs: number): VolumeView {
   const day = operationalDayKey(new Date(nowMs), input.offsetMinutes);
   const report = summarizeVolumes(volumeEntries(input.pours, input.tickets), input.offsetMinutes, [day]);
   const d = report.days.find((x) => x.day === day)!;
   return {
     day,
-    byPlant: d.byPlant.map((r) => ({ ...r, label: plantLabel(r.key) })),
+    byPlant: d.byPlant.map((r) => ({ ...r, label: plantLabel(config, r.key) })),
     byCustomer: d.byCustomer.map((r) => ({ ...r, label: r.key })),
     totals: d.totals,
     hasData: d.totals.pours > 0,
