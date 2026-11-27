@@ -1,8 +1,10 @@
 import { ConfigProvider, type ConfigProviderOptions } from "./config-provider";
+import { ConfigService } from "./config/config-service";
+import type { ConfigRepo } from "./config/config-repo";
 import type { Scheduler } from "./scheduler";
 import type { Pool } from "mysql2/promise";
 import type { AgentEvent } from "./agent/crew-agent";
-import type { AgentRepo, AgentRepoTransactions } from "./db/agent-repo";
+import type { AgentRepo, AgentRepoTransactions, NewEventLog } from "./db/agent-repo";
 import { IngestService, type IngestServiceOptions } from "./ingest/ingest-service";
 import { RadioFrameBuffer } from "./ingest/radio-buffer";
 import { VolumeReportService } from "./reports/volume-report";
@@ -21,8 +23,21 @@ export type FirstConnectHook = () => void | Promise<void>;
 
 export interface Services {
   config: ConfigProvider;
-  /** Registers a hook that runs once when the MySQL pool first connects (migrations, Req 14.17). */
+  /**
+   * Registers a hook that runs once when the MySQL pool first connects, after the migrations and after the database
+   * configuration is loaded and activated, in registration order (Req 14.17; ghostlink-admin-maps Req 3.1).
+   */
   onFirstConnect(hook: FirstConnectHook): void;
+  /** Registers a migration step. Migration steps run first on the first connect, before the configuration is loaded. */
+  registerMigrations(hook: FirstConnectHook): void;
+  /** Database configuration, set by `registerConfig` (ghostlink-admin-maps Req 1.5, 3.1). */
+  configService?: ConfigService;
+  /**
+   * Builds the `ConfigService` over `repo` and wires it to the provider. On the first connect, after the migrations and
+   * before the schedulers, it loads the stored configuration (seeding an empty database from the Seed File) and
+   * activates it. Each committed change activates the new configuration. Call after `registerIngest`.
+   */
+  registerConfig(repo: ConfigRepo): void;
   /** Called by the pool (task 7.2) on each successful connect. Hooks fire on the first call only. */
   notifyPoolConnected(): Promise<void>;
   /** Scheduler registered with `registerScheduler`, if any. */
@@ -91,11 +106,52 @@ export interface InitOptions {
   startSchedulers?: FirstConnectHook;
 }
 
+/** Wait before the configuration load is tried again after a database failure (Req 1.7). */
+export const CONFIG_LOAD_RETRY_MS = 30_000;
+/** Config events held in memory while the database is unreachable. The oldest are kept. */
+const MAX_PENDING_EVENTS = 100;
+
 function build(opts: InitOptions): Services {
-  const config = new ConfigProvider(opts.configOptions);
+  const migrationHooks: FirstConnectHook[] = [];
   const hooks: FirstConnectHook[] = [];
-  if (opts.runMigrations) hooks.push(opts.runMigrations);
+  if (opts.runMigrations) migrationHooks.push(opts.runMigrations);
   if (opts.startSchedulers) hooks.push(opts.startSchedulers);
+  let configHook: FirstConnectHook | undefined;
+  let configRetry: ReturnType<typeof setTimeout> | undefined;
+  let stopped = false;
+  let migrated = false;
+  const pendingEvents: NewEventLog[] = [];
+  /**
+   * event_log writer for configuration events. While the database is unreachable (or not migrated yet) events wait in
+   * memory and are written after the migrations. Failures never reach the caller.
+   */
+  const writeEvent = async (e: NewEventLog): Promise<void> => {
+    const repo = services.repo;
+    if (repo && (migrated || !services.pool)) {
+      try {
+        await repo.insertEventLog(e);
+        return;
+      } catch {
+        // Fall through and keep the event for the next flush.
+      }
+    }
+    if (pendingEvents.length < MAX_PENDING_EVENTS) pendingEvents.push(e);
+  };
+  const flushEvents = async (): Promise<void> => {
+    for (const e of pendingEvents.splice(0)) await writeEvent(e);
+  };
+  const userOnEvent = opts.configOptions?.onEvent;
+  const config = new ConfigProvider({
+    ...opts.configOptions,
+    onEvent: async (e) => {
+      if (e.level === "error") console.error(e.message);
+      await writeEvent({
+        kind: e.type, at: new Date(),
+        detail: { level: e.level, message: e.message, ...(e.details && typeof e.details === "object" ? e.details : {}) },
+      });
+      await userOnEvent?.(e);
+    },
+  });
   let fired = false;
   let offAck: (() => void) | undefined;
   const listeners = new Set<(event: AgentEvent) => void>();
@@ -104,6 +160,45 @@ function build(opts: InitOptions): Services {
     config,
     onFirstConnect(hook) {
       hooks.push(hook);
+    },
+    registerMigrations(hook) {
+      migrationHooks.push(hook);
+    },
+    registerConfig(repo) {
+      const logEvent = (e: NewEventLog) => writeEvent(e);
+      const service = new ConfigService({
+        repo,
+        bootstrap: config.get().db, // Bootstrap Settings come from the Seed File at every start (Req 2.1)
+        seedSource: () => config.loadSeed(logEvent),
+        logEvent,
+        onCommit: async (cfg, version) => {
+          await config.activate(cfg, version, "DATABASE"); // swap, snapshot, then subscribers (Req 3.2, 3.7)
+        },
+      });
+      services.configService = service;
+      config.setDatabaseSource(async () => {
+        const r = await service.loadOrSeed();
+        return r.ok ? { config: r.config, version: r.version } : undefined;
+      });
+      /**
+       * Loads the stored configuration, seeding an empty database first, and activates it. A failure keeps the active
+       * configuration (snapshot or Seed File) and the server keeps serving (Req 3.6, 3.11). A database failure is
+       * tried again later, since the connect hooks fire only once (Req 1.7).
+       */
+      const load = async (): Promise<void> => {
+        if (stopped) return;
+        const r = await service.loadOrSeed();
+        if (r.ok) {
+          await config.activate(r.config, r.version, "DATABASE");
+          return;
+        }
+        await config.recordFailure(r.message, r.errors ?? [r.message], "DATABASE");
+        if (r.kind === "DATABASE_UNAVAILABLE" || r.kind === "SEED_FAILED") {
+          configRetry = setTimeout(() => void load().catch(() => undefined), CONFIG_LOAD_RETRY_MS);
+          configRetry.unref();
+        }
+      };
+      configHook = load;
     },
     registerScheduler(scheduler) {
       services.scheduler = scheduler;
@@ -136,6 +231,8 @@ function build(opts: InitOptions): Services {
       if (!services.repo || !services.volumeReport) throw new Error("registerSync requires registerIngest first.");
       services.sync?.close();
       services.sync = new SyncHub({
+        getConfigVersion: () => config.version(),
+        subscribeConfig: (l) => config.subscribe((c) => l(c.version)),
         repo: services.repo,
         volumeReport: services.volumeReport,
         subscribe: (l) => services.subscribeEvents(l),
@@ -186,9 +283,19 @@ function build(opts: InitOptions): Services {
     async notifyPoolConnected() {
       if (fired) return;
       fired = true;
+      for (const hook of migrationHooks) await hook();
+      migrated = true;
+      await flushEvents();
+      try {
+        await configHook?.(); // after the migrations, before the schedulers (ghostlink-admin-maps Req 3.1)
+      } catch (e) {
+        console.error("Loading the database configuration failed. Keeping the active configuration.", e);
+      }
       for (const hook of hooks) await hook();
     },
     shutdown() {
+      stopped = true;
+      if (configRetry) clearTimeout(configRetry);
       offAck?.();
       services.downlink?.dispose();
       services.scheduler?.stop();

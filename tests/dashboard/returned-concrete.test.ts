@@ -42,7 +42,7 @@ const COUNTS = {
 
 function snapshotOf(records: readonly object[]): SnapshotMessage {
   return {
-    type: "snapshot", fleet: [], counts: COUNTS, pours: [], returnedConcrete: [...records] as never, demurrage: [],
+    type: "snapshot", configVersion: 0, fleet: [], counts: COUNTS, pours: [], returnedConcrete: [...records] as never, demurrage: [],
     volumeSummaryToday: { pouredTenths: 0 }, inventory: [], alerts: [], tickets: [], hydration: [], tonnageToday: [],
   };
 }

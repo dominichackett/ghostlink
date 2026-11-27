@@ -37,6 +37,7 @@ function ready(): FleetSnapshot {
   const s = new FleetState({ now: () => T0 });
   const m: SnapshotMessage = {
     type: "snapshot",
+    configVersion: 0,
     fleet: [truck("DT-03", StatusCode.EN_ROUTE), truck("DT-11", StatusCode.LOADED, 20), truck("RM-07", StatusCode.POUR_STARTED)],
     inventory: [], alerts: [], tickets: [],
     counts: { statusFrames: { RADIO: 311, INTERNET: 893 }, beacons: { RADIO: 1000, INTERNET: 1310 }, acks: { RADIO: 20, INTERNET: 21 }, validStatusFrames: 1204, discards: 7 },

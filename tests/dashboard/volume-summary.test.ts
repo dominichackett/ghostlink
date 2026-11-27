@@ -57,7 +57,7 @@ const POURS = [
 
 function snapshotOf(over: Partial<SnapshotMessage> = {}): SnapshotMessage {
   return {
-    type: "snapshot", fleet: [], counts: COUNTS, pours: POURS, returnedConcrete: [], demurrage: [],
+    type: "snapshot", configVersion: 0, fleet: [], counts: COUNTS, pours: POURS, returnedConcrete: [], demurrage: [],
     volumeSummaryToday: { pouredTenths: 0 }, inventory: [], alerts: [], tickets: TICKETS, hydration: [], tonnageToday: [],
     ...over,
   };

@@ -3,6 +3,7 @@ import { parse } from "node:url";
 import next from "next";
 import { WebSocketServer, type WebSocket } from "ws";
 import { initServices, type Services } from "./src/server/container";
+import { DrizzleConfigRepo } from "./src/server/config/drizzle-config-repo";
 import { DrizzleRepo } from "./src/server/db/drizzle-repo";
 import { runMigrations } from "./src/server/db/migrate";
 import { connectWithRetry, createPool } from "./src/server/db/pool";
@@ -37,7 +38,10 @@ function wireDatabase(services: Services): () => void {
     services.registerPool(p);
     const repo = DrizzleRepo.fromPool(p);
     services.registerIngest({ repo });
-    services.onFirstConnect(() => runMigrations(p));
+    // First connect: migrations, then the database configuration (seeded from the Seed File on an empty database) is
+    // loaded and activated, then the schedulers start (ghostlink-admin-maps Req 1.5, 3.1).
+    services.registerMigrations(() => runMigrations(p));
+    services.registerConfig(DrizzleConfigRepo.fromPool(p));
     services.registerScheduler(
       new Scheduler({
         repo,
@@ -77,8 +81,9 @@ async function main(): Promise<void> {
   // getUpgradeHandler() requires prepare() to have completed.
   const handleUpgrade = app.getUpgradeHandler();
 
-  // Container is built without MySQL. The pool (task 7.2) calls notifyPoolConnected()
-  // on first connect, which runs migrations and starts schedulers (Req 14.15, 14.17).
+  // Container is built without MySQL, with the configuration snapshot or the Seed File (ghostlink-admin-maps Req 3.4).
+  // The pool calls notifyPoolConnected() on first connect, which runs migrations, activates the database
+  // configuration and starts schedulers (Req 14.15, 14.17).
   const services = await initServices();
   const stopDb = wireDatabase(services);
 

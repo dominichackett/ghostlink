@@ -216,7 +216,7 @@ describe("Scheduler extension point and lifecycle", () => {
 
   it("starts through the container after the first successful connection", async () => {
     make();
-    const services = await initServices();
+    const services = await initServices({ configOptions: { snapshotPath: null } });
     services.registerScheduler(sched);
     expect(sched.isRunning).toBe(false);
     await services.notifyPoolConnected();

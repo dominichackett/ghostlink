@@ -108,11 +108,12 @@ describe("ingest route edge cases (Req 20.5, 20.6, 21.3, 21.8)", () => {
 });
 
 describe("GET /api/health (Req 14.19, 14.20, 20.2, 20.3)", () => {
+  const config = { source: "SEED_FILE", version: 0 };
   it("reports db unavailable with no pool, and ok when the pool answers", async () => {
-    expect(await (await healthGet()).json()).toEqual({ server: "ok", db: "unavailable" });
+    expect(await (await healthGet()).json()).toEqual({ server: "ok", db: "unavailable", config });
     services.registerPool({ query: async () => [[]] } as never);
-    expect(await (await healthGet()).json()).toEqual({ server: "ok", db: "ok" });
+    expect(await (await healthGet()).json()).toEqual({ server: "ok", db: "ok", config });
     services.registerPool({ query: async () => { throw new Error("down"); } } as never);
-    expect(await (await healthGet()).json()).toEqual({ server: "ok", db: "unavailable" });
+    expect(await (await healthGet()).json()).toEqual({ server: "ok", db: "unavailable", config });
   });
 });

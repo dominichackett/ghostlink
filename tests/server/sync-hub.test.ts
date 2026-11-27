@@ -338,7 +338,7 @@ describe("SyncHub shutdown", () => {
 
   it("is registered in the container, receives published events, and closes on shutdown", async () => {
     resetServices();
-    const services = await initServices();
+    const services = await initServices({ configOptions: { snapshotPath: null } });
     try {
       services.registerIngest({ repo: new InMemoryRepo(), probe: async () => {} });
       services.registerSync({ log: () => {} });
@@ -388,7 +388,7 @@ describe("SyncHub with the real container wiring (Req 7.2, 7.3, 7.6, 32.8, 36.14
   };
   async function wire() {
     resetServices();
-    const services = await initServices();
+    const services = await initServices({ configOptions: { snapshotPath: null } });
     const repo = new InMemoryRepo();
     services.registerIngest({ repo, probe: async () => {}, log: () => {} });
     services.registerSync({ log: () => {} });

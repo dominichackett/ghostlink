@@ -263,7 +263,7 @@ const COUNTS = {
 
 function snapshot(tickets: Record<string, unknown>[], pours: Record<string, unknown>[] = []): SnapshotMessage {
   return {
-    type: "snapshot", fleet: [], inventory: [], alerts: [], tickets, hydration: [], tonnageToday: [], pours, returnedConcrete: [],
+    type: "snapshot", configVersion: 0, fleet: [], inventory: [], alerts: [], tickets, hydration: [], tonnageToday: [], pours, returnedConcrete: [],
     demurrage: DEMURRAGE, counts: COUNTS, volumeSummaryToday: { pouredTenths: 0 },
   };
 }

@@ -1,6 +1,11 @@
 // System Configuration (Req 13). No credentials belong here: the MySQL host,
 // port, user and password come from environment variables only (Req 13.9, 13.10).
 // Site coordinates are approximate and should be surveyed before production use.
+//
+// Seed File (ghostlink-admin-maps Req 1.5, 1.8, 2.1). It is copied into the database once, on the first connect to an
+// empty database. After that the database is the source of truth: editing this file changes nothing, not even after a
+// restart. Change the configuration in Settings (/dashboard/settings) instead. Only the `db` block is still read from
+// here, at every start (docs/local-mysql.md).
 import type { SystemConfig } from "./config-schema";
 import { DEFAULT_MAP_BOUNDS } from "./map-bounds";
 

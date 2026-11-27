@@ -22,7 +22,7 @@ const COUNTS = {
 
 function snapshot(over: Partial<SnapshotMessage> = {}): SnapshotMessage {
   return {
-    type: "snapshot", fleet: [], inventory: [], alerts: [], tickets: [], counts: COUNTS, hydration: [],
+    type: "snapshot", configVersion: 0, fleet: [], inventory: [], alerts: [], tickets: [], counts: COUNTS, hydration: [],
     tonnageToday: [], pours: [], returnedConcrete: [], demurrage: [], volumeSummaryToday: { pouredTenths: 0 }, ...over,
   };
 }

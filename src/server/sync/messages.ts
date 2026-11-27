@@ -47,6 +47,11 @@ export interface SnapshotMessage {
    * (task 20.10, Req 39.5). An older server sends none and the client uses the configured default.
    */
   operationalDayOffsetMinutes?: number;
+  /**
+   * Configuration Version active when the snapshot was built. The client reloads `GET /api/config` when it is newer than
+   * the one it holds (ghostlink-admin-maps Req 3.10, 13.3). 0 means no database configuration is active.
+   */
+  configVersion: number;
 }
 
 export type BroadcastMessage =
@@ -62,6 +67,8 @@ export type BroadcastMessage =
   | { type: "alert"; alert: Wire }
   | { type: "noContact"; callSign: string; flag: boolean }
   | { type: "counts"; counts: SessionCounts }
+  /** The active configuration changed. Sent after the new configuration is active (ghostlink-admin-maps Req 3.10, 13.4). */
+  | { type: "config"; version: number }
   /** Delivery notice for every dashboard client, for example no Transmit Station or no audio (Req 32.9). */
   | { type: "notice"; code: string; message: string };
 

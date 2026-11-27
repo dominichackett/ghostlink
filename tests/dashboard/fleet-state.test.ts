@@ -11,6 +11,7 @@ const iso = (ms: number) => new Date(ms).toISOString();
 function snapshot(over: Partial<SnapshotMessage> = {}): SnapshotMessage {
   return {
     type: "snapshot",
+    configVersion: 0,
     fleet: [{ callSign: "DT01", vehicleClass: "DUMP", lastStatus: StatusCode.EN_ROUTE, lastStatusTs: iso(T0 - 60_000), lastSeenAt: iso(T0 - 60_000), lastLat: 10.5, lastLon: -61.4, lastPositionTs: iso(T0 - 60_000), loadingSite: null }],
     inventory: [{ plantCode: "CONCRETE_PLANT_1", aggregate: "QUARTZITE", levelTenths: 1200, updatedAt: iso(T0) }],
     alerts: [],

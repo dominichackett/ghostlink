@@ -56,6 +56,10 @@ export interface SyncHubOptions {
   getPollIntervalSec?: () => number;
   /** Latest revision of each ticket for the snapshot. Supplied by the Ticket Service (task 14), none until then. */
   listTickets?: () => Promise<TicketRow[]>;
+  /** Active Configuration Version for the snapshot's `configVersion`. Default 0. */
+  getConfigVersion?: () => number;
+  /** Source of configuration changes, normally `ConfigProvider.subscribe`. The hub broadcasts a `config` message for each. */
+  subscribeConfig?: (listener: (version: number) => void) => () => void;
   now?: () => Date;
   log?: (message: string, error?: unknown) => void;
 }
@@ -95,6 +99,7 @@ function framePublic(f: FrameRow): Wire {
 export class SyncHub {
   private readonly clients = new Map<string, Entry>();
   private readonly unsubscribe: () => void;
+  private readonly unsubscribeConfig: (() => void) | undefined;
   private readonly counts = emptyCounts();
   private readonly presence = new Map<string, { sse: number; lastPollAt: number }>();
   private readonly downlinkRecent = new Map<string, number>();
@@ -108,6 +113,10 @@ export class SyncHub {
 
   constructor(private readonly o: SyncHubOptions) {
     this.unsubscribe = o.subscribe((event) => this.onEvent(event));
+    // Queued behind the event chain, so a config message keeps its place among the events published before it.
+    this.unsubscribeConfig = o.subscribeConfig?.((version) => {
+      this.chain = this.chain.then(() => this.broadcast({ type: "config", version })).catch((error) => this.o.log?.("Sync config message failed.", error));
+    });
   }
 
   get clientCount(): number {
@@ -184,6 +193,7 @@ export class SyncHub {
       demurrage: toWire(demurrage.slice(-SNAPSHOT_DEMURRAGE_LIMIT)),
       volumeSummaryToday: toWire(volume) as unknown as Wire,
       operationalDayOffsetMinutes: this.o.getOffsetMinutes(),
+      configVersion: this.o.getConfigVersion?.() ?? 0,
     };
   }
 
@@ -496,6 +506,7 @@ export class SyncHub {
     if (this.closed) return;
     this.closed = true;
     this.unsubscribe();
+    this.unsubscribeConfig?.();
     for (const entry of [...this.clients.values()]) this.drop(entry.id);
     this.stationListeners.clear();
     this.presence.clear();

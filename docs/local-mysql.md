@@ -15,6 +15,20 @@ docker run -d --name ghostlink-db --restart unless-stopped -v ghostlink-data:/va
 
 3. Run `npm run dev`. The server runs migrations on first connect. Check `http://localhost:3000/api/health`.
 
+## Where the configuration comes from
+
+The database holds the System Configuration. `config/system-config.ts` (the Seed File) is only the starting point.
+
+- **First connect to an empty database.** The server copies every part of the Seed File into the `cfg_*` tables, sets version 1 and marks the database as seeded. This happens once.
+- **Every later start.** The server reads the configuration from the database. `/api/health` reports `"config": {"source": "DATABASE", "version": N}`.
+- **MySQL unavailable at start.** The server still starts. It uses the last configuration it read from the database, saved in `.cache/config-snapshot.json` (git-ignored, path can be changed with `GHOSTLINK_CONFIG_SNAPSHOT`). With no snapshot it uses the Seed File. `source` is then `SNAPSHOT` or `SEED_FILE`. When MySQL connects, the database configuration replaces it.
+
+### Editing `config/system-config.ts` after seeding
+
+Editing the file no longer changes a running system. The file is not watched any more. After a restart it still has no effect, because the seeded database wins. The only exception is the `db` block (pool size and connection retries). The server reads it from the file at every start, so a change there applies after a restart.
+
+To change the configuration, use the Settings area of the Dispatch Dashboard (`/dashboard/settings`), which applies a change at once without a restart. Until Settings exists, a file edit only takes effect on a database that has not been seeded yet, for example a new, empty database.
+
 The app uses the `ghostlink` user, never root. Keep the root password only for backups.
 
 ## Migrations

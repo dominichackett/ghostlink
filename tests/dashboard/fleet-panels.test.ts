@@ -27,7 +27,7 @@ function truck(callSign: string, lastStatus: number | null, over: Record<string,
 
 function snapshot(fleet: Wire[], over: Partial<SnapshotMessage> = {}): SnapshotMessage {
   return {
-    type: "snapshot", fleet, inventory: [], alerts: [], tickets: [],
+    type: "snapshot", configVersion: 0, fleet, inventory: [], alerts: [], tickets: [],
     counts: { statusFrames: { RADIO: 0, INTERNET: 0 }, beacons: { RADIO: 0, INTERNET: 0 }, acks: { RADIO: 0, INTERNET: 0 }, validStatusFrames: 0, discards: 0 },
     hydration: [], tonnageToday: [], pours: [], returnedConcrete: [], demurrage: [], volumeSummaryToday: { pouredTenths: 0 }, ...over,
   };

@@ -83,7 +83,7 @@ describe("ConfigProvider", () => {
   });
 
   it("loads the real config file", async () => {
-    const p = new ConfigProvider();
+    const p = new ConfigProvider({ snapshotPath: null }); // the Seed File through config-seed.ts
     const cfg = await p.start();
     p.stop();
     expect(cfg.pour.volumeToleranceM3).toBe(0.5);

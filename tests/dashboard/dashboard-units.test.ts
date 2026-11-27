@@ -97,7 +97,7 @@ describe("load status colours (Req 6.3)", () => {
     ] as const;
     const fleet = new FleetState({ now: () => T0 });
     const snap: SnapshotMessage = {
-      type: "snapshot", fleet: codes.map(([name, code]) => wire(`T-${name}`, code)), inventory: [], alerts: [], tickets: [],
+      type: "snapshot", configVersion: 0, fleet: codes.map(([name, code]) => wire(`T-${name}`, code)), inventory: [], alerts: [], tickets: [],
       counts: { statusFrames: { RADIO: 0, INTERNET: 0 }, beacons: { RADIO: 0, INTERNET: 0 }, acks: { RADIO: 0, INTERNET: 0 }, validStatusFrames: 0, discards: 0 },
       hydration: [], tonnageToday: [], pours: [], returnedConcrete: [], demurrage: [], volumeSummaryToday: { pouredTenths: 0 },
     };
@@ -126,7 +126,7 @@ describe("load status colours (Req 6.3)", () => {
 
 describe("alert acknowledgement in the Alert Area (Req 8.5)", () => {
   const snapshot = (): SnapshotMessage => ({
-    type: "snapshot", fleet: [], inventory: [], tickets: [], hydration: [], tonnageToday: [], pours: [], returnedConcrete: [], demurrage: [],
+    type: "snapshot", configVersion: 0, fleet: [], inventory: [], tickets: [], hydration: [], tonnageToday: [], pours: [], returnedConcrete: [], demurrage: [],
     counts: { statusFrames: { RADIO: 0, INTERNET: 0 }, beacons: { RADIO: 0, INTERNET: 0 }, acks: { RADIO: 0, INTERNET: 0 }, validStatusFrames: 0, discards: 0 },
     volumeSummaryToday: { pouredTenths: 0 },
     alerts: [

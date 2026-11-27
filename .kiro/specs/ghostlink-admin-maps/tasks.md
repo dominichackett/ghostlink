@@ -125,32 +125,32 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
     - Seeding idempotency, conflict response shape, reference-blocked delete, retire-then-list, no-op change, rollback on validation failure
     - _Requirements: 1.5, 1.7, 4.3, 4.5, 4.6, 4.7_
 
-- [~] 6. Checkpoint - Change pipeline complete
+- [x] 6. Checkpoint - Change pipeline complete
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 7. Config provider rework and snapshot
-  - [~] 7.1 Implement the configuration snapshot module
+  - [-] 7.1 Implement the configuration snapshot module
     - Create `src/server/config/config-snapshot.ts`: `readSnapshot(path)` (validates with `validateConfig`), `writeSnapshot(path, {version, config})` (temp file then rename), path from `GHOSTLINK_CONFIG_SNAPSHOT` or `.cache/config-snapshot.json`
     - _Requirements: 3.4, 3.7_
 
-  - [~] 7.2 Rework `src/server/config-provider.ts`
+  - [-] 7.2 Rework `src/server/config-provider.ts`
     - Replace the file-loader/watcher with: `start()` activates the snapshot, falling back to the Seed File (via `config-seed.ts`) if the snapshot is missing or invalid; add `activate(config, version, source)`, `version()`, `source()`, `subscribe(listener)`, `lastFailure()`; keep `get()`, `reload()`, `stop()`; on activation failure keep the previous config and record `CONFIG_RELOAD_FAILED` to `event_log`; on every successful activation write the snapshot and record the Config Source
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.11_
 
-  - [ ]* 7.3 Write property test for invalid candidates never replacing a valid configuration
+  - [-]* 7.3 Write property test for invalid candidates never replacing a valid configuration
     - **Property 2: Invalid candidate never replaces a valid active configuration**
     - **Validates: Requirements 3.3**
 
-  - [~] 7.4 Wire `ConfigService` and the reworked provider into the service container
+  - [-] 7.4 Wire `ConfigService` and the reworked provider into the service container
     - Update `src/server/container.ts`: `registerConfig(repo)` builds `ConfigService`, subscribes the provider to its commits; the `onFirstConnect` hook order becomes migrations, `configService.loadOrSeed()` then `provider.activate(...)`, then schedulers; `Services` gains `configService?`
     - Update `server.ts` to call `registerConfig` once the pool is built
     - _Requirements: 1.5, 3.1, 3.9_
 
-  - [~] 7.5 Add the Configuration Version to sync messages and the health endpoint
+  - [-] 7.5 Add the Configuration Version to sync messages and the health endpoint
     - Update `src/server/sync/messages.ts`: `BroadcastMessage` gains `{type:"config", version}`, `SnapshotMessage` gains `configVersion`; update `SyncHub` to broadcast on provider `subscribe` callbacks; update `src/app/api/health/route.ts` to add `config: {source, version}`
     - _Requirements: 3.10, 13.3, 13.4_
 
-  - [ ]* 7.6 Write unit tests for the reworked config provider and sync/health additions
+  - [-]* 7.6 Write unit tests for the reworked config provider and sync/health additions
     - Snapshot fallback chain (database → snapshot → seed file), activation failure keeps previous config, health endpoint reports source/version, sync broadcasts a config message on activation
     - _Requirements: 3.1, 3.4, 3.6, 3.10, 13.3, 13.4_
 

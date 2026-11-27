@@ -54,7 +54,7 @@ function harness(fleetRows: unknown[] = []) {
 }
 
 const snap = (over: Partial<SnapshotMessage> = {}): SnapshotMessage => ({
-  type: "snapshot", fleet: [{ callSign: "DT01", vehicleClass: "DUMP" }], inventory: [], alerts: [], tickets: [],
+  type: "snapshot", configVersion: 0, fleet: [{ callSign: "DT01", vehicleClass: "DUMP" }], inventory: [], alerts: [], tickets: [],
   counts: { statusFrames: { RADIO: 0, INTERNET: 0 }, beacons: { RADIO: 0, INTERNET: 0 }, acks: { RADIO: 0, INTERNET: 0 }, validStatusFrames: 0, discards: 0 },
   hydration: [], tonnageToday: [], pours: [], returnedConcrete: [], demurrage: [], volumeSummaryToday: {}, ...over,
 });

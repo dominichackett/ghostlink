@@ -5,7 +5,9 @@ import type { AlertRow } from "../db/agent-repo";
 import { acknowledgeAlert } from "../agent/alerts";
 import { noContact, type AgentEvent } from "../agent/crew-agent";
 import type { ResolvedConfig } from "../../../config/config-schema";
-import { INTERIM_PUBLIC_CONFIG_META, toPublicConfig as buildPublicConfig, type PublicConfig } from "../../../config/public-config";
+import {
+  INTERIM_PUBLIC_CONFIG_META, toPublicConfig as buildPublicConfig, type PublicConfig, type PublicConfigMeta,
+} from "../../../config/public-config";
 import {
   badRequest, getServices, notFound, optionalParam, parseDateRange, parseIdParam, parsePaging,
   publishAfterCommit, requiredCallSign, unavailable,
@@ -211,13 +213,18 @@ export async function handlePositions(request: Request): Promise<Response> {
 
 /**
  * Public configuration subset (Req 13.13, 15.14, 45.4, 48.3). The shape lives in `config/public-config.ts`.
- * Version 0 and source SEED_FILE are interim until the ConfigService supplies them (admin-maps tasks 5 and 7).
+ * `meta` defaults to version 0 from the Seed File for callers without a provider (the e2e helpers).
  */
-export function toPublicConfig(cfg: ResolvedConfig): PublicConfig {
-  return buildPublicConfig(cfg, INTERIM_PUBLIC_CONFIG_META);
+export function toPublicConfig(cfg: ResolvedConfig, meta: PublicConfigMeta = INTERIM_PUBLIC_CONFIG_META): PublicConfig {
+  return buildPublicConfig(cfg, meta);
 }
 
-/** `GET /api/config`: does not touch MySQL (Req 13.13, 15.14). */
+/**
+ * `GET /api/config`: does not touch MySQL (Req 13.13, 15.14). Carries the Configuration Version and Config Source of the
+ * active configuration, read in the same synchronous step as the config, so they always belong together (admin-maps Req 13.3).
+ */
 export function handleConfig(): Response {
-  return Response.json(toPublicConfig(getServices().config.get()));
+  const provider = getServices().config;
+  const cfg = provider.get();
+  return Response.json(toPublicConfig(cfg, { version: provider.version(), source: provider.source() ?? "SEED_FILE" }));
 }
