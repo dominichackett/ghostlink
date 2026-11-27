@@ -1,5 +1,27 @@
 import { describe, it, expect } from "vitest";
-import { driverHeightBudget } from "../../src/design/layout-budget";
+import { TICKET_FORM_VIEWPORTS, driverHeightBudget, ticketFormBudget } from "../../src/design/layout-budget";
+
+describe("ticketFormBudget (ghostlink-admin-maps Req 22.2, 22.3)", () => {
+  it("fits 1366x768 and 1920x1080 with the picker at or above its minimum size", () => {
+    for (const vp of Object.values(TICKET_FORM_VIEWPORTS)) {
+      const b = ticketFormBudget(vp);
+      expect(b.fits, `${vp.width}x${vp.height}`).toBe(true);
+      expect(b.dialogHeight).toBeLessThanOrEqual(vp.height - 48);
+      expect(b.pickerFits).toBe(true);
+      expect(b.pickerSize.width).toBeGreaterThanOrEqual(400);
+      expect(b.pickerSize.height).toBeGreaterThanOrEqual(300);
+    }
+  });
+
+  it("is the same dialog at both sizes, because the dialog width is capped by the token", () => {
+    expect(ticketFormBudget(TICKET_FORM_VIEWPORTS.compact).dialogHeight).toBe(ticketFormBudget(TICKET_FORM_VIEWPORTS.wide).dialogHeight);
+    expect(ticketFormBudget(TICKET_FORM_VIEWPORTS.wide).dialogWidth).toBe(1080);
+  });
+
+  it("does not fit a viewport that is too short", () => {
+    expect(ticketFormBudget({ width: 1366, height: 520 }).fits).toBe(false);
+  });
+});
 
 describe("driverHeightBudget (Req 45.8)", () => {
   it("portrait ready-mix with 7 buttons totals 588 px, 52 px spare", () => {

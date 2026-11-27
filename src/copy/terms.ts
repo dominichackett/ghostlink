@@ -516,6 +516,27 @@ export const sitePinLabels = {
   outsideBounds: "The selected point is outside the map bounds. The pin did not move. Select a point inside the map bounds.",
 } as const;
 
+// Pin Picker in the ticket form (ghostlink-admin-maps Req 21.1, 21.4, 21.12, 21.16, 22.5).
+export const pinPickerLabels = {
+  /** Accessible name of the map, the focus stop of the Pin Picker (Req 21.4). */
+  map: "Map. Press Enter to place the pin.",
+  siteSelect: "Site",
+  customLocation: "Custom location",
+  groupQuarries: "Quarries",
+  groupPlants: "Plants",
+  groupSaved: "Saved pour sites",
+  clear: "Clear pin",
+  zoomIn: "Zoom in",
+  zoomOut: "Zoom out",
+  noPin: "No pin placed. Select a point on the map or enter the latitude and longitude.",
+  /** Live region text after `Clear pin` (Req 21.16). */
+  cleared: "Pin removed. The latitude and longitude fields are empty.",
+  /** Error strip when the basemap cannot be read (Req 22.5). Names the missing tileset. */
+  basemapError:
+    "The map cannot be shown. The tileset trinidad.pmtiles is missing or unreadable on the server. " +
+    "The latitude and longitude fields still work. Check the file on the server.",
+} as const;
+
 // Dispatch Dashboard inventory, billing, hydration and tonnage panels (task 20.3; Req 8.4, 9.5, 9.8, 10.3, 10.5, 10.6,
 // 11.2, 30.4, 30.12, 39.6, 46.4).
 export const inventoryLabels = {

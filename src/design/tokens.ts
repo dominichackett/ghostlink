@@ -182,7 +182,7 @@ export const scale = {
   /** ms, 200 is the maximum (Req 45.13). */
   motion: { instant: 0, fast: 80, base: 120, slow: 200 },
   easing: "cubic-bezier(0.2, 0, 0, 1)",
-  size: { statusButton: 64, target: 48, keypadKey: 56, gap: 12, rowCompact: 28, rowMax: 32, focusWidth: 3, focusOffset: 2, dialogWidth: 512, dialogMapWidth: 1080, stackPanel: 320, menuMin: 160, selectMin: 128, tooltipMax: 320, bearingArrow: 80 },
+  size: { statusButton: 64, target: 48, keypadKey: 56, gap: 12, rowCompact: 28, rowMax: 32, focusWidth: 3, focusOffset: 2, dialogWidth: 512, dialogMapWidth: 1080, pickerMinWidth: 400, pickerMinHeight: 300, stackPanel: 320, menuMin: 160, selectMin: 128, tooltipMax: 320, bearingArrow: 80 },
   icon: { sm: 16, md: 20, lg: 24, xl: 32, xxl: 40 },
   weight: { regular: 400, medium: 500, semibold: 600, bold: 700 },
   tracking: { caps: "0.04em" },
@@ -315,7 +315,8 @@ function rootDeclarations(): [string, string][] {
     ["--size-keypad-key", px(s.keypadKey)], ["--gap-target", px(s.gap)],
     ["--size-row-compact", px(s.rowCompact)], ["--size-row-max", px(s.rowMax)],
     ["--size-focus-width", px(s.focusWidth)], ["--size-focus-offset", px(s.focusOffset)],
-    ["--size-dialog-width", px(s.dialogWidth)], ["--size-dialog-map-width", px(s.dialogMapWidth)], ["--size-stack-panel", px(s.stackPanel)], ["--size-menu-min", px(s.menuMin)],
+    ["--size-dialog-width", px(s.dialogWidth)], ["--size-dialog-map-width", px(s.dialogMapWidth)],
+    ["--size-picker-min-width", px(s.pickerMinWidth)], ["--size-picker-min-height", px(s.pickerMinHeight)], ["--size-stack-panel", px(s.stackPanel)], ["--size-menu-min", px(s.menuMin)],
     ["--size-select-min", px(s.selectMin)], ["--size-tooltip-max", px(s.tooltipMax)],
     ["--size-bearing-arrow", px(s.bearingArrow)],
   );

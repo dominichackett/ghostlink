@@ -11,7 +11,10 @@ import { mapAttribution } from "../../copy/terms";
 import type { MapTheme } from "../../design/map-style";
 import { scale } from "../../design/tokens";
 import { DEFAULT_LABEL_LAYOUT, layoutLabels, plateSize, type LabelItem, type LabelSide, type Rect } from "./label-layout";
+import type { MapBounds } from "../../../config/map-bounds";
+import { createFrameThrottle, type FrameThrottle } from "./frame-throttle";
 import { loadMapTypes } from "./map-type-store";
+import type { PinPoint } from "./pin-model";
 import { imageryAttributionFor, isImagery, styleFileFor, styleKindFor, type MapType } from "./map-types";
 import { MARKER_VIEWBOX, type SiteMarkerView, type TruckMarkerView } from "./marker-model";
 import { SiteMarker } from "./SiteMarker";
@@ -97,9 +100,41 @@ async function loadMapLibre() {
   return gl;
 }
 
+/** Zoom of the edit form's map, centred on the ticket's coordinates (ghostlink-admin-maps Req 22.1). */
+export const PICKER_EDIT_ZOOM = 14;
+/** Distance from the edge of the map, in screen pixels, inside which a point counts as in view for `panTo`. */
+export const PAN_MARGIN_PX = 24;
+/** Time after a pin drag ends in which the click that the drag's mouse-up may cause is ignored. */
+const CLICK_AFTER_DRAG_MS = 250;
+
+/** First camera of a picker map: the Map Bounds, or the ticket's coordinates at a zoom (Req 21.2, 22.1). */
+export type PickerView =
+  | { kind: "bounds"; bounds: MapBounds }
+  | { kind: "center"; center: [number, number]; zoom: number };
+
+/** True when the screen point is at least `margin` px inside a `width` by `height` map. */
+export function pointInView(p: { x: number; y: number }, width: number, height: number, margin = PAN_MARGIN_PX): boolean {
+  return p.x >= margin && p.y >= margin && p.x <= width - margin && p.y <= height - margin;
+}
+
 export interface MapControllerOptions {
   container: HTMLElement;
   theme: MapTheme;
+  /**
+   * `fleet` is the Console map. `picker` is the Pin Picker of the ticket form: no trucks, no fit of the fleet, a north-up
+   * map, one draggable Site Pin, and a click handler (Req 21.2, 21.15).
+   */
+  mode?: "fleet" | "picker";
+  /** Picker: first camera. Without it the map starts on `DEFAULT_CENTER`. */
+  view?: PickerView;
+  /** Picker: a click or tap on the map itself, not on a marker. Not called while the basemap has failed. */
+  onMapClick?: (point: PinPoint) => void;
+  /** Picker: the Site Pin is dragged. Once per animation frame with `final` false, then once with `final` true at the end. */
+  onPinDrag?: (point: PinPoint, final: boolean) => void;
+  /** Picker: the element the Site Pin is drawn into, when the pin exists, and null when it is removed. */
+  onPinElement?: (element: HTMLElement | null) => void;
+  /** Picker: the zoom after it changed, for the step length of the arrow keys (Req 21.5). */
+  onZoom?: (zoom: number) => void;
   /** Accessible name of the map (Req 49.4). */
   ariaLabel: string;
   /** Called when the basemap starts loading, finishes loading, or fails before it first finished. */
@@ -161,10 +196,23 @@ export class MapController {
   private switching = false;
   /** True from `setStyle` until that style has loaded: the drawn style is not the one of `mapType`. */
   private dirty = false;
+  // Picker mode: the Site Pin.
+  private pin: MapLibreMarker | null = null;
+  private pinElement: HTMLElement | null = null;
+  private pinDragging = false;
+  private lastDragEndMs = -Infinity;
+  private readonly pinThrottle: FrameThrottle<PinPoint>;
 
   constructor(private readonly options: MapControllerOptions) {
     this.theme = options.theme;
     this.mapType = "STREET";
+    this.pinThrottle = createFrameThrottle<PinPoint>((p) => {
+      if (!this.destroyed) this.options.onPinDrag?.(p, false);
+    });
+  }
+
+  private get picker(): boolean {
+    return this.options.mode === "picker";
   }
 
   async init(): Promise<void> {
@@ -180,20 +228,28 @@ export class MapController {
 
     container.setAttribute("role", "application");
     container.setAttribute("aria-label", ariaLabel);
-    container.tabIndex = 0;
+    // The picker has one focus stop, the MapLibre canvas (Req 21.4, 22.6). The Console map keeps the container as well.
+    if (!this.picker) container.tabIndex = 0;
     container.dataset.mapType = styleKindFor(this.mapType);
 
+    const view = this.options.view;
     this.map = new gl.Map({
       container,
       style: styleUrl("STREET", this.theme, origin),
-      center: DEFAULT_CENTER,
-      zoom: DEFAULT_ZOOM,
+      ...(this.picker && view?.kind === "bounds"
+        ? { bounds: [[view.bounds.west, view.bounds.south], [view.bounds.east, view.bounds.north]] as [[number, number], [number, number]], fitBoundsOptions: { padding: 0, duration: 0 } }
+        : this.picker && view?.kind === "center"
+          ? { center: view.center, zoom: view.zoom }
+          : { center: DEFAULT_CENTER, zoom: DEFAULT_ZOOM }),
       maxZoom: FIT_MAX_ZOOM + 1,
       keyboard: true,
       attributionControl: false,
+      // The pin arithmetic of the arrow keys is north-up (pin-model.ts), so the picker does not rotate or tilt.
+      ...(this.picker ? { dragRotate: false, pitchWithRotate: false, maxPitch: 0 } : {}),
       transformRequest: (url: string) => transformRequest(url, origin),
     });
     const map = this.map;
+    if (this.picker) this.initPicker(map);
     this.setBasemap("loading");
     // Any error before the first complete load means the style, glyphs or tiles are missing (Req 46.9, 47.1).
     map.on("error", (e) => {
@@ -227,6 +283,108 @@ export class MapController {
       this.resizeObserver = new ResizeObserver(() => map.resize());
       this.resizeObserver.observe(container);
     }
+  }
+
+  /** Picker mode: the click handler, the zoom report, and the canvas as the single focus stop with the picker's name. */
+  private initPicker(map: MapLibreMap): void {
+    map.keyboard.disableRotation();
+    map.touchZoomRotate.disableRotation();
+    map.getCanvas().setAttribute("aria-label", this.options.ariaLabel);
+    map.on("zoomend", () => this.options.onZoom?.(map.getZoom()));
+    map.on("click", (e) => {
+      if (this.destroyed || this.basemap === "error") return;
+      // A click on the Site Pin, on a reference marker or on a control is not a point selection.
+      const target = e.originalEvent.target as Element | null;
+      if (target?.closest?.(".maplibregl-marker, [role=group], button")) return;
+      // The mouse-up that ends a pin drag can also produce a click on the map.
+      if (performance.now() - this.lastDragEndMs < CLICK_AFTER_DRAG_MS) return;
+      this.options.onMapClick?.({ lat: e.lngLat.lat, lon: e.lngLat.lng });
+    });
+  }
+
+  /** Zoom of the camera. */
+  getZoom(): number {
+    return this.map?.getZoom() ?? DEFAULT_ZOOM;
+  }
+
+  /** Centre of the camera as a point, for the pin that `Enter` places in the middle of the map (Req 21.4). */
+  getCenter(): PinPoint | null {
+    const c = this.map?.getCenter();
+    return c ? { lat: c.lat, lon: c.lng } : null;
+  }
+
+  /** True when the point is at least `PAN_MARGIN_PX` inside the map view. */
+  isInView(point: PinPoint): boolean {
+    const map = this.map;
+    if (!map) return true;
+    const c = map.getCanvas();
+    return pointInView(map.project([point.lon, point.lat]), c.clientWidth, c.clientHeight);
+  }
+
+  /**
+   * Brings the point into view: when it is outside the view the camera moves so the point is at the centre, with no
+   * animation under reduced motion (Req 21.10, 49.5). A point already in view leaves the camera alone.
+   */
+  panTo(point: PinPoint): void {
+    if (!this.map || this.isInView(point)) return;
+    this.map.easeTo({ center: [point.lon, point.lat], ...cameraOptions(this.reducedMotion) });
+  }
+
+  /**
+   * Places the Site Pin, or removes it with `null` (Req 21.2). The pin is a draggable `Marker` whose element
+   * `onPinElement` hands to the owner to draw `SitePin` into. A pin that is being dragged is not moved from outside.
+   */
+  setPin(point: PinPoint | null): void {
+    const map = this.map;
+    const gl = this.gl;
+    if (!map || !gl || this.destroyed) return;
+    if (point === null) {
+      this.removePin();
+      return;
+    }
+    if (this.pin) {
+      if (!this.pinDragging) this.pin.setLngLat([point.lon, point.lat]);
+      return;
+    }
+    const element = document.createElement("div");
+    // MapLibre pans on the arrow keys of the canvas container, which the marker is inside. The pin handles those keys.
+    element.addEventListener("keydown", (e) => {
+      if (e.key.startsWith("Arrow") || e.key === "Escape") e.stopPropagation();
+    });
+    const marker = new gl.Marker({ element, anchor: "top", offset: [0, -MARKER_VIEWBOX / 2], draggable: true })
+      .setLngLat([point.lon, point.lat])
+      .addTo(map);
+    marker.on("dragstart", () => { this.pinDragging = true; });
+    marker.on("drag", () => {
+      const p = marker.getLngLat();
+      this.pinThrottle.push({ lat: p.lat, lon: p.lng });
+    });
+    marker.on("dragend", () => {
+      this.pinThrottle.cancel();
+      this.pinDragging = false;
+      this.lastDragEndMs = performance.now();
+      const p = marker.getLngLat();
+      this.options.onPinDrag?.({ lat: p.lat, lon: p.lng }, true);
+    });
+    this.pin = marker;
+    this.pinElement = element;
+    this.options.onPinElement?.(element);
+  }
+
+  private removePin(): void {
+    this.pinThrottle.cancel();
+    this.pinDragging = false;
+    this.pin?.remove();
+    this.pin = null;
+    if (this.pinElement) {
+      this.pinElement = null;
+      this.options.onPinElement?.(null);
+    }
+  }
+
+  /** Moves keyboard focus to the Site Pin, when there is one (Req 21.4). */
+  focusPin(): void {
+    this.pinElement?.querySelector<HTMLElement>("[data-site-pin]")?.focus({ preventScroll: true });
   }
 
   private setBasemap(state: BasemapState, error?: unknown): void {
@@ -459,8 +617,13 @@ export class MapController {
     this.layoutLabels();
   }
 
+  /**
+   * Removes the map and releases its WebGL context (`Map.remove` loses the context), the markers and the listeners
+   * (ghostlink-admin-maps Req 22.7).
+   */
   destroy(): void {
     this.destroyed = true;
+    this.removePin();
     this.motionQuery?.removeEventListener("change", this.onMotionChange);
     this.resizeObserver?.disconnect();
     for (const store of [this.trucks, this.sites]) {

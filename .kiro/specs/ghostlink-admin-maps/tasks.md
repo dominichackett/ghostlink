@@ -499,7 +499,7 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
 - [x] 26. Checkpoint - Map Type Control complete
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 27. Pin Picker pure model and marker
+- [x] 27. Pin Picker pure model and marker
   - [x] 27.1 Implement the pin model
     - Create `src/ui/map/pin-model.ts`: `formatCoord`, `parseCoord`, `roundCoord` (6 decimals), `clampToBounds`, `pixelStep(key, shift)` (8/64px), `movePin(lngLat, zoom, dx, dy)` (Web Mercator project/unproject), `coordLabel(lat, lon)`, `siteSelection(sites, code)`, `attemptPlacePin(point, bounds)` (returns placed or rejected)
     - _Requirements: 21.5, 21.9, 21.17_
@@ -508,90 +508,90 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
     - **Property 21: Pin coordinate round trip**
     - **Validates: Requirements 21.17**
 
-  - [-]* 27.3 Write property test for bounded pin movement
+  - [x]* 27.3 Write property test for bounded pin movement
     - **Property 19: Pin movement is clamped to the Map Bounds**
     - **Validates: Requirements 21.5**
 
-  - [-]* 27.4 Write property test for out-of-bounds placement rejection
+  - [x]* 27.4 Write property test for out-of-bounds placement rejection
     - **Property 20: A click or tap outside the Map Bounds leaves the pin unchanged**
     - **Validates: Requirements 21.9**
 
-  - [-] 27.5 Implement `SitePin`
+  - [x] 27.5 Implement `SitePin`
     - Create `src/ui/map/SitePin.tsx`: crosshair-and-pin icon plus visible "Site" text, two-ring imagery outline, `role="button"`, `tabIndex=0`, accessible name with current coordinates, arrow key and `Escape` handling
     - _Requirements: 21.4, 21.5, 21.6, 21.7, 21.8, 19.7_
 
-  - [-]* 27.6 Write component tests for `SitePin`
+  - [x]* 27.6 Write component tests for `SitePin`
     - Accessible name updates with position, arrow keys move by the pure model's step, Escape moves focus to the latitude field (via a test harness), announcement debounced to 500ms
     - _Requirements: 21.5, 21.6, 21.8_
 
-- [~] 28. Checkpoint - Pin model complete
+- [x] 28. Checkpoint - Pin model complete
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 29. Pin Picker component and TicketForm integration
-  - [~] 29.1 Extend `MapController` for picker mode
+  - [x] 29.1 Extend `MapController` for picker mode
     - Add `mode: "picker"` (no trucks, camera starts on Map Bounds or ticket coordinates), `setPin(lngLat | null)`, `onMapClick`, `onPinDrag` (draggable `Marker`, `drag` throttled to one call per animation frame, `dragend` final value), `focusPin()`, `panTo(lngLat)` using `cameraOptions(reducedMotion)`
     - _Requirements: 21.2, 21.3, 21.10, 21.11, 21.15_
 
-  - [~] 29.2 Implement `PinPicker`
+  - [-] 29.2 Implement `PinPicker`
     - Create `src/ui/map/PinPicker.tsx`: owns a picker-mode `MapController`, renders `MapTypeControl`, `SitePin`, the live region, and a `Clear pin` button; props `lat`, `lon`, `bounds`, `sites`, `onChange(lat, lon)`, `onClear`; shows site/quarry/plant markers for reference with no truck markers; shows an error strip (map interaction only) when the basemap fails to load, leaving the rest of the form enabled
     - _Requirements: 21.1, 21.12, 21.15, 21.16, 22.5, 22.7, 22.8_
 
-  - [ ]* 29.3 Write component tests for `PinPicker`
+  - [-]* 29.3 Write component tests for `PinPicker`
     - Field edit (debounced 300ms) moves the pin and pans into view, selecting a configured site fills fields/name and resets on further edits, `Clear pin` empties fields and removes the pin, basemap failure leaves fields and Site select enabled
     - _Requirements: 21.10, 21.11, 21.13, 21.14, 21.16, 22.5, 22.9_
 
-  - [~] 29.4 Integrate the Pin Picker into `TicketForm`
+  - [-] 29.4 Integrate the Pin Picker into `TicketForm`
     - Update `ticket-form-model.ts` (`siteChoice`, `applySite`, `TicketValidationConfig` gains `map: {bounds}`) and `TicketForm.tsx` (two-column layout: fields left, Site select + `PinPicker` + readout right; `Dialog` `size="map"`; edit form centers the map on the ticket's coordinates at zoom 14; focus order fields → Site select → Map Type Control → Pin Picker → actions; release the map/WebGL context on dialog close)
     - _Requirements: 21.13, 22.1, 22.2, 22.3, 22.4, 22.6, 22.7, 22.9_
 
-  - [~] 29.5 Implement the ticket form layout budget
+  - [-] 29.5 Implement the ticket form layout budget
     - Add `ticketFormBudget(viewport)` to `src/design/layout-budget.ts` computed from tokens; assert the 1366x768 fit in a layout test
     - _Requirements: 22.2, 22.3_
 
-  - [ ]* 29.6 Write layout and E2E tests for the ticket Pin Picker
+  - [-]* 29.6 Write layout and E2E tests for the ticket Pin Picker
     - Dialog fits with no page/dialog scroll at 1366x768 and 1920x1080; Playwright + axe-core for `TicketForm` with the Pin Picker in both Dashboard themes; visual regression baselines; request-blocking assertion for non-origin hosts
     - _Requirements: 22.2, 22.4, 23.3, 23.4, 23.8_
 
 - [~] 30. Checkpoint - Pin Picker complete
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 31. Imagery Pipeline
-  - [~] 31.1 Implement the pure compositing functions
+- [x] 31. Imagery Pipeline
+  - [x] 31.1 Implement the pure compositing functions
     - Create `scripts/imagery/composite.py`: `classify(scl)` (Clear 4, 5, 6; Marginal 2, 7, 10; Cloudy 3, 8, 9; Invalid 0, 1; Cloudy and thin cirrus dilated by 2 pixels), `select_composite(values, classes)` (median of Clear, else Marginal, else Cloudy of the lowest rank 3, 8, 9, else Residual Gap), `stretch(reflectance)` (`round(255 * clamp(r / 0.30, 0, 1) ** (1 / 2.2))`)
     - Create `scripts/imagery/requirements-dev.txt` with `pytest` and `hypothesis`
     - _Requirements: 26.8, 26.9, 26.10, 26.11, 26.13_
 
-  - [ ]* 31.2 Write property test for the composite selection
+  - [x]* 31.2 Write property test for the composite selection
     - **Property 25: Composite selection ignores observation order and prefers clear observations**
     - Hypothesis test in `scripts/imagery/tests/test_composite_properties.py`, at least 100 examples, tagged `Feature: ghostlink-admin-maps, Property 25: ...`
     - **Validates: Requirements 26.8, 26.10, 26.11, 26.22**
 
-  - [ ]* 31.3 Write property test for the colour stretch
+  - [x]* 31.3 Write property test for the colour stretch
     - **Property 26: Colour stretch is monotonic and bounded**
     - Hypothesis test in `scripts/imagery/tests/test_composite_properties.py`, at least 100 examples, tagged `Feature: ghostlink-admin-maps, Property 26: ...`
     - **Validates: Requirements 26.13, 26.23**
 
-  - [~] 31.4 Implement the composite build script
+  - [x] 31.4 Implement the composite build script
     - Create `scripts/imagery/build_composite.py`: arguments `--start`, `--end`, `--max-cloud` (40), `--min-scenes` (5), `--max-gap-percent` (1), `--stac-url`, `--scenes`, `--collection`, `--cache`, `--out-dir`; STAC search with `pystac-client`; collection allowlist and `--licence-confirmed`; `scenes.json`; windowed COG reads of `red`, `green`, `blue`, `scl` with scale and offset from `raster:bands`, 3 retries, cache in `.cache/imagery/`; strips of 256 rows through `composite.py`; `gdal_fillnodata -md 5` and the neutral grey; writes `composite.tif` (8-bit, EPSG:32620) and `composite-report.json` (scene count, shares by class, skipped scenes, sensing dates, stretch constants, tool versions, luminance percentiles of the result)
     - _Requirements: 16.6, 26.2, 26.3, 26.4, 26.5, 26.6, 26.7, 26.12, 26.18, 26.19, 26.20_
 
-  - [ ]* 31.5 Write unit tests for the composite build script
+  - [x]* 31.5 Write unit tests for the composite build script
     - With a stubbed STAC client and tiny synthetic rasters: too few scenes stops with the count, `--scenes` skips the search, a scene that fails 3 times is skipped and reported, residual gap above the limit stops, an unlisted collection is refused without `--licence-confirmed`
     - _Requirements: 16.6, 26.4, 26.5, 26.12, 26.20_
 
-  - [~] 31.6 Pin the pipeline tools
+  - [x] 31.6 Pin the pipeline tools
     - Create `scripts/imagery/requirements.txt` (exact `==` versions of `pystac-client`, `rasterio`, `numpy` and the other imports, taken from the package index on the day) and `scripts/imagery/Dockerfile` (official GDAL image tag fixed, Python packages installed from the requirements file, go-pmtiles release fixed); record every version in the file header comments
     - _Requirements: 26.21_
 
-  - [~] 31.7 Implement the Node wrapper `npm run map:imagery`
+  - [x] 31.7 Implement the Node wrapper `npm run map:imagery`
     - Create `scripts/build-imagery.ts` and add `map:imagery` and `map:imagery:test` to `package.json`: pure `planBuild(args)` that returns the ordered commands (Python composite, `gdalwarp -t_srs EPSG:3857 -r bilinear` at the zoom 14 resolution on the tile grid, `gdal_translate -of MBTILES -co TILE_FORMAT=JPEG -co QUALITY=85`, `gdaladdo -r average`), a prerequisite check (Python, GDAL, `pmtiles`, or Docker), an assertion that the MBTiles `maxzoom` is 14, metadata rows inserted with `node:sqlite` through `buildTilesetMetadata`, `pmtiles convert` to a temporary path that is renamed onto the target only after the size and metadata checks pass, then printed size and run time and a non-zero exit above 150 MB
     - _Requirements: 15.3, 16.7, 26.1, 26.14, 26.15, 26.16, 26.17_
 
-  - [ ]* 31.8 Write unit tests for the wrapper
+  - [x]* 31.8 Write unit tests for the wrapper
     - `planBuild` order and arguments, `--out` override, prerequisite failure messages, size gate, `maxzoom` assertion
     - _Requirements: 26.14, 26.15, 26.17_
 
-  - [~] 31.9 Document the Imagery Pipeline
+  - [x] 31.9 Document the Imagery Pipeline
     - Add a "Satellite imagery" section to `docs/basemap.md`: Copernicus Sentinel data terms and notice text, link and date checked, the STAC provider terms, prerequisites, Docker and native command lines, the options, the tiering and gap handling, the pinned versions, the estimate table of the design with an empty "measured" column for the maintainer, and the yearly rebuild steps with `--scenes`
     - _Requirements: 15.5, 16.5, 26.21_
 

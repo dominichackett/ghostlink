@@ -2,6 +2,7 @@
 // validates with the same rules as the server, so it needs the provisioned call signs, their vehicle classes and the
 // ticket limits. Pure parts only: the React hook is in `use-ticket-config.ts`.
 import type { TicketValidationConfig } from "../../server/tickets/ticket-validation";
+import type { PickerSite } from "../../ui/map/pin-picker-model";
 
 export interface ReturnReasonEntry {
   code: number;
@@ -10,6 +11,8 @@ export interface ReturnReasonEntry {
 }
 
 export interface TicketConfig extends TicketValidationConfig {
+  /** Configured sites for the Site select and the Pin Picker. Absent in a config built by hand. */
+  sites?: readonly PickerSite[];
   pour: {
     returnReasons: readonly ReturnReasonEntry[];
     /** Volume Tolerance in m³ (Req 36.6, 38.6). Absent when the config body does not carry it. */
@@ -18,6 +21,30 @@ export interface TicketConfig extends TicketValidationConfig {
 }
 
 export const CONFIG_PATH = "/api/config";
+
+/**
+ * Protocol Sites (quarries are the loading sites, every other one is a plant) and Saved Pour Sites of the config body, for
+ * the Site select and the reference markers of the Pin Picker (ghostlink-admin-maps Req 21.12, 21.15). An entry without a
+ * name and coordinates is skipped. Saved Pour Sites follow the Protocol Sites, by name.
+ */
+export function parsePickerSites(body: Record<string, unknown>): PickerSite[] {
+  const loading = isObj(body.loadingSites) ? body.loadingSites : {};
+  const out: PickerSite[] = [];
+  const read = (code: string, v: unknown, kind: PickerSite["kind"]) => {
+    if (isObj(v) && typeof v.name === "string" && isNum(v.lat) && isNum(v.lon)) out.push({ code, name: v.name, lat: v.lat, lon: v.lon, kind });
+  };
+  if (isObj(body.sites)) {
+    for (const [code, v] of Object.entries(body.sites)) read(code, v, Object.prototype.hasOwnProperty.call(loading, code) ? "quarry" : "plant");
+  }
+  const saved: PickerSite[] = [];
+  if (isObj(body.savedSites)) {
+    const before = out.length;
+    for (const [code, v] of Object.entries(body.savedSites)) read(code, v, "pour");
+    saved.push(...out.splice(before));
+    saved.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  }
+  return [...out, ...saved];
+}
 
 const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === "object" && !Array.isArray(v);
 const isNum = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
@@ -48,6 +75,7 @@ export function parseTicketConfig(body: unknown): TicketConfig | null {
     callSigns, vehicleClasses,
     tickets: { maxVolumeM3: t.maxVolumeM3, notesMaxBytes: t.notesMaxBytes, fragmentSizeBytes: t.fragmentSizeBytes },
     map: { bounds: { west: b.west, south: b.south, east: b.east, north: b.north } },
+    sites: parsePickerSites(body),
     pour: { returnReasons: reasons, ...(isNum(pour.volumeToleranceM3) ? { volumeToleranceM3: pour.volumeToleranceM3 } : {}) },
   };
 }

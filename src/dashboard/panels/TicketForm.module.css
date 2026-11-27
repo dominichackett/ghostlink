@@ -1,23 +1,46 @@
-/* Two columns of fields in the 512 px dialog, so the eleven fields fit a 768 px viewport. The dialog scrolls inside
-   itself when an error message grows it; the page never scrolls. */
+/* Two columns in the map-size dialog: the fields on the left, the Site select and the Pin Picker on the right. At a
+   viewport of 1366 by 768 everything fits with no scroll in the dialog (`ticketFormBudget`, Req 22.2). Below the height
+   the dialog needs, the dialog scrolls inside itself and the page never scrolls (Req 22.4). */
 .form {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
 }
 
+.columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+  align-items: stretch;
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4) var(--space-5);
+  gap: var(--space-3) var(--space-5);
+  align-content: start;
 }
 
 .wide {
   grid-column: 1 / -1;
 }
 
+/* The right column: the Site select, then the picker, which takes the height the left column sets. */
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.map {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
 /* A Select trigger fills its column like the text inputs. */
-.grid button[role="combobox"] {
+.grid button[role="combobox"],
+.picker button[role="combobox"] {
   width: 100%;
   min-width: 0;
 }

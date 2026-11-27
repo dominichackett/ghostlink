@@ -1306,6 +1306,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795775040878
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795775333237
       }
     ],
     "28. Checkpoint - Pin model complete": [
@@ -1313,6 +1318,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795734251929
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795775338601
       }
     ],
     "29.1 Extend `MapController` for picker mode": [
@@ -1320,6 +1330,16 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795734252003
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795775350339
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795781982754
       }
     ],
     "29.2 Implement `PinPicker`": [
@@ -1327,6 +1347,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795734252083
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795775350578
       }
     ],
     "29.4 Integrate the Pin Picker into `TicketForm`": [
@@ -1334,6 +1359,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795734252171
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795775351054
       }
     ],
     "29.5 Implement the ticket form layout budget": [
@@ -1341,6 +1371,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795734252249
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795775352417
       }
     ],
     "30. Checkpoint - Pin Picker complete": [
@@ -1355,6 +1390,16 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795734252464
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795775353267
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795779827732
       }
     ],
     "31.4 Implement the composite build script": [
@@ -1362,6 +1407,16 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795734252706
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795775357178
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795779832232
       }
     ],
     "31.6 Pin the pipeline tools": [
@@ -1369,6 +1424,16 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795734252834
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795775358305
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795779835069
       }
     ],
     "31.7 Implement the Node wrapper `npm run map:imagery`": [
@@ -1376,6 +1441,16 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795734252919
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795775359453
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795779837070
       }
     ],
     "31.9 Document the Imagery Pipeline": [
@@ -1383,6 +1458,16 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795734253019
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795775361205
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795779841117
       }
     ],
     "32. Checkpoint - Imagery Pipeline complete": [
@@ -1997,6 +2082,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795775038520
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795775331247
       }
     ],
     "27.4 Write property test for out-of-bounds placement rejection": [
@@ -2004,6 +2094,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795775038702
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795775332295
       }
     ],
     "27.6 Write component tests for `SitePin`": [
@@ -2011,6 +2106,87 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795775041015
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795775333673
+      }
+    ],
+    "27. Pin Picker pure model and marker": [
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795775333304
+      }
+    ],
+    "29.3 Write component tests for `PinPicker`": [
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795775350841
+      }
+    ],
+    "29.6 Write layout and E2E tests for the ticket Pin Picker": [
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795775352756
+      }
+    ],
+    "31.2 Write property test for the composite selection": [
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795775355867
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795779831419
+      }
+    ],
+    "31.3 Write property test for the colour stretch": [
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795775356008
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795779831685
+      }
+    ],
+    "31.5 Write unit tests for the composite build script": [
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795775357336
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795779833232
+      }
+    ],
+    "31.8 Write unit tests for the wrapper": [
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795775360264
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795779838931
+      }
+    ],
+    "31. Imagery Pipeline": [
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795779841372
       }
     ]
   }

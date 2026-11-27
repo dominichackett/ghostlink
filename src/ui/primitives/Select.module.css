@@ -38,6 +38,15 @@
   padding: var(--space-2);
 }
 
+/* Heading of a group of options. Text, not colour alone, marks the group. */
+.group {
+  padding: var(--space-3) var(--space-4) var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs-lh);
+  font-weight: var(--weight-semibold);
+}
+
 .indicator {
   display: inline-flex;
   margin-left: auto;

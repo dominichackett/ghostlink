@@ -7,6 +7,22 @@ export interface SelectOption {
   value: string;
   label: string;
   disabled?: boolean;
+  /**
+   * Heading of the group the option belongs to. Options with the same heading must be adjacent. Options without one
+   * are listed ungrouped.
+   */
+  group?: string;
+}
+
+/** Options split into runs of the same `group`, in order. A run without a group has `label` undefined. */
+export function groupOptions(options: readonly SelectOption[]): Array<{ label?: string; options: SelectOption[] }> {
+  const runs: Array<{ label?: string; options: SelectOption[] }> = [];
+  for (const o of options) {
+    const last = runs[runs.length - 1];
+    if (last && last.label === o.group) last.options.push(o);
+    else runs.push({ label: o.group, options: [o] });
+  }
+  return runs;
 }
 
 export interface SelectProps {
@@ -46,14 +62,24 @@ export function Select({
       <RadixSelect.Portal>
         <RadixSelect.Content className={`${overlay.surface} ${styles.content}`} position="popper" sideOffset={4}>
           <RadixSelect.Viewport>
-            {options.map((o) => (
-              <RadixSelect.Item key={o.value} value={o.value} disabled={o.disabled} className={overlay.item}>
-                <RadixSelect.ItemText>{o.label}</RadixSelect.ItemText>
-                <RadixSelect.ItemIndicator className={styles.indicator}>
-                  <Icon id="check" size="sm" />
-                </RadixSelect.ItemIndicator>
-              </RadixSelect.Item>
-            ))}
+            {groupOptions(options).map((run, i) => {
+              const items = run.options.map((o) => (
+                <RadixSelect.Item key={o.value} value={o.value} disabled={o.disabled} className={overlay.item}>
+                  <RadixSelect.ItemText>{o.label}</RadixSelect.ItemText>
+                  <RadixSelect.ItemIndicator className={styles.indicator}>
+                    <Icon id="check" size="sm" />
+                  </RadixSelect.ItemIndicator>
+                </RadixSelect.Item>
+              ));
+              return run.label === undefined ? (
+                items
+              ) : (
+                <RadixSelect.Group key={`${i}-${run.label}`}>
+                  <RadixSelect.Label className={styles.group}>{run.label}</RadixSelect.Label>
+                  {items}
+                </RadixSelect.Group>
+              );
+            })}
           </RadixSelect.Viewport>
         </RadixSelect.Content>
       </RadixSelect.Portal>

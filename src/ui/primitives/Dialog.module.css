@@ -25,6 +25,9 @@
 
 .content[data-size="map"] {
   width: min(var(--size-dialog-map-width), calc(100vw - var(--space-6)));
+
+  /* The overlay margin is on both sides: 720 px at a viewport height of 768 (`ticketFormBudget`). */
+  max-height: calc(100vh - 2 * var(--space-6));
 }
 
 .header {

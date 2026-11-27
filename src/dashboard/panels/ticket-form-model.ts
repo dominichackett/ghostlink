@@ -5,6 +5,8 @@ import { formatLocalDateTime, parseLocalDateTime } from "../../copy/format";
 import {
   validateTicketInput, type PreviousSite, type TicketField, type TicketInput, type TicketValidationConfig,
 } from "../../server/tickets/ticket-validation";
+import { formatCoord, type PinSite } from "../../ui/map/pin-model";
+import { CUSTOM_SITE } from "../../ui/map/pin-picker-model";
 import type { TicketListRow } from "./ticket-model";
 
 /** Text of every control. Numbers stay text until submit, so a half-typed value is never changed under the cursor. */
@@ -114,6 +116,35 @@ export function updateBody(input: TicketInput): Omit<TicketInput, "ticketId"> {
   const { ticketId: _ticketId, ...rest } = input;
   void _ticketId;
   return rest;
+}
+
+/** What the Site select holds: `CUSTOM` or the code of a configured site (ghostlink-admin-maps Req 21.12). */
+export type SiteChoice = string;
+
+/**
+ * Selecting a configured site (Req 21.13): both coordinate fields take the site's coordinates at 6 decimals, and the job
+ * site name takes the site's name only when the job site field is empty (or blank).
+ */
+export function applySite(values: TicketFormValues, site: PinSite): TicketFormValues {
+  return {
+    ...values,
+    siteLat: formatCoord(site.lat),
+    siteLon: formatCoord(site.lon),
+    jobSite: values.jobSite.trim() === "" ? site.name : values.jobSite,
+  };
+}
+
+/** The Site select after a change of a coordinate field, the pin or `Clear pin`: back to `Custom location` (Req 21.14). */
+export const siteChoiceAfterEdit = (): SiteChoice => CUSTOM_SITE;
+
+/** `Clear pin`: both coordinate fields are emptied and nothing else changes (Req 21.16). */
+export function clearPin(values: TicketFormValues): TicketFormValues {
+  return { ...values, siteLat: "", siteLon: "" };
+}
+
+/** Both coordinate fields set from the pin's position (Req 21.2, 21.3). */
+export function withCoordinates(values: TicketFormValues, lat: string, lon: string): TicketFormValues {
+  return { ...values, siteLat: lat, siteLon: lon };
 }
 
 /** Maps the form field names to the keys of `TicketFormValues`. */

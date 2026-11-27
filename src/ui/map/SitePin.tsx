@@ -80,6 +80,7 @@ export function SitePin(props: SitePinProps) {
       tabIndex={0}
       aria-label={pinAccessibleName(lat, lon)}
       data-site-pin=""
+      data-owns-escape=""
       onKeyDown={onKeyDown}
     >
       <svg

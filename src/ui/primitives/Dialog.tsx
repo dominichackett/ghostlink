@@ -49,6 +49,12 @@ export function Dialog({
               (event.target as HTMLElement).scrollIntoView?.({ block: "nearest" });
             }
           }}
+          // A control inside the dialog may use Escape itself, such as the Site Pin that returns focus to a field. It
+          // marks itself with `data-owns-escape`, and the dialog stays open for that key press.
+          onEscapeKeyDown={(event) => {
+            const target = event.target as Element | null;
+            if (target?.closest?.("[data-owns-escape]")) event.preventDefault();
+          }}
           onCloseAutoFocus={(event) => {
             const target = returnFocusTo?.current;
             if (target?.isConnected) {

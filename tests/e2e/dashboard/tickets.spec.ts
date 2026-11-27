@@ -689,6 +689,14 @@ test.describe("visual regression", () => {
   test("the form, empty and with an error", async ({ page }, testInfo) => {
     await openTickets(page, testInfo);
     await openForm(page);
+    // The Pin Picker draws the offline basemap and the site markers. The screenshot waits until both have settled
+    // (ghostlink-admin-maps Req 22.1).
+    const map = dialog(page).locator("[data-pin-picker] [data-basemap]");
+    await expect(map).toHaveAttribute("data-basemap", "ready", { timeout: 60_000 });
+    await expect.poll(() => dialog(page).locator("[data-pin-picker] .maplibregl-marker").evaluateAll(
+      (els) => els.filter((m) => !(m as HTMLElement).dataset.labelSide).length,
+    ), { timeout: 30_000 }).toBe(0);
+    await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
     await expect(dialog(page)).toHaveScreenshot("form-empty.png");
     await fillValid(page, { lat: "95" });
     await submit(page).click();

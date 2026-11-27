@@ -60,6 +60,8 @@
   --size-focus-offset: 2px;
   --size-dialog-width: 512px;
   --size-dialog-map-width: 1080px;
+  --size-picker-min-width: 400px;
+  --size-picker-min-height: 300px;
   --size-stack-panel: 320px;
   --size-menu-min: 160px;
   --size-select-min: 128px;

@@ -1,0 +1,107 @@
+/* Pin Picker of the ticket form: Map Type Control row, the map frame, and the readout row (ghostlink-admin-maps Req 21.1,
+   22.3). The frame takes the height the left column leaves and is never smaller than the picker minimum. */
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: var(--size-picker-min-width);
+  height: 100%;
+}
+
+.type-row {
+  display: flex;
+  align-items: center;
+  min-height: var(--size-row-max);
+}
+
+.frame {
+  position: relative;
+  flex: 1 1 0;
+  min-height: var(--size-picker-min-height);
+  overflow: hidden;
+  border: var(--border-1) solid var(--color-border);
+  border-radius: var(--radius-2);
+}
+
+/* The keyboard focus ring of the canvas is drawn on the frame, as on the Console map. */
+.frame:has(canvas:focus-visible) {
+  outline: var(--size-focus-width) solid var(--color-focus);
+  outline-offset: calc(-1 * var(--size-focus-width));
+}
+
+.frame canvas:focus-visible {
+  outline: none;
+}
+
+.frame .map {
+  position: absolute;
+  inset: 0;
+}
+
+/* Reason a click or drag did not place the pin. Text and a critical border, not colour alone (Req 21.9). */
+.notice {
+  position: absolute;
+  bottom: var(--space-6);
+  left: var(--space-3);
+  right: var(--space-3);
+  z-index: 1;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs-lh);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: var(--border-2) solid var(--color-severity-warning);
+  border-radius: var(--radius-2);
+}
+
+.notice:empty {
+  display: none;
+}
+
+/* The basemap could not be read: the strip covers the map, which is inert, and the fields stay usable (Req 22.5). */
+.error {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: var(--space-5);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm-lh);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: var(--border-3) solid var(--color-severity-critical);
+}
+
+.footer {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--size-target);
+}
+
+.footer button {
+  flex: none;
+  white-space: nowrap;
+}
+
+.readout {
+  margin: 0;
+  min-width: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm-lh);
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.readout[data-empty="true"] {
+  font-family: var(--font-sans);
+  color: var(--color-text-muted);
+}

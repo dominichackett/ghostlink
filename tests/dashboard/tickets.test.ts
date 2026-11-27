@@ -390,10 +390,12 @@ describe("TicketFormBody markup (Req 31.1)", () => {
 
   it("builds its fields on Field, TextInput, NumberInput and Select", () => {
     const html = body();
-    expect(html).toContain('role="combobox"'); // Select (call sign and batching plant)
-    expect((html.match(/role="combobox"/g) ?? []).length).toBe(2);
+    expect(html).toContain('role="combobox"'); // Select (call sign, batching plant and the Site select of the Pin Picker)
+    expect((html.match(/role="combobox"/g) ?? []).length).toBe(3);
     expect(html).toContain('inputMode="decimal"'); // NumberInput
-    expect((html.match(/<label/g) ?? []).length).toBe(11);
+    expect((html.match(/<label/g) ?? []).length).toBe(12); // the 11 Req 31.1 fields and the Site select (Req 21.12)
+    expect(text(html)).toContain("Clear pin");
+    expect(html).toContain("data-pin-picker");
   });
 
   it("edits a stored ticket: the Ticket ID is fixed and the button saves", () => {

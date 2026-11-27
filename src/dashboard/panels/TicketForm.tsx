@@ -1,21 +1,26 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ticketFormLabels as L } from "../../copy/terms";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { pinPickerLabels, ticketFormLabels as L } from "../../copy/terms";
 import { PLANT_CODES } from "../../protocol/plant-codes";
 import type { Wire } from "../../server/sync/messages";
 import { Button } from "../../ui/Button";
 import { Field, firstInvalid } from "../../ui/Field";
 import { Icon } from "../../ui/icons/Icon";
+import { PICKER_EDIT_ZOOM, type PickerView } from "../../ui/map/map-controller";
+import { PinPicker } from "../../ui/map/PinPicker";
+import { CUSTOM_SITE, pinFromFields, siteSelectOptions } from "../../ui/map/pin-picker-model";
+import { siteSelection } from "../../ui/map/pin-model";
 import { NumberInput } from "../../ui/NumberInput";
 import { Dialog } from "../../ui/primitives/Dialog";
 import { Select, type SelectOption } from "../../ui/primitives/Select";
 import { TextInput } from "../../ui/TextInput";
 import type { TicketApi } from "./api";
+import { useMapTheme } from "./MapPanel";
 import { readyMixCallSigns, type TicketConfigLoad } from "./ticket-config";
 import {
-  emptyFormValues, FORM_FIELD_ORDER, updateBody, validateTicketForm, valuesFromRow,
-  type TicketFormErrors, type TicketFormValues,
+  applySite, clearPin, emptyFormValues, FORM_FIELD_ORDER, siteChoiceAfterEdit, updateBody, validateTicketForm, valuesFromRow,
+  withCoordinates, type SiteChoice, type TicketFormErrors, type TicketFormValues,
 } from "./ticket-form-model";
 import type { TicketListRow } from "./ticket-model";
 import styles from "./TicketForm.module.css";
@@ -51,7 +56,9 @@ export function TicketFormBody({ editing, config, onRetryConfig, api, nowMs, onS
   const [errors, setErrors] = useState<TicketFormErrors>({});
   const [general, setGeneral] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [siteChoice, setSiteChoice] = useState<SiteChoice>(CUSTOM_SITE);
   const formRef = useRef<HTMLFormElement | null>(null);
+  const theme = useMapTheme();
 
   // The first field in error takes focus, so a keyboard user lands on the message (Req 49.2).
   useEffect(() => {
@@ -63,6 +70,36 @@ export function TicketFormBody({ editing, config, onRetryConfig, api, nowMs, onS
     value: values[key],
     onChange: (e: { target: { value: string } }) => setValues((v) => ({ ...v, [key]: e.target.value })),
   });
+  // A change of a coordinate field, of the pin or of `Clear pin` returns the Site select to `Custom location`, and the
+  // messages on the coordinate fields no longer describe what is in them (Req 21.14).
+  const dropCoordinateErrors = () =>
+    setErrors((e) => {
+      if (e.siteLat === undefined && e.siteLon === undefined) return e;
+      const { siteLat: _lat, siteLon: _lon, ...rest } = e;
+      void _lat; void _lon;
+      return rest;
+    });
+  const coordinate = (key: "siteLat" | "siteLon") => ({
+    value: values[key],
+    onChange: (e: { target: { value: string } }) => {
+      setValues((v) => ({ ...v, [key]: e.target.value }));
+      setSiteChoice(siteChoiceAfterEdit());
+    },
+  });
+  const onPinChange = useCallback((lat: string, lon: string) => {
+    setValues((v) => withCoordinates(v, lat, lon));
+    setSiteChoice(siteChoiceAfterEdit());
+    dropCoordinateErrors();
+  }, []);
+  const onPinClear = useCallback(() => {
+    setValues(clearPin);
+    setSiteChoice(siteChoiceAfterEdit());
+    dropCoordinateErrors();
+  }, []);
+  // `Escape` on the Site Pin returns focus to the latitude field (Req 21.6).
+  const focusLatitude = useCallback(() => {
+    formRef.current?.querySelector<HTMLInputElement>('input[name="siteLat"]')?.focus();
+  }, []);
   // The field that takes focus reads its error as its description, so its error is not also a live alert. NVDA read it
   // twice before (UI-49.1, Req 49).
   const focused = firstInvalid(FORM_FIELD_ORDER, errors);
@@ -80,6 +117,21 @@ export function TicketFormBody({ editing, config, onRetryConfig, api, nowMs, onS
       </div>
     );
   }
+
+  const bounds = config.config.map.bounds;
+  const sites = config.config.sites ?? [];
+  // The edit form centres the map on the ticket at zoom 14. The create form starts on the Map Bounds (Req 22.1).
+  const start = editing ? pinFromFields(values.siteLat, values.siteLon) : null;
+  const view: PickerView = start
+    ? { kind: "center", center: [start.lon, start.lat], zoom: PICKER_EDIT_ZOOM }
+    : { kind: "bounds", bounds };
+  const onSiteChange = (code: string) => {
+    setSiteChoice(code);
+    const site = siteSelection(sites, code);
+    if (!site) return;
+    setValues((v) => applySite(v, site));
+    dropCoordinateErrors();
+  };
 
   const callSigns = readyMixCallSigns(config.config);
   const callSignOptions: SelectOption[] = callSigns.map((c) => ({ value: c, label: c }));
@@ -116,6 +168,7 @@ export function TicketFormBody({ editing, config, onRetryConfig, api, nowMs, onS
       {callSigns.length === 0 ? (
         <p className={styles.general} role="alert"><Icon id="severity-critical" size="sm" /><span>{L.noReadyMix}</span></p>
       ) : null}
+      <div className={styles.columns}>
       <div className={styles.grid}>
         <Field label={L.ticketId} hint={editing ? undefined : L.ticketIdHint} error={errors.ticketId} errorLive={live("ticketId")}>
           {(c) => <NumberInput {...c} name="ticketId" decimals={0} disabled={editing !== null} {...text("ticketId")} />}
@@ -139,10 +192,10 @@ export function TicketFormBody({ editing, config, onRetryConfig, api, nowMs, onS
           {(c) => <TextInput {...c} name="jobSite" autoComplete="off" {...text("jobSite")} />}
         </Field>
         <Field label={L.siteLat} error={errors.siteLat} errorLive={live("siteLat")}>
-          {(c) => <NumberInput {...c} name="siteLat" unit="deg" decimals={6} {...text("siteLat")} />}
+          {(c) => <NumberInput {...c} name="siteLat" unit="deg" decimals={6} {...coordinate("siteLat")} />}
         </Field>
         <Field label={L.siteLon} error={errors.siteLon} errorLive={live("siteLon")}>
-          {(c) => <NumberInput {...c} name="siteLon" unit="deg" decimals={6} {...text("siteLon")} />}
+          {(c) => <NumberInput {...c} name="siteLon" unit="deg" decimals={6} {...coordinate("siteLon")} />}
         </Field>
         <Field label={L.mixDesign} error={errors.mixDesign} errorLive={live("mixDesign")}>
           {(c) => <TextInput {...c} name="mixDesign" autoComplete="off" {...text("mixDesign")} />}
@@ -170,6 +223,33 @@ export function TicketFormBody({ editing, config, onRetryConfig, api, nowMs, onS
             {(c) => <TextInput {...c} name="notes" autoComplete="off" {...text("notes")} />}
           </Field>
         </div>
+      </div>
+      <div className={styles.picker}>
+        <Field label={pinPickerLabels.siteSelect}>
+          {(c) => (
+            <Select
+              id={c.id}
+              describedBy={c["aria-describedby"]}
+              options={siteSelectOptions(sites)}
+              value={siteChoice}
+              onValueChange={onSiteChange}
+            />
+          )}
+        </Field>
+        <div className={styles.map}>
+          <PinPicker
+            lat={values.siteLat}
+            lon={values.siteLon}
+            bounds={bounds}
+            sites={sites}
+            theme={theme}
+            view={view}
+            onChange={onPinChange}
+            onClear={onPinClear}
+            onEscape={focusLatitude}
+          />
+        </div>
+      </div>
       </div>
       {general ? (
         <p className={styles.general} role="alert"><Icon id="severity-critical" size="sm" /><span>{general}</span></p>
@@ -207,6 +287,7 @@ export function TicketForm({ open, onOpenChange, returnFocusTo, ...body }: Ticke
       title={editing ? L.titleEdit(editing.ticketId) : L.titleNew}
       description={editing ? L.descriptionEdit(editing.ticketId, editing.revision) : L.descriptionNew}
       returnFocusTo={returnFocusTo}
+      size="map"
     >
       {open ? <TicketFormBody {...body} onClose={() => onOpenChange(false)} /> : null}
     </Dialog>

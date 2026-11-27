@@ -6,6 +6,9 @@ import { scale } from "./tokens";
 
 export type DriverViewport = "portrait" | "landscape";
 
+/** Viewport sizes of the Dashboard that the ticket dialog must fit (ghostlink-admin-maps Req 22.2, 22.3). */
+export const TICKET_FORM_VIEWPORTS = { compact: { width: 1366, height: 768 }, wide: { width: 1920, height: 1080 } } as const;
+
 export const DRIVER_VIEWPORTS: Record<DriverViewport, { width: number; height: number }> = {
   portrait: { width: 360, height: 640 },
   landscape: { width: 640, height: 360 },
@@ -78,5 +81,90 @@ export function driverHeightBudget(buttonCount: number, viewport: DriverViewport
     minStatusButtonSize: { width: scale.size.statusButton, height: scale.size.statusButton },
     minTargetSize: scale.size.target,
     minGap: gap,
+  };
+}
+
+export interface TicketFormBudget {
+  viewport: { width: number; height: number };
+  /** Width of the dialog: the map-size token, or the viewport less the overlay margin. */
+  dialogWidth: number;
+  /** Tallest the dialog may be: the viewport less the overlay margin above and below. */
+  maxHeight: number;
+  /** Height of the left column: six rows of fields and the gaps between them. */
+  fieldsHeight: number;
+  /** Height the right column needs with the Pin Picker at its minimum size. */
+  pickerColumnMinHeight: number;
+  /** Height of the form body, the taller of the two columns. */
+  bodyHeight: number;
+  /** Header, description, body, actions, the gaps between them and the padding. */
+  dialogHeight: number;
+  remaining: number;
+  /** True when the dialog fits with no scroll inside it (Req 22.2). */
+  fits: boolean;
+  /** Size of the map frame: the right column's width, and the height the left column leaves it. */
+  pickerSize: { width: number; height: number };
+  /** True when the map frame is at least the picker minimum (Req 22.3). */
+  pickerFits: boolean;
+}
+
+/**
+ * Height budget of the ticket dialog with the Pin Picker, computed from the size, space and type tokens. The dialog is
+ * `--size-dialog-map-width` wide with the form in two equal columns. Each field is its label, the 4 px gap and a 48 px
+ * control, and the Ticket ID and Batch time fields add a one-line hint. The fields are 6 rows and the right column is the
+ * Site select, the Map Type Control row, the map and the readout row. A hint that wraps adds a line to its row, and
+ * the e2e test compares this budget with the measured dialog. Req 22.2, 22.3.
+ */
+export function ticketFormBudget(viewport: { width: number; height: number }): TicketFormBudget {
+  const { space, size, type, border } = scale;
+  const pad = space[5];
+  const gap = space[4];
+  /** Row gap of the field grid (`.grid` in TicketForm.module.css), tighter than `gap` so the dialog fits 768 px. */
+  const rowGap = space[3];
+  const columnGap = space[6];
+  const margin = space[6];
+  const innerGap = space[3];
+  const dialogWidth = Math.min(size.dialogMapWidth, viewport.width - margin);
+  const maxHeight = viewport.height - 2 * margin;
+
+  const line = type.sm[1];
+  const fieldGap = space[2];
+  const control = size.target;
+  const field = line + fieldGap + control;
+  const withHint = field + fieldGap + line;
+  // The Batch time hint is longer than its half-width column, so it wraps to two lines.
+  const withWrappedHint = withHint + line;
+  // Ticket ID | Call sign, Customer | Job site, Latitude | Longitude, Mix design | Volume, Batch time | Plant, Notes.
+  const rows = [withHint, field, field, field, withWrappedHint, field];
+  const fieldsHeight = rows.reduce((a, b) => a + b, 0) + (rows.length - 1) * rowGap;
+
+  // The Map Type Control: its 32 px items, the 2 px padding of the group and its 1 px border.
+  const mapTypeRow = size.rowMax + 2 * space[1] + 2 * border[1];
+  const readoutRow = size.target;
+  const pickerColumnMinHeight = field + gap + mapTypeRow + innerGap + size.pickerMinHeight + innerGap + readoutRow;
+  const bodyHeight = Math.max(fieldsHeight, pickerColumnMinHeight);
+
+  const header = Math.max(type.xl[1], size.target);
+  const description = type.md[1];
+  const actions = size.target;
+  // The dialog surface has a 1 px border on each side.
+  const dialogHeight = 2 * border[1] + 2 * pad + header + gap + description + gap + bodyHeight + gap + actions;
+
+  const columnWidth = (dialogWidth - 2 * pad - columnGap) / 2;
+  const pickerSize = {
+    width: columnWidth,
+    height: bodyHeight - field - gap - mapTypeRow - innerGap - innerGap - readoutRow,
+  };
+  return {
+    viewport,
+    dialogWidth,
+    maxHeight,
+    fieldsHeight,
+    pickerColumnMinHeight,
+    bodyHeight,
+    dialogHeight,
+    remaining: maxHeight - dialogHeight,
+    fits: dialogHeight <= maxHeight,
+    pickerSize,
+    pickerFits: pickerSize.width >= size.pickerMinWidth && pickerSize.height >= size.pickerMinHeight,
   };
 }
