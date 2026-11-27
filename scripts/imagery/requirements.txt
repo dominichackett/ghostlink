@@ -1,0 +1,13 @@
+# Pinned Python packages of the Imagery Pipeline (ghostlink-admin-maps Req 26.21).
+# Looked up on the package index on 2026-11-27 (PyPI JSON API, `info.version`). Do not float these.
+# The same versions are recorded in docs/basemap.md ("Pinned versions"). Change both together.
+#
+#   pystac-client 0.9.1   requires Python >= 3.10   STAC search
+#   rasterio      1.5.2   requires Python >= 3.12   windowed COG reads, GeoTIFF writes, gap fill (bundles its own GDAL)
+#   numpy         2.5.5   requires Python >= 3.12   classification, tiered median, stretch
+#
+# build_composite.py imports only these three packages besides the standard library.
+# Their dependencies (pystac, requests, python-dateutil) are resolved by pip and are not pinned here.
+pystac-client==0.9.1
+rasterio==1.5.2
+numpy==2.5.5

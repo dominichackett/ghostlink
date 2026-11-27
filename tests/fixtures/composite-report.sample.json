@@ -1,0 +1,81 @@
+{
+  "report_version": 1,
+  "status": "ok",
+  "stac_url": "https://earth-search.aws.element84.com/v1",
+  "collection": "sentinel-2-l2a",
+  "licence": "Copernicus Sentinel data, free, full and open",
+  "period": {
+    "start": "2025-01-01",
+    "end": "2025-03-31"
+  },
+  "bbox": [
+    -61.5,
+    10.5,
+    -61.4953,
+    10.5045
+  ],
+  "build_date": "2026-11-27",
+  "tool_versions": {
+    "python": "3.12.10",
+    "numpy": "2.5.5",
+    "rasterio": "1.5.2",
+    "gdal": "3.12.2",
+    "pystac_client": "0.9.1"
+  },
+  "stretch": {
+    "reflectance_min": 0.0,
+    "reflectance_max": 0.3,
+    "gamma": 2.2,
+    "neutral_grey": 128
+  },
+  "skipped_scenes": [],
+  "scenes_requested": 3,
+  "scene_count": 3,
+  "scenes": [
+    {
+      "id": "S2B_20TPT_20250200",
+      "datetime": "2024-12-28T14:00:00Z"
+    },
+    {
+      "id": "S2B_20TPT_20250201",
+      "datetime": "2025-02-01T14:00:00Z"
+    },
+    {
+      "id": "S2B_20TPT_20250202",
+      "datetime": "2025-02-01T14:00:00Z"
+    }
+  ],
+  "sensing_dates": [
+    "2024-12-28",
+    "2025-02-01",
+    "2025-02-01"
+  ],
+  "class_share_percent": {
+    "clear": 100.0,
+    "marginal": 0.0,
+    "cloudy": 0.0,
+    "residual_gap": 0.0
+  },
+  "gap_fill": {
+    "tool": "rasterio.fill.fillnodata (GDALFillNodata)",
+    "max_search_distance_px": 5,
+    "filled_percent": 0.0,
+    "neutral_grey_percent": 0.0
+  },
+  "luminance": {
+    "p02": 0.49102,
+    "p98": 0.49102
+  },
+  "grid": {
+    "crs": "EPSG:32620",
+    "pixel_size_m": 10.0,
+    "width": 52,
+    "height": 51,
+    "bounds": [
+      664150.0,
+      1161080.0,
+      664670.0,
+      1161590.0
+    ]
+  }
+}

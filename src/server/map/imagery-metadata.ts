@@ -41,15 +41,92 @@ export function sensingYears(sceneDates: readonly string[]): number[] {
   return [...years].sort((a, b) => a - b);
 }
 
-/** What `composite-report.json` supplies. */
+/** The metadata inputs that `composite-report.json` (written by scripts/imagery/build_composite.py) supplies. */
 export interface CompositeReport {
-  /** Acquisition dates of the scenes used. */
+  /** Acquisition dates of the scenes used (`sensing_dates`). */
   sceneDates: string[];
   sceneCount: number;
   stacUrl: string;
   collection: string;
   periodStart: string;
   periodEnd: string;
+  /** Licence name recorded by the pipeline. Defaults to `IMAGERY_LICENCE` (Req 16.6, 16.7). */
+  licence?: string;
+}
+
+/** `composite-report.json` after validation, with the parts that go into `BuildInfo` as well. */
+export interface ParsedCompositeReport {
+  report: CompositeReport;
+  stretch: Record<string, number>;
+  toolVersions: Record<string, string>;
+  luminanceP02: number;
+  luminanceP98: number;
+  /** Share of pixels with no valid observation in any scene, in percent (Req 26.12). */
+  residualGapPercent: number;
+  skippedScenes: number;
+}
+
+function isRecord(x: unknown): x is Record<string, unknown> {
+  return typeof x === "object" && x !== null && !Array.isArray(x);
+}
+
+function requireString(o: Record<string, unknown>, key: string): string {
+  const v = o[key];
+  if (typeof v !== "string" || v.length === 0) throw new Error(`composite-report.json has no text value "${key}".`);
+  return v;
+}
+
+function requireNumber(o: unknown, key: string, label = key): number {
+  const v = isRecord(o) ? o[key] : undefined;
+  if (typeof v !== "number" || !Number.isFinite(v)) throw new Error(`composite-report.json has no number "${label}".`);
+  return v;
+}
+
+/**
+ * Validate the JSON of `composite-report.json` and map its snake_case fields (Req 26.12, 26.16).
+ * Throws an Error with a message for the maintainer when the report is missing a field or has `status` other than `ok`.
+ */
+export function parseCompositeReport(raw: unknown): ParsedCompositeReport {
+  if (!isRecord(raw)) throw new Error("composite-report.json is not a JSON object.");
+  if (raw.status !== "ok") {
+    const why = typeof raw.error === "string" ? ` ${raw.error}` : "";
+    throw new Error(`The composite build did not finish (status "${String(raw.status)}").${why}`);
+  }
+  const dates = raw.sensing_dates;
+  if (!Array.isArray(dates) || !dates.every((d) => typeof d === "string")) {
+    throw new Error('composite-report.json has no list "sensing_dates".');
+  }
+  const period = raw.period;
+  if (!isRecord(period)) throw new Error('composite-report.json has no "period".');
+  const stretch = raw.stretch;
+  if (!isRecord(stretch)) throw new Error('composite-report.json has no "stretch".');
+  const stretchOut: Record<string, number> = {};
+  for (const k of Object.keys(stretch)) stretchOut[k] = requireNumber(stretch, k, `stretch.${k}`);
+  const versions = raw.tool_versions;
+  if (!isRecord(versions)) throw new Error('composite-report.json has no "tool_versions".');
+  const versionsOut: Record<string, string> = {};
+  for (const [k, v] of Object.entries(versions)) versionsOut[k] = String(v);
+  const lum = raw.luminance;
+  const shares = raw.class_share_percent;
+  const skipped = raw.skipped_scenes;
+  const report: CompositeReport = {
+    sceneDates: dates as string[],
+    sceneCount: requireNumber(raw, "scene_count"),
+    stacUrl: requireString(raw, "stac_url"),
+    collection: requireString(raw, "collection"),
+    periodStart: requireString(period, "start"),
+    periodEnd: requireString(period, "end"),
+  };
+  if (typeof raw.licence === "string" && raw.licence.length > 0) report.licence = raw.licence;
+  return {
+    report,
+    stretch: stretchOut,
+    toolVersions: versionsOut,
+    luminanceP02: requireNumber(lum, "p02", "luminance.p02"),
+    luminanceP98: requireNumber(lum, "p98", "luminance.p98"),
+    residualGapPercent: requireNumber(shares, "residual_gap", "class_share_percent.residual_gap"),
+    skippedScenes: Array.isArray(skipped) ? skipped.length : 0,
+  };
 }
 
 /** What the build wrapper knows after tiling. */
@@ -59,6 +136,7 @@ export interface BuildInfo {
   bounds: [number, number, number, number];
   minZoom: number;
   maxZoom: number;
+  /** Byte size of the tile archive when the rows are written (the MBTiles file). The server reports the real file size from the file system. */
   bytes: number;
   buildDate: string;
   /** The fixed stretch constants, written as JSON. */
@@ -85,7 +163,7 @@ export function buildTilesetMetadata(report: CompositeReport, build: BuildInfo):
     minzoom: String(build.minZoom),
     maxzoom: String(build.maxZoom),
     attribution: imageryAttribution(years),
-    licence: IMAGERY_LICENCE,
+    licence: report.licence ?? IMAGERY_LICENCE,
     source: report.stacUrl,
     collection: report.collection,
     period: `${report.periodStart}/${report.periodEnd}`,

@@ -1,0 +1,6 @@
+# Test tools of the Imagery Pipeline (task 31.1). Install into a venv, after requirements.txt:
+#   python -m venv .cache/imagery-venv
+#   .cache/imagery-venv/Scripts/python -m pip install -r scripts/imagery/requirements.txt -r scripts/imagery/requirements-dev.txt
+# Versions from PyPI on 2026-11-27. They match the "Pinned versions" table in docs/basemap.md.
+pytest==9.2.0
+hypothesis==6.170.17

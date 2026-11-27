@@ -14,3 +14,6 @@ playwright-report/
 *.log
 srv.err
 test-results-sr/
+# Python (scripts/imagery)
+__pycache__/
+.hypothesis/
