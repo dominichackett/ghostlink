@@ -8,6 +8,7 @@ import { FleetPanel } from "./FleetPanel";
 import { InventoryPanel } from "./InventoryPanel";
 import { MapPanel } from "./MapPanel";
 import { usePanelConfig } from "../config/ConfigProvider";
+import { operationalDayOffset } from "../fleet-state";
 import { buildFleetRows } from "./fleet-model";
 import { buildInventoryRows } from "./inventory-model";
 import { buildVolumeView, EMPTY_VOLUME_VIEW } from "./volume-model";
@@ -51,7 +52,9 @@ export function VolumesSlot({ snapshot, status, offline, lastUpdateMs, nowMs }: 
   const { config, status: panelStatus, stateAction } = usePanelConfig(status);
   const { pours, tickets, operationalDayOffsetMinutes } = snapshot;
   const view = useMemo(
-    () => (config ? buildVolumeView(config, { pours, tickets, offsetMinutes: operationalDayOffsetMinutes }, minute * 60_000) : EMPTY_VOLUME_VIEW),
+    () => (config
+      ? buildVolumeView(config, { pours, tickets, offsetMinutes: operationalDayOffset({ operationalDayOffsetMinutes }, config) }, minute * 60_000)
+      : EMPTY_VOLUME_VIEW),
     [config, pours, tickets, operationalDayOffsetMinutes, minute],
   );
   return <VolumeSummaryPanel view={view} status={panelStatus} stateAction={stateAction} offline={offline} lastUpdateMs={lastUpdateMs} />;

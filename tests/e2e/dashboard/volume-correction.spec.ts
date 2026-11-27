@@ -1,11 +1,11 @@
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { checkAxe, expectNoScroll, setTheme, themeFor } from "../helpers";
-import { OPS_ALERT_ORDER, openConsole, type ConsoleHandle } from "../helpers/dashboard";
+import { DASHBOARD_CONFIG_BODY, OPS_ALERT_ORDER, openConsole, type ConsoleHandle } from "../helpers/dashboard";
 
 // Volume correction dialog (task 20.7; Req 36.7, 38.1, 38.4, 38.6, 48.4, 49.2, 49.3, 50.8, 50.9). OPEN on the Volume
 // Review Alert of ticket 10482 opens the dialog. The server is stubbed as in the other Dashboard specs: `/ws` answers with
-// the operations fixture and `POST /api/pours/10482/corrections` is answered by the test. `GET /api/config` is the real
-// route of the server under test, so the Volume Tolerance (0.5 m³) and the return reasons are the configured ones.
+// the operations fixture and `POST /api/pours/10482/corrections` is answered by the test. `GET /api/config` answers the
+// Fixture Configuration (`DASHBOARD_CONFIG_BODY`), so the Volume Tolerance (0.5 m³) and the return reasons are its ones.
 
 test.describe.configure({ timeout: 150_000 });
 
@@ -25,10 +25,9 @@ const reasonSelect = (d: Locator) => d.getByRole("combobox", { name: "RETURN REA
 interface Reason { code: number; label: string }
 interface Posted { correctionId: string; newPoured: number; newReturned: number; reasonCode: number; dispatcher: string }
 
-async function configuredReasons(page: Page): Promise<Reason[]> {
-  const res = await page.request.get("/api/config");
-  expect(res.ok(), "/api/config responds").toBe(true);
-  const body = (await res.json()) as { pour: { returnReasons: Reason[]; volumeToleranceM3: number } };
+/** Return reasons of the configuration the page reads. Takes `page` so the call sites read as before. */
+async function configuredReasons(_page: Page): Promise<Reason[]> {
+  const body = DASHBOARD_CONFIG_BODY as unknown as { pour: { returnReasons: Reason[]; volumeToleranceM3: number } };
   expect(body.pour.volumeToleranceM3, "Volume Tolerance the fixture alert was raised with").toBe(0.5);
   return body.pour.returnReasons;
 }

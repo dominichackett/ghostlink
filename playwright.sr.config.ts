@@ -1,5 +1,6 @@
 import { defineConfig } from "@playwright/test";
 import { withGuidepup } from "@guidepup/playwright";
+import { BLANK_DB_ENV } from "./playwright.env";
 
 // Screen-reader pass with NVDA through Guidepup (UI-49.1). These tests take over the Windows desktop and speak aloud,
 // so they have their own config and script (`npm run test:sr`). `npm test`, `npm run verify` and the main
@@ -36,7 +37,7 @@ export default withGuidepup(
       url: `${BASE_URL}/api/health`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
-      env: { PORT: String(PORT), HOST: "127.0.0.1" },
+      env: { ...BLANK_DB_ENV, PORT: String(PORT), HOST: "127.0.0.1" },
     },
   }),
 );

@@ -3,13 +3,13 @@ import { formatLocalDateTime, formatLocalDateTimeSeconds, formatMoney } from "..
 import { ticketDetailLabels as L, ticketDetailStates as S, ticketListLabels as TL } from "../../../src/copy/terms";
 import { formatWait } from "../../../src/dashboard/panels/billing-model";
 import { checkAxe, expectNoScroll, parkMouse, setTheme, themeFor } from "../helpers";
-import { TICKET_FIXTURE, TICKET_ORDER, openConsole, type ConsoleHandle } from "../helpers/dashboard";
+import { DASHBOARD_CONFIG_BODY, TICKET_FIXTURE, TICKET_ORDER, openConsole, type ConsoleHandle } from "../helpers/dashboard";
 
 // Ticket detail (task 20.8; Req 38.8, 39.1, 39.4, 39.5, 46.9, 46.11, 48.4, 48.5, 49.2, 49.3, 50.8, 50.9). The Ticket ID in the
 // ticket list opens a dialog with the latest revision, the revision history, the delivery attempts, the Pour Record and the
 // Volume Audit Entries. The server is stubbed as in the other Dashboard specs: `/ws` answers with the ticket fixture,
-// `GET /api/tickets/{id}` and `GET /api/pours/{id}/audit` are answered by the test. `GET /api/config` is the real route of
-// the server under test, so the Return Reason labels are the configured ones.
+// `GET /api/tickets/{id}` and `GET /api/pours/{id}/audit` are answered by the test. `GET /api/config` answers the Fixture
+// Configuration (`DASHBOARD_CONFIG_BODY`), so the Return Reason labels are its ones.
 
 test.describe.configure({ timeout: 150_000 });
 
@@ -103,10 +103,9 @@ function historyBody(id: number) {
   };
 }
 
-async function configuredReasons(page: Page): Promise<Reason[]> {
-  const res = await page.request.get("/api/config");
-  expect(res.ok(), "/api/config responds").toBe(true);
-  return ((await res.json()) as { pour: { returnReasons: Reason[] } }).pour.returnReasons;
+/** Return reasons of the configuration the page reads. Takes `page` so the call sites read as before. */
+async function configuredReasons(_page: Page): Promise<Reason[]> {
+  return (DASHBOARD_CONFIG_BODY as unknown as { pour: { returnReasons: Reason[] } }).pour.returnReasons;
 }
 
 /** Wraps `WebSocket` so the page records when a `pour` message arrived. Passed as a string for tsx. */

@@ -1,4 +1,5 @@
 import { defineConfig, type Project } from "@playwright/test";
+import { BLANK_DB_ENV } from "./playwright.env";
 
 // Playwright harness (Req 50.3-50.5). Each project fixes the viewport and theme.
 // The theme is read by tests through `themeFor(testInfo)` (tests/e2e/helpers).
@@ -58,6 +59,6 @@ export default defineConfig({
     url: `${BASE_URL}/api/health`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
-    env: { PORT: String(PORT), HOST: "127.0.0.1" },
+    env: { ...BLANK_DB_ENV, PORT: String(PORT), HOST: "127.0.0.1" },
   },
 });

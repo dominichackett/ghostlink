@@ -72,11 +72,25 @@ export interface FleetSnapshot {
   /** `DailyVolumeSummary` of the current operational day from the snapshot (Req 39.5). */
   volumeSummary: Wire | null;
   /**
-   * `server.operationalDayOffsetMinutes` from the snapshot. With `pours` and `tickets` it lets the volumes panel compute
-   * the daily summary with the server's own aggregation, so it follows `pour` and `returned` messages (task 20.10, Req 39.5).
+   * `server.operationalDayOffsetMinutes` from the snapshot, or null when the snapshot carries none (an older server) or
+   * none has arrived. With `pours` and `tickets` it lets the volumes panel compute the daily summary with the server's own
+   * aggregation, so it follows `pour` and `returned` messages (task 20.10, Req 39.5). Read it through
+   * `operationalDayOffset`, which falls back to the Config Client's value.
    */
-  operationalDayOffsetMinutes: number;
+  operationalDayOffsetMinutes: number | null;
   counts: SessionCounts;
+}
+
+/**
+ * Operational day offset for the volumes panel: the snapshot's value, else the configured one from the Config Client.
+ * An older server sends no offset in its snapshot, and the client then uses the configuration (Req 39.5;
+ * ghostlink-admin-maps Req 13.13, 13.15). There is no built-in default.
+ */
+export function operationalDayOffset(
+  snapshot: Pick<FleetSnapshot, "operationalDayOffsetMinutes">,
+  config: { operationalDayOffsetMinutes: number },
+): number {
+  return snapshot.operationalDayOffsetMinutes ?? config.operationalDayOffsetMinutes;
 }
 
 export interface FleetStateOptions {
@@ -154,8 +168,8 @@ export class FleetState {
   private returned = new Map<number, Wire>();
   private demurrage: Wire[] = [];
   private volumeSummary: Wire | null = null;
-  /** From the snapshot message only. 0 until the first snapshot arrives (ghostlink-admin-maps Req 13.15). */
-  private dayOffsetMinutes = 0;
+  /** From the snapshot message only. Null until a snapshot carries one (ghostlink-admin-maps Req 13.13, 13.15). */
+  private dayOffsetMinutes: number | null = null;
   private counts: SessionCounts = emptyCounts();
 
   private view: FleetSnapshot;
@@ -228,7 +242,7 @@ export class FleetState {
     this.demurrage = Array.isArray(m.demurrage) ? m.demurrage.filter(isObj).slice(-MAX_DEMURRAGE) : [];
     this.volumeSummary = m.volumeSummaryToday!;
     this.dayOffsetMinutes = typeof m.operationalDayOffsetMinutes === "number" && Number.isFinite(m.operationalDayOffsetMinutes)
-      ? m.operationalDayOffsetMinutes : 0;
+      ? m.operationalDayOffsetMinutes : null;
     this.counts = structuredClone(m.counts);
     this.syncAlertsFromSnapshot(m.alerts!.filter(isObj), at);
     for (const p of PANEL_IDS) {

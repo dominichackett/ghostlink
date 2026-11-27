@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { testConfig } from "../fixtures/test-config";
 import { initServices, resetServices } from "../../src/server/container";
 import { themeScriptForRequest } from "../../src/server/theme-script-source";
-import { FleetState } from "../../src/dashboard/fleet-state";
+import { FleetState, operationalDayOffset } from "../../src/dashboard/fleet-state";
 import type { SnapshotMessage } from "../../src/server/sync/messages";
 
 afterEach(() => resetServices());
@@ -48,16 +48,23 @@ describe("FleetState operational day offset (Req 13.15)", () => {
     ...over,
   } as SnapshotMessage);
 
-  it("takes the offset from the snapshot message and is 0 before one arrives", () => {
+  it("takes the offset from the snapshot message and holds none before one arrives", () => {
     const s = new FleetState({ now: () => 0 });
-    expect(s.getSnapshot().operationalDayOffsetMinutes).toBe(0);
+    expect(s.getSnapshot().operationalDayOffsetMinutes).toBeNull();
     s.applySnapshot(base({ operationalDayOffsetMinutes: -240 }));
     expect(s.getSnapshot().operationalDayOffsetMinutes).toBe(-240);
   });
 
-  it("uses 0, not a Seed File value, when the snapshot has no offset", () => {
+  it("holds no Seed File value or built-in default when the snapshot has no offset", () => {
     const s = new FleetState({ now: () => 0 });
     s.applySnapshot(base());
-    expect(s.getSnapshot().operationalDayOffsetMinutes).toBe(0);
+    expect(s.getSnapshot().operationalDayOffsetMinutes).toBeNull();
+  });
+
+  it("operationalDayOffset uses the snapshot's offset, else the Config Client's (Req 39.5)", () => {
+    const config = { operationalDayOffsetMinutes: -240 };
+    expect(operationalDayOffset({ operationalDayOffsetMinutes: 0 }, config)).toBe(0);
+    expect(operationalDayOffset({ operationalDayOffsetMinutes: -300 }, config)).toBe(-300);
+    expect(operationalDayOffset({ operationalDayOffsetMinutes: null }, config)).toBe(-240);
   });
 });

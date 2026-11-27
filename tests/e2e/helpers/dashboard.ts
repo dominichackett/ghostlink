@@ -1,12 +1,45 @@
 import { expect, type Page, type TestInfo } from "@playwright/test";
 import type { LoadStatusName } from "../../../src/design/status";
 import { DestinationCode, SourceCode, StatusCode } from "../../../src/protocol/types";
+import { validateConfig, type SystemConfig } from "../../../config/config-schema";
+import { toPublicConfig, type PublicConfig } from "../../../config/public-config";
+import { testConfig } from "../../fixtures/test-config";
 import { blockExternalRequests, themeFor } from "./index";
 
 // Dashboard e2e helpers (task 20.12; Req 7.3, 46.1, 46.2, 46.11, 50.9).
-// The Dashboard needs no MySQL in e2e. Without a database the server has no SyncHub, so `/ws` upgrades and is then
-// closed with code 1013 and every panel shows OFFLINE (Req 14.15, 46.11). The specs stub `/ws` with `routeWebSocket`
-// and answer with the messages a SyncHub sends on attach, as the Driver specs stub their API paths with `page.route`.
+// The Dashboard needs no MySQL in e2e. The specs stub `/ws` with `routeWebSocket` and answer with the messages a SyncHub
+// sends on attach, as the Driver specs stub their API paths with `page.route`. The server under test may still reach a
+// database (Next.js loads `.env.local`), so every sync and configuration path the console reads is stubbed: `/ws`, the
+// SSE fallback `/api/events` and `GET /api/config` (ghostlink-admin-maps Req 13.5, 13.13). None is answered by the server.
+
+/** Validated public configuration body, as `GET /api/config` sends it, with its Configuration Version and Config Source. */
+function publicBody(cfg: SystemConfig, version = 1): PublicConfig {
+  const v = validateConfig(cfg);
+  if (!v.valid) throw new Error(`e2e dashboard config is invalid: ${v.errors.join("; ")}`);
+  return toPublicConfig(v.config, { version, source: "SEED_FILE" });
+}
+
+/** The Fixture Configuration with the call signs the Dashboard fixtures use, and no Saved Pour Sites (Req 14.7). */
+function consoleConfig(): SystemConfig {
+  return {
+    ...(structuredClone(testConfig) as SystemConfig),
+    callSigns: {
+      "DUMP-01": { vehicleClass: "DUMP_TRUCK" },
+      "DUMP-02": { vehicleClass: "DUMP_TRUCK" },
+      "TEF-5690": { vehicleClass: "DUMP_TRUCK" },
+      "MIX-01": { vehicleClass: "READY_MIX" },
+      "MIX-02": { vehicleClass: "READY_MIX" },
+    },
+    savedSites: {},
+  };
+}
+
+/**
+ * `GET /api/config` of the console specs. The specs name its sites (Tapana Quarry, Concrete Plant 1, ...) and return
+ * reasons in text, so it is fixed here instead of being read from the server, whose active configuration is whatever
+ * its database holds.
+ */
+export const DASHBOARD_CONFIG_BODY: PublicConfig = publicBody(consoleConfig());
 
 /** Fixed clock so every time on screen is stable. 14:32:07 in Port of Spain (UTC-4). */
 export const FIXED_TIME = new Date("2025-03-12T18:32:07Z");
@@ -385,6 +418,13 @@ export async function openConsole(page: Page, testInfo: TestInfo, opts: ConsoleO
   });
   page.on("websocket", (ws) => seen.add(new URL(ws.url()).host));
 
+  // Registered before `opts.before`, so a spec's own `/api/config` route takes precedence.
+  await page.route(/\/api\/config$/, (r) =>
+    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(DASHBOARD_CONFIG_BODY) }));
+  // The stub serves sync over `/ws` only. A WebSocket that never opens makes the client try the SSE fallback, which
+  // answers 503 as the route does without a SyncHub, so an offline console stays offline (Req 7.4, 46.11).
+  await page.route(/\/api\/events$/, (r) =>
+    r.fulfill({ status: 503, contentType: "application/json", body: JSON.stringify({ error: "Sync is not ready." }) }));
   await page.route(/\/api\/fleet$/, (r) =>
     r.fulfill({
       status: 200,
@@ -527,7 +567,11 @@ export async function boxOf(page: Page, selector: string): Promise<Box | null> {
 // status and delivery state, with Pour Records and a Site Demurrage event. Rows are wire rows as a SyncHub sends them.
 
 /** `GET /api/config` as the ticket form needs it: five ready-mix call signs, one dump truck and the ticket limits. */
-export const TICKET_CONFIG_BODY = {
+// The full public shape, with `version` and `source`: the Config Client rejects a partial body, and every panel then
+// stays in its configuration error state (ghostlink-admin-maps Req 13.13, 13.14).
+const ticketBase = consoleConfig();
+export const TICKET_CONFIG_BODY: PublicConfig = publicBody({
+  ...ticketBase,
   callSigns: {
     "DUMP-01": { vehicleClass: "DUMP_TRUCK" },
     "MIX-01": { vehicleClass: "READY_MIX" },
@@ -536,10 +580,12 @@ export const TICKET_CONFIG_BODY = {
     "MIX-04": { vehicleClass: "READY_MIX" },
     "MIX-05": { vehicleClass: "READY_MIX" },
   },
-  vehicleClasses: { DUMP_TRUCK: { kind: "DUMP" }, READY_MIX: { kind: "READY_MIX" } },
-  tickets: { maxVolumeM3: 12, notesMaxBytes: 120, fragmentSizeBytes: 100 },
-  pour: { returnReasons: [{ code: 1, name: "EXCESS_ORDERED", label: "Excess ordered" }, { code: 2, name: "SITE_NOT_READY", label: "Site not ready" }] },
-} as const;
+  tickets: { ...ticketBase.tickets, maxVolumeM3: 12, notesMaxBytes: 120, fragmentSizeBytes: 100 },
+  pour: {
+    ...ticketBase.pour,
+    returnReasons: [{ code: 1, name: "EXCESS_ORDERED", label: "Excess ordered" }, { code: 2, name: "SITE_NOT_READY", label: "Site not ready" }],
+  },
+});
 
 const ticketRow = (r: Record<string, unknown>) => ({
   siteLat: 10.42, siteLon: -61.45, notes: "", batchingPlant: null, revision: 1, attemptCount: 0, lastAttempt: null, ...r,

@@ -1,5 +1,6 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { expect, test } from "@playwright/test";
+import { BLANK_DB_ENV } from "../../playwright.env";
 
 // Production build must answer 404 for /styleguide (Req 50.10, 50.11).
 // Builds the app, starts server.ts with NODE_ENV=production on its own port, and requests the page.
@@ -35,7 +36,7 @@ test.describe("production build", () => {
 
     server = spawn(NPX, ["tsx", "server.ts"], {
       shell: process.platform === "win32",
-      env: { ...process.env, NODE_ENV: "production", PORT: String(PORT), HOST: "127.0.0.1" },
+      env: { ...process.env, ...BLANK_DB_ENV, NODE_ENV: "production", PORT: String(PORT), HOST: "127.0.0.1" },
       stdio: "ignore",
     });
 

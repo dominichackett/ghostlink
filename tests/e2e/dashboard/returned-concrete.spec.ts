@@ -7,8 +7,8 @@ import {
 
 // RETURNED tab of the logs panel and its Disposition dialog (task 20.9; Req 37.4, 37.5, 37.6, 37.8, 43.6, 46.4, 46.9-46.11,
 // 48.4, 49.3, 49.7, 50.2, 50.4, 50.8). The server is stubbed as in the other Dashboard specs: `/ws` answers with the
-// snapshot and `PATCH /api/returned-concrete/{id}/disposition` is answered by the test. `GET /api/config` is the real
-// route of the server under test, so the return reason labels are the configured ones.
+// snapshot and `PATCH /api/returned-concrete/{id}/disposition` is answered by the test. `GET /api/config` answers the
+// Fixture Configuration of the helper (`DASHBOARD_CONFIG_BODY`), so the return reason labels are its ones.
 
 test.describe.configure({ timeout: 150_000 });
 

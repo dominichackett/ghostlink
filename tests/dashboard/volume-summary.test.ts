@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { testConfig } from "../fixtures/test-config";
 import { renderWithConfig } from "../fixtures/test-public-config";
 import { consoleSlots, type PanelSlotProps } from "../../src/dashboard/console/slots";
-import { FleetState } from "../../src/dashboard/fleet-state";
+import { FleetState, operationalDayOffset } from "../../src/dashboard/fleet-state";
 import "../../src/dashboard/panels/register";
 import { buildVolumeView, volumeEntries } from "../../src/dashboard/panels/volume-model";
 import { VolumeSummaryPanel } from "../../src/dashboard/panels/VolumeSummaryPanel";
@@ -71,8 +71,9 @@ function state(snapshot: SnapshotMessage | null, clock: { now: number } = { now:
 }
 
 const viewOf = (s: ReturnType<typeof state>, nowMs = T0) => {
-  const { pours, tickets, operationalDayOffsetMinutes } = s.fleet.getSnapshot();
-  return buildVolumeView(testConfig, { pours, tickets, offsetMinutes: operationalDayOffsetMinutes }, nowMs);
+  const snap = s.fleet.getSnapshot();
+  const offsetMinutes = operationalDayOffset(snap, { operationalDayOffsetMinutes: testConfig.server.operationalDayOffsetMinutes });
+  return buildVolumeView(testConfig, { pours: snap.pours, tickets: snap.tickets, offsetMinutes }, nowMs);
 };
 const sums = (r: { orderedTenths: number; pouredTenths: number; returnedTenths: number }) =>
   [r.orderedTenths, r.pouredTenths, r.returnedTenths];
