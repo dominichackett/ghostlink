@@ -516,6 +516,19 @@ test.describe("pour complete entry screen", () => {
     expect(nb(await values.textContent())).toBe("Poured 4.0 m³ · Returned 2.0 m³ · Ticket 6.0 m³ · Max total 6.5 m³");
     expect(await settledPourFrames(page, opened), "no frame is sent").toEqual([]);
     await expect(page.locator(SCREEN)).toBeVisible();
+    // The reasons are one radiogroup named `Return reason`, described by the alert. Each radio is named by its label alone
+    // and has no description of its own, since none is marked unavailable (shared ToggleGroup).
+    const reasonGroup = page.locator(SCREEN).getByRole("radiogroup", { name: "Return reason" });
+    await expect(reasonGroup).toHaveCount(1);
+    await expect(reasonGroup).toHaveAccessibleDescription(/needs a return reason/);
+    const radios = reasonGroup.getByRole("radio");
+    await expect(radios).toHaveCount(6);
+    for (const r of await radios.all()) {
+      const text = nb(await r.textContent());
+      await expect(r).toHaveAccessibleName(text);
+      await expect(r).toHaveAccessibleDescription("");
+      await expect(r).not.toHaveAttribute("aria-disabled", /.*/);
+    }
     await expectValueSizes(page, 0);
     await snap(page, "pour-entry-invalid");
     await commonChecks(page, opened, { reasons: true });

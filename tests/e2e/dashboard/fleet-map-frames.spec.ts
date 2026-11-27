@@ -265,13 +265,13 @@ test.describe("map panel", () => {
         await expect(shape).toHaveAttribute("data-outline", "severity-critical");
         await expect(marker).toHaveAttribute("data-variant", "no-contact");
         await expect(glyph).toHaveAttribute("data-glyph", "signal-off");
-        expect(await shape.locator("polygon").getAttribute("stroke-dasharray"), `${t.callSign} dashed outline`).not.toBeNull();
+        expect(await shape.locator('polygon[data-ring="inner"]').getAttribute("stroke-dasharray"), `${t.callSign} dashed outline`).not.toBeNull();
         continue;
       }
       await expect(glyph).toHaveAttribute("data-glyph", t.vehicleClass === "READY_MIX" ? "mixer-truck" : "dump-truck");
       const token = t.status ? LOAD_STATUS_VISUALS[t.status].colorToken : "surface-raised";
       await expect(shape, `${t.callSign} fill token`).toHaveAttribute("data-fill", token);
-      const fill = await shape.locator("polygon").evaluate((el) => getComputedStyle(el).fill);
+      const fill = await shape.locator('polygon[data-ring="inner"]').evaluate((el) => getComputedStyle(el).fill);
       expect(fill, `${t.callSign} painted fill`).toBe(await resolved(page, `--color-${token}`));
       await expect(marker.locator("span").first()).toHaveText(t.callSign);
     }
@@ -311,14 +311,14 @@ test.describe("map panel", () => {
     const shape = truckMarker(page, "MIX-03").locator("svg[data-shape]");
     const centre = async () => shape.evaluate((el) => { const r = el.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
     const before = await centre();
-    const fillBefore = await shape.locator("polygon").evaluate((el) => getComputedStyle(el).fill);
+    const fillBefore = await shape.locator('polygon[data-ring="inner"]').evaluate((el) => getComputedStyle(el).fill);
     const tokenBefore = await shape.getAttribute("data-fill");
     const beaconsRadio = FIXTURE_COUNTS.beacons.RADIO;
 
     handle.send(beaconMessage("MIX-03", 10.62, -61.37));
     await expect.poll(async () => { const c = await centre(); return Math.hypot(c.x - before.x, c.y - before.y); }, { timeout: 15_000 }).toBeGreaterThan(5);
     expect(await shape.getAttribute("data-fill"), "fill token").toBe(tokenBefore);
-    expect(await shape.locator("polygon").evaluate((el) => getComputedStyle(el).fill), "painted fill").toBe(fillBefore);
+    expect(await shape.locator('polygon[data-ring="inner"]').evaluate((el) => getComputedStyle(el).fill), "painted fill").toBe(fillBefore);
     await expect(truckMarker(page, "MIX-03")).toHaveAttribute("aria-label", /^MIX-03, Pour Complete, position at 14:32$/i);
     // The fleet table still shows the last status frame, and the beacon is counted as a beacon.
     await expect(fleetRow(page, "MIX-03").locator("[data-tone]")).toHaveAttribute("data-tone", LOAD_STATUS_VISUALS.POUR_COMPLETE.colorToken);

@@ -57,6 +57,12 @@ export function styleFileFor(type: MapType, theme: MapTheme): string {
 /** True for the Map Types that draw imagery, which put plates behind labels, controls and attribution (Req 19.3, 19.6). */
 export const isImagery = (type: MapType): boolean => type !== "STREET";
 
+/**
+ * Markers get the two-ring outline exactly when `data-map-type` is `satellite` or `hybrid` (Req 19.1). `Markers.module.css`
+ * selects on these two values, so this is the same rule as `isImagery` on the attribute value.
+ */
+export const hasImageryOutline = (kind: MapStyleKind): boolean => kind === "satellite" || kind === "hybrid";
+
 /** Years named in a period such as `2024-01-01/2025-03-31`, in text order. */
 function yearsIn(period: string): number[] {
   return (period.match(/\b(?:19|20)\d{2}\b/g) ?? []).map(Number);

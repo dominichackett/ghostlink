@@ -179,6 +179,19 @@ async function plateReport(page: Page): Promise<{ visible: number; overlaps: str
   });
 }
 
+/** Computed rings of every truck and site marker: the outer casing and the inner outline of its shape (Req 19.1). */
+async function markerRings(page: Page) {
+  return page.evaluate(() =>
+    Array.from(document.querySelectorAll<SVGElement>('[data-panel="map"] [role="img"] svg')).map((svg) => {
+      const outer = getComputedStyle(svg.querySelector('[data-ring="outer"]')!);
+      const inner = getComputedStyle(svg.querySelector('[data-ring="inner"]')!);
+      return {
+        outerDisplay: outer.display, outerStroke: outer.stroke, outerWidth: parseFloat(outer.strokeWidth),
+        innerStroke: inner.stroke, innerWidth: parseFloat(inner.strokeWidth),
+      };
+    }));
+}
+
 const center = (page: Page) =>
   container(page).evaluate((el) => ({ zoom: (el as HTMLElement).dataset.zoom, center: (el as HTMLElement).dataset.center }));
 
@@ -290,6 +303,36 @@ test.describe("map type control: tileset installed", () => {
     expect(handle.urls().some((u) => u.includes("/tiles/trinidad-imagery.pmtiles")), "imagery requested").toBe(true);
     expect(handle.urls().some((u) => u.includes("/map/style-satellite.json")), "satellite style requested").toBe(true);
     expect(handle.urls().some((u) => u.includes("/map/style-hybrid.json")), "hybrid style requested").toBe(true);
+  });
+
+  test("markers carry the two-ring outline on Satellite and Hybrid and not on Street (Req 19.1)", async ({ page }, testInfo) => {
+    await openMap(page, testInfo);
+    const light = await resolved(page, "--color-marker-outline-imagery-light");
+    const dark = await resolved(page, "--color-marker-outline-imagery-dark");
+    // `stroke` computes to `rgb(...)`; the resolved colours are the same format.
+    const street = await markerRings(page);
+    expect(street).toHaveLength(MARKERS);
+    for (const m of street) {
+      expect(m.outerDisplay, "no casing on Street").toBe("none");
+      expect(m.outerStroke).toBe("none");
+    }
+
+    for (const kind of ["satellite", "hybrid"] as const) {
+      await choose(page, kind);
+      const rings = await markerRings(page);
+      expect(rings, `${kind}: every marker`).toHaveLength(MARKERS);
+      for (const m of rings) {
+        expect(m.outerDisplay).not.toBe("none");
+        expect(m.outerStroke, `${kind}: outer ring is marker-outline-imagery-dark`).toBe(dark);
+        expect(m.innerStroke, `${kind}: inner ring is marker-outline-imagery-light`).toBe(light);
+        expect(m.innerWidth, "inner ring width").toBeGreaterThanOrEqual(2);
+        // The casing is centred on the shape, so the part outside the inner ring is (casing - inner) / 2 wide.
+        expect((m.outerWidth - m.innerWidth) / 2, "outer ring width").toBeGreaterThanOrEqual(2);
+      }
+    }
+
+    await choose(page, "street");
+    for (const m of await markerRings(page)) expect(m.outerDisplay).toBe("none");
   });
 
   test("a stored Hybrid starts the map on Hybrid", async ({ page }, testInfo) => {

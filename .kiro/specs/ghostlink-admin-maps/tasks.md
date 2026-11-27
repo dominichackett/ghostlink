@@ -484,7 +484,7 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
     - Create `src/ui/map/MapTypeControl.tsx`: `ToggleGroup` with `size="compact"`, visible labels `Street`/`Satellite`/`Hybrid`, `role="radiogroup"` with `role="radio"` items (verify via the Radix primitive), unavailable items `aria-disabled` with a description naming `npm run map:imagery`, arrow/Home/End keyboard navigation, polite live region announcing `Map type: <name>`, targets at least 32px with a 2px/3:1 focus indicator
     - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5, 18.12_
 
-  - [-]* 25.6 Write component tests for `MapTypeControl`
+  - [x]* 25.6 Write component tests for `MapTypeControl`
     - Keyboard navigation (arrows, Home, End), unavailable item stays focusable and announces its reason, live region announcement text, persistence round trip through `localStorage`
     - _Requirements: 18.2, 18.3, 18.4, 18.5, 18.8_
 

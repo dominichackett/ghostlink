@@ -4,10 +4,28 @@ import styles from "./Markers.module.css";
 
 const GLYPH_SCALE = 0.6;
 const GLYPH_OFFSET = (MARKER_VIEWBOX - ICON_GRID * GLYPH_SCALE) / 2;
+const TRIANGLE = "14,2 27,25 1,25";
+const PIN = "M14 27C14 27 3 17 3 10a11 11 0 0 1 22 0c0 7-11 17-11 17z";
+/** Each shape is drawn twice: the casing is the outer ring on imagery and is hidden on Street (Req 19.1). */
 const SITE_OUTLINE = {
-  triangle: <polygon className={styles.outline} points="14,2 27,25 1,25" />,
-  circle: <circle className={styles.outline} cx="14" cy="14" r="12" />,
-  pin: <path className={styles.outline} d="M14 27C14 27 3 17 3 10a11 11 0 0 1 22 0c0 7-11 17-11 17z" />,
+  triangle: (
+    <>
+      <polygon className={styles.casing} points={TRIANGLE} data-ring="outer" />
+      <polygon className={styles.outline} points={TRIANGLE} data-ring="inner" />
+    </>
+  ),
+  circle: (
+    <>
+      <circle className={styles.casing} cx="14" cy="14" r="12" data-ring="outer" />
+      <circle className={styles.outline} cx="14" cy="14" r="12" data-ring="inner" />
+    </>
+  ),
+  pin: (
+    <>
+      <path className={styles.casing} d={PIN} data-ring="outer" />
+      <path className={styles.outline} d={PIN} data-ring="inner" />
+    </>
+  ),
 } as const;
 
 export interface SiteMarkerProps {

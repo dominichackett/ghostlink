@@ -38,7 +38,8 @@ export function TruckMarker({ view }: TruckMarkerProps) {
             data-testid="heading-tick"
           />
         ) : null}
-        <polygon className={styles.outline} points={SHAPE_POINTS[view.shape]} strokeDasharray={dashed ? DASH : undefined} />
+        <polygon className={styles.casing} points={SHAPE_POINTS[view.shape]} data-ring="outer" />
+        <polygon className={styles.outline} data-ring="inner" points={SHAPE_POINTS[view.shape]} strokeDasharray={dashed ? DASH : undefined} />
         <g
           className={styles.glyph}
           transform={`translate(${GLYPH_OFFSET} ${GLYPH_OFFSET}) scale(${GLYPH_SCALE})`}

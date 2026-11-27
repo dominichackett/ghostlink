@@ -157,6 +157,35 @@
   font-weight: 500;
 }
 
+/*
+ * Two-ring outline on imagery (ghostlink-admin-maps Req 19.1). The casing is a copy of the shape drawn under it. Its stroke
+ * is three times the outline width, so it shows one outline width of the dark ring outside the outline, which turns light.
+ * The casing is not drawn on Street, so the Street markers are unchanged.
+ */
+.casing {
+  display: none;
+  fill: none;
+  stroke: none;
+  stroke-linejoin: miter;
+}
+
+[data-map-type="satellite"] .casing,
+[data-map-type="hybrid"] .casing {
+  display: inline;
+  stroke: var(--color-marker-outline-imagery-dark);
+  stroke-width: calc(3 * var(--border-2));
+}
+
+[data-map-type="satellite"] .shape .outline,
+[data-map-type="hybrid"] .shape .outline {
+  stroke: var(--color-marker-outline-imagery-light);
+}
+
+[data-map-type="satellite"] .tick,
+[data-map-type="hybrid"] .tick {
+  stroke: var(--color-marker-outline-imagery-light);
+}
+
 /* On imagery the label block sits on an opaque plate, whose padding label-layout.ts adds to the label size (Req 19.3, 19.5). */
 [data-map-type="satellite"] .labels,
 [data-map-type="hybrid"] .labels {
@@ -171,6 +200,10 @@
 }
 
 @media (forced-colors: active) {
+  [data-map-type] .casing {
+    display: none;
+  }
+
   .outline {
     stroke: currentcolor;
   }
