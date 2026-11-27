@@ -72,6 +72,8 @@ export const CUSTOM_ICONS = {
   hopper: ["M3 4h18l-6 9v7H9v-7z"],
   silo: ["M6 8V4h12v4", "M6 8h12", "M6 8v12", "M18 8v12", "M4 20h16", "M10 13h4"],
   "site-flag": ["M5 21V3", "M5 4h13l-3 4 3 4H5"],
+  // Pin Picker Site Pin: a map pin with a crosshair inside, unlike the truck shapes and the site markers.
+  "pin-crosshair": ["M12 22s-7-6-7-12a7 7 0 0 1 14 0c0 6-7 12-7 12z", "M12 6v8", "M8 10h8"],
   "signal-off": [
     "M3 3l18 18", "M8 16a6 6 0 0 1 0-8", "M5 19a10 10 0 0 1 0-14", "M16 8a6 6 0 0 1 1.5 4", "M19 5a10 10 0 0 1 2 7", dot(12, 12),
   ],

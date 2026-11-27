@@ -8,6 +8,18 @@
   pointer-events: auto;
 }
 
+/* Site Pin: a focus stop. The 28 px marker box is above the 24 px Dashboard minimum target (WCAG 2.5.8). */
+.site-pin {
+  min-width: var(--size-row-compact);
+  min-height: var(--size-row-compact);
+  cursor: grab;
+}
+
+.site-pin:focus-visible {
+  outline: var(--size-focus-width) solid var(--color-focus);
+  outline-offset: var(--size-focus-offset);
+}
+
 .shape {
   display: block;
   width: var(--size-row-compact);

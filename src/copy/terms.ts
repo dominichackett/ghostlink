@@ -504,6 +504,18 @@ export function mapTypeUnavailableDescription(reason?: string): string {
 export const mapTypeFailure = (name: string, previous: string): string =>
   `The ${name} map could not be loaded. The satellite tileset trinidad-imagery.pmtiles or the style file is missing or unreadable on the server. The map returned to ${previous}. Check the files on the server.`;
 
+// Pin Picker Site Pin (ghostlink-admin-maps Req 21.7, 21.8, 21.9).
+export const sitePinLabels = {
+  /** Visible text of the Site Pin, which tells it from truck and site markers (Req 21.7). */
+  text: "Site",
+  /** Accessible name. It contains the visible text `Site` (WCAG 2.5.3). */
+  name: (coords: string): string => `Site pin at ${coords}`,
+  /** Live region text after a placement or move (Req 21.8). */
+  announce: (coords: string): string => `Pin at ${coords}`,
+  /** Live region text for a point outside the Map Bounds (Req 21.9). */
+  outsideBounds: "The selected point is outside the map bounds. The pin did not move. Select a point inside the map bounds.",
+} as const;
+
 // Dispatch Dashboard inventory, billing, hydration and tonnage panels (task 20.3; Req 8.4, 9.5, 9.8, 10.3, 10.5, 10.6,
 // 11.2, 30.4, 30.12, 39.6, 46.4).
 export const inventoryLabels = {

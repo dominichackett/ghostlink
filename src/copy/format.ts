@@ -86,6 +86,18 @@ export function formatEta(seconds: number | undefined): string {
   return `${Math.floor(min / 60)}${NBSP}h ${String(min % 60).padStart(2, "0")}${NBSP}min`;
 }
 
+/**
+ * A latitude and longitude pair with six decimals, the unit and the hemisphere: `10.651200 deg N, 61.412300 deg W`
+ * (ghostlink-admin-maps Req 21.7, 21.8). The sign is carried by the letter, so the text never starts with a minus.
+ */
+export function formatLatLonDegrees(lat: number, lon: number): string {
+  const part = (v: number, pos: string, neg: string) => {
+    const n = Number(v.toFixed(6));
+    return `${Math.abs(n).toFixed(6)}${NBSP}deg ${n < 0 ? neg : pos}`;
+  };
+  return `${part(lat, "N", "S")}, ${part(lon, "E", "W")}`;
+}
+
 /** Compass bearing in whole degrees, `0` to `359` (Req 15.8). */
 export function formatBearing(degrees: number): string {
   return `${Math.round(((degrees % 360) + 360) % 360) % 360}${NBSP}deg`;

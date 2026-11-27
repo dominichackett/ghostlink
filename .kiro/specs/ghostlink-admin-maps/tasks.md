@@ -463,24 +463,24 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
 - [x] 24. Checkpoint - Map styles complete
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 25. Map Type Control and MapController integration
-  - [-] 25.1 Implement the pure map-type helpers
+- [x] 25. Map Type Control and MapController integration
+  - [x] 25.1 Implement the pure map-type helpers
     - Create `src/ui/map/map-types.ts`: `MAP_TYPES`, `MAP_TYPE_STORAGE_KEY`, `parseStoredMapType(raw, availability)`, `styleFileFor(type, theme)`, `attributionFor(type, info)`
     - _Requirements: 18.6, 18.7, 18.8_
 
-  - [-]* 25.2 Write property test for stored map type resolution
+  - [x]* 25.2 Write property test for stored map type resolution
     - **Property 18: Stored map type resolves to a valid, available type**
     - **Validates: Requirements 18.6, 18.7, 18.8**
 
-  - [-] 25.3 Implement the map type store
+  - [x] 25.3 Implement the map type store
     - Create `src/ui/map/map-type-store.ts`: `useSyncExternalStore` store over `localStorage`, the `storage` event and an in-tab emitter; loads `GET /api/map/types` once per page and exposes availability
     - _Requirements: 18.13_
 
-  - [-] 25.4 Extend `MapController` for map types
+  - [x] 25.4 Extend `MapController` for map types
     - Add `setMapType(type, theme)` (loads the style JSON, sets `sources.imagery.attribution` from `/api/map/types`, then calls `setStyle`), `container.dataset.mapType`, re-run `layoutLabels` on style load, preserve markers across a type change, revert to the previous type and surface an error on style load failure
     - _Requirements: 16.3, 17.7, 17.8, 18.9, 18.10, 18.11_
 
-  - [-] 25.5 Implement `MapTypeControl`
+  - [x] 25.5 Implement `MapTypeControl`
     - Create `src/ui/map/MapTypeControl.tsx`: `ToggleGroup` with `size="compact"`, visible labels `Street`/`Satellite`/`Hybrid`, `role="radiogroup"` with `role="radio"` items (verify via the Radix primitive), unavailable items `aria-disabled` with a description naming `npm run map:imagery`, arrow/Home/End keyboard navigation, polite live region announcing `Map type: <name>`, targets at least 32px with a 2px/3:1 focus indicator
     - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5, 18.12_
 
@@ -488,39 +488,39 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
     - Keyboard navigation (arrows, Home, End), unavailable item stays focusable and announces its reason, live region announcement text, persistence round trip through `localStorage`
     - _Requirements: 18.2, 18.3, 18.4, 18.5, 18.8_
 
-  - [-] 25.7 Wire the control into `MapView`/`MapPanel`
+  - [x] 25.7 Wire the control into `MapView`/`MapPanel`
     - Add `MapTypeControl` to the existing control cluster in `MapView.tsx`, draw the Imagery Attribution alongside the Vector Basemap attribution per Requirement 16.1-16.4, read/write the shared `map-type-store`
     - _Requirements: 16.1, 16.2, 16.3, 16.4, 17.1, 17.9_
 
-  - [-]* 25.8 Write E2E test for map types
+  - [x]* 25.8 Write E2E test for map types
     - Playwright + axe-core in both Dashboard themes for the Console with each Map Type selected, visual regression baselines, request-blocking assertion for non-origin hosts
     - _Requirements: 19.9, 23.3, 23.4, 23.8_
 
-- [~] 26. Checkpoint - Map Type Control complete
+- [x] 26. Checkpoint - Map Type Control complete
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 27. Pin Picker pure model and marker
-  - [~] 27.1 Implement the pin model
+  - [x] 27.1 Implement the pin model
     - Create `src/ui/map/pin-model.ts`: `formatCoord`, `parseCoord`, `roundCoord` (6 decimals), `clampToBounds`, `pixelStep(key, shift)` (8/64px), `movePin(lngLat, zoom, dx, dy)` (Web Mercator project/unproject), `coordLabel(lat, lon)`, `siteSelection(sites, code)`, `attemptPlacePin(point, bounds)` (returns placed or rejected)
     - _Requirements: 21.5, 21.9, 21.17_
 
-  - [ ]* 27.2 Write property test for the pin coordinate round trip
+  - [x]* 27.2 Write property test for the pin coordinate round trip
     - **Property 21: Pin coordinate round trip**
     - **Validates: Requirements 21.17**
 
-  - [ ]* 27.3 Write property test for bounded pin movement
+  - [-]* 27.3 Write property test for bounded pin movement
     - **Property 19: Pin movement is clamped to the Map Bounds**
     - **Validates: Requirements 21.5**
 
-  - [ ]* 27.4 Write property test for out-of-bounds placement rejection
+  - [-]* 27.4 Write property test for out-of-bounds placement rejection
     - **Property 20: A click or tap outside the Map Bounds leaves the pin unchanged**
     - **Validates: Requirements 21.9**
 
-  - [~] 27.5 Implement `SitePin`
+  - [-] 27.5 Implement `SitePin`
     - Create `src/ui/map/SitePin.tsx`: crosshair-and-pin icon plus visible "Site" text, two-ring imagery outline, `role="button"`, `tabIndex=0`, accessible name with current coordinates, arrow key and `Escape` handling
     - _Requirements: 21.4, 21.5, 21.6, 21.7, 21.8, 19.7_
 
-  - [ ]* 27.6 Write component tests for `SitePin`
+  - [-]* 27.6 Write component tests for `SitePin`
     - Accessible name updates with position, arrow keys move by the pure model's step, Escape moves focus to the latitude field (via a test harness), announcement debounced to 500ms
     - _Requirements: 21.5, 21.6, 21.8_
 
