@@ -1,0 +1,29 @@
+/* The group sits on an opaque plate so it reads over land, water and imagery (Req 19.6). */
+.root .group {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  background: var(--color-surface);
+  border: var(--border-1) solid var(--color-border);
+  border-radius: var(--radius-2);
+}
+
+.root .group [role="radio"] {
+  flex: none;
+  min-width: var(--size-row-max);
+  min-height: var(--size-row-max);
+  white-space: nowrap;
+}
+
+/* On imagery the plate and the text of unselected items use the imagery plate tokens. */
+[data-map-type="satellite"] .root .group,
+[data-map-type="hybrid"] .root .group {
+  background: var(--color-map-label-plate);
+  border-color: var(--color-marker-outline-imagery-light);
+}
+
+[data-map-type="satellite"] .root .group [role="radio"]:not([data-state="on"]),
+[data-map-type="hybrid"] .root .group [role="radio"]:not([data-state="on"]) {
+  color: var(--color-map-label-on-imagery);
+  border-color: var(--color-map-label-on-imagery);
+}

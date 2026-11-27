@@ -4,8 +4,16 @@
   left: var(--space-3);
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: var(--space-2);
   z-index: 1;
+}
+
+/* The three buttons keep the width of the widest one, whatever else the cluster holds. */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
 .control {
@@ -72,4 +80,51 @@
   background: var(--color-surface);
   border-top: var(--border-1) solid var(--color-border-subtle);
   border-left: var(--border-1) solid var(--color-border-subtle);
+}
+
+/* Message that a Map Type could not be loaded (Req 18.9, 18.10). Critical colour and text, on an opaque surface. */
+.map-type-error {
+  position: absolute;
+  bottom: var(--space-6);
+  left: var(--space-3);
+  z-index: 1;
+  max-width: 60%;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs-lh);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: var(--border-2) solid var(--color-severity-critical);
+  border-radius: var(--radius-2);
+}
+
+/* Imagery Map Types: the controls and the attribution sit on opaque plates with at least 4.5:1 text contrast (Req 19.6). */
+[data-map-type="satellite"] .control,
+[data-map-type="hybrid"] .control {
+  color: var(--color-map-label-on-imagery);
+  background: var(--color-map-label-plate);
+  border-color: var(--color-map-label-on-imagery);
+}
+
+[data-map-type="satellite"] .control:hover,
+[data-map-type="hybrid"] .control:hover {
+  color: var(--color-map-label-plate);
+  background: var(--color-map-label-on-imagery);
+}
+
+[data-map-type="satellite"] .control:disabled,
+[data-map-type="hybrid"] .control:disabled {
+  color: var(--color-map-label-on-imagery);
+  background: var(--color-map-label-plate);
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+[data-map-type="satellite"] .attribution,
+[data-map-type="hybrid"] .attribution {
+  color: var(--color-map-label-on-imagery);
+  background: var(--color-map-label-plate);
+  border-color: var(--color-map-label-on-imagery);
 }

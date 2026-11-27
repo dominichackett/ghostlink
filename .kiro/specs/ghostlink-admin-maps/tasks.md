@@ -438,61 +438,61 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
 - [x] 22. Checkpoint - Satellite tileset serving complete
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 23. Map styles and legibility tokens
-  - [-] 23.1 Add the imagery design tokens
+- [x] 23. Map styles and legibility tokens
+  - [x] 23.1 Add the imagery design tokens
     - Add `marker-outline-imagery-light`, `marker-outline-imagery-dark`, `map-label-plate`, `map-label-on-imagery` to `src/design/tokens.ts` for both Dashboard themes, and `IMAGERY_LUMINANCE = {min: 0.01, max: 0.65}`
     - _Requirements: 19.1, 19.2, 19.3, 19.6_
 
-  - [-]* 23.2 Extend the token contrast test
+  - [x]* 23.2 Extend the token contrast test
     - Add assertions in `tests/design/contrast.test.ts` for the new imagery token pairs against `IMAGERY_LUMINANCE.min`/`.max` in both Dashboard themes
     - _Requirements: 19.2, 19.8_
 
-  - [-] 23.3 Generate the satellite and hybrid styles
+  - [x] 23.3 Generate the satellite and hybrid styles
     - Update `src/design/map-style.ts`: `styleFile(kind, theme)`, `buildMapStyle(kind, theme)` accepting `"street" | "satellite" | "hybrid"`; satellite style has one raster source/layer at tileSize 256, maxzoom 14, theme background and no `attribution` (the controller sets it at runtime); hybrid style adds road/boundary/place/water label layers from the vector source over imagery with halos/casings from the new tokens
     - Update `scripts/build-map-style.ts` to generate all four style files into `public/map/` (`style-dark.json`, `style-light.json`, `style-satellite.json`, `style-hybrid.json`)
     - _Requirements: 17.2, 17.3, 17.4, 17.5, 17.6, 17.10_
 
-  - [-]* 23.4 Write unit tests for the generated styles
+  - [x]* 23.4 Write unit tests for the generated styles
     - One example per (type, theme) combination asserting expected sources/layers; CI-style check that regenerating produces no diff
     - _Requirements: 17.2, 17.3, 17.4, 17.10_
 
-  - [-] 23.5 Update `label-layout.ts` for label plates
+  - [x] 23.5 Update `label-layout.ts` for label plates
     - Include the plate padding in `labelSize` so the greedy layout avoids overlap with plates on imagery
     - _Requirements: 19.5_
 
-- [~] 24. Checkpoint - Map styles complete
+- [x] 24. Checkpoint - Map styles complete
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 25. Map Type Control and MapController integration
-  - [~] 25.1 Implement the pure map-type helpers
+  - [-] 25.1 Implement the pure map-type helpers
     - Create `src/ui/map/map-types.ts`: `MAP_TYPES`, `MAP_TYPE_STORAGE_KEY`, `parseStoredMapType(raw, availability)`, `styleFileFor(type, theme)`, `attributionFor(type, info)`
     - _Requirements: 18.6, 18.7, 18.8_
 
-  - [ ]* 25.2 Write property test for stored map type resolution
+  - [-]* 25.2 Write property test for stored map type resolution
     - **Property 18: Stored map type resolves to a valid, available type**
     - **Validates: Requirements 18.6, 18.7, 18.8**
 
-  - [~] 25.3 Implement the map type store
+  - [-] 25.3 Implement the map type store
     - Create `src/ui/map/map-type-store.ts`: `useSyncExternalStore` store over `localStorage`, the `storage` event and an in-tab emitter; loads `GET /api/map/types` once per page and exposes availability
     - _Requirements: 18.13_
 
-  - [~] 25.4 Extend `MapController` for map types
+  - [-] 25.4 Extend `MapController` for map types
     - Add `setMapType(type, theme)` (loads the style JSON, sets `sources.imagery.attribution` from `/api/map/types`, then calls `setStyle`), `container.dataset.mapType`, re-run `layoutLabels` on style load, preserve markers across a type change, revert to the previous type and surface an error on style load failure
     - _Requirements: 16.3, 17.7, 17.8, 18.9, 18.10, 18.11_
 
-  - [~] 25.5 Implement `MapTypeControl`
+  - [-] 25.5 Implement `MapTypeControl`
     - Create `src/ui/map/MapTypeControl.tsx`: `ToggleGroup` with `size="compact"`, visible labels `Street`/`Satellite`/`Hybrid`, `role="radiogroup"` with `role="radio"` items (verify via the Radix primitive), unavailable items `aria-disabled` with a description naming `npm run map:imagery`, arrow/Home/End keyboard navigation, polite live region announcing `Map type: <name>`, targets at least 32px with a 2px/3:1 focus indicator
     - _Requirements: 18.1, 18.2, 18.3, 18.4, 18.5, 18.12_
 
-  - [ ]* 25.6 Write component tests for `MapTypeControl`
+  - [-]* 25.6 Write component tests for `MapTypeControl`
     - Keyboard navigation (arrows, Home, End), unavailable item stays focusable and announces its reason, live region announcement text, persistence round trip through `localStorage`
     - _Requirements: 18.2, 18.3, 18.4, 18.5, 18.8_
 
-  - [~] 25.7 Wire the control into `MapView`/`MapPanel`
+  - [-] 25.7 Wire the control into `MapView`/`MapPanel`
     - Add `MapTypeControl` to the existing control cluster in `MapView.tsx`, draw the Imagery Attribution alongside the Vector Basemap attribution per Requirement 16.1-16.4, read/write the shared `map-type-store`
     - _Requirements: 16.1, 16.2, 16.3, 16.4, 17.1, 17.9_
 
-  - [ ]* 25.8 Write E2E test for map types
+  - [-]* 25.8 Write E2E test for map types
     - Playwright + axe-core in both Dashboard themes for the Console with each Map Type selected, visual regression baselines, request-blocking assertion for non-origin hosts
     - _Requirements: 19.9, 23.3, 23.4, 23.8_
 

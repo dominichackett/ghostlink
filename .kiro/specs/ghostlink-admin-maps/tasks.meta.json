@@ -1129,6 +1129,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795768927664
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795770499105
       }
     ],
     "23.3 Generate the satellite and hybrid styles": [
@@ -1141,6 +1146,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795768929722
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795770501076
       }
     ],
     "23.5 Update `label-layout.ts` for label plates": [
@@ -1153,6 +1163,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795768936005
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795770502347
       }
     ],
     "24. Checkpoint - Map styles complete": [
@@ -1160,6 +1175,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795734251136
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795770508779
       }
     ],
     "25.1 Implement the pure map-type helpers": [
@@ -1167,6 +1187,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795734251230
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795770517140
       }
     ],
     "25.3 Implement the map type store": [
@@ -1174,6 +1199,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795734251339
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795770518477
       }
     ],
     "25.4 Extend `MapController` for map types": [
@@ -1181,6 +1211,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795734251429
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795770519101
       }
     ],
     "25.5 Implement `MapTypeControl`": [
@@ -1188,6 +1223,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795734251501
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795770521478
       }
     ],
     "25.7 Wire the control into `MapView`/`MapPanel`": [
@@ -1195,6 +1235,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795734251601
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795770522517
       }
     ],
     "26. Checkpoint - Map Type Control complete": [
@@ -1821,6 +1866,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795768928652
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795770499946
       }
     ],
     "23.4 Write unit tests for the generated styles": [
@@ -1828,6 +1878,39 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795768935557
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795770501873
+      }
+    ],
+    "23. Map styles and legibility tokens": [
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795770502778
+      }
+    ],
+    "25.2 Write property test for stored map type resolution": [
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795770517842
+      }
+    ],
+    "25.6 Write component tests for `MapTypeControl`": [
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795770521642
+      }
+    ],
+    "25.8 Write E2E test for map types": [
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795770522883
       }
     ]
   }

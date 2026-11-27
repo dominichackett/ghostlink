@@ -157,6 +157,19 @@
   font-weight: 500;
 }
 
+/* On imagery the label block sits on an opaque plate, whose padding label-layout.ts adds to the label size (Req 19.3, 19.5). */
+[data-map-type="satellite"] .labels,
+[data-map-type="hybrid"] .labels {
+  padding: var(--space-2);
+  background: var(--color-map-label-plate);
+}
+
+[data-map-type="satellite"] .label,
+[data-map-type="hybrid"] .label {
+  color: var(--color-map-label-on-imagery);
+  text-shadow: none;
+}
+
 @media (forced-colors: active) {
   .outline {
     stroke: currentcolor;

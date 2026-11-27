@@ -41,6 +41,9 @@ function consoleConfig(): SystemConfig {
  */
 export const DASHBOARD_CONFIG_BODY: PublicConfig = publicBody(consoleConfig());
 
+/** `GET /api/map/types` with no satellite tileset on the server (ghostlink-admin-maps Req 15.9, 18.8). */
+export const MAP_TYPES_UNAVAILABLE = { satellite: { available: false, reason: "tileset file is missing" } } as const;
+
 /** Fixed clock so every time on screen is stable. 14:32:07 in Port of Spain (UTC-4). */
 export const FIXED_TIME = new Date("2025-03-12T18:32:07Z");
 
@@ -432,6 +435,10 @@ export async function openConsole(page: Page, testInfo: TestInfo, opts: ConsoleO
       body: JSON.stringify(state === "ready" ? fixtureFleetFlags() : { fleet: [] }),
     }),
   );
+  // The satellite tileset is not part of the repository, so the Map Types answer is stubbed as unavailable: baselines then
+  // do not depend on a file on the machine that runs them. A spec's own `/api/map/types` route (in `before`) takes precedence.
+  await page.route(/\/api\/map\/types$/, (r) =>
+    r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(MAP_TYPES_UNAVAILABLE) }));
   let socket: { send: (data: string) => void; close: (options?: { code?: number; reason?: string }) => void } | null = null;
   const live = structuredClone(opts.ops ? opsSnapshot() : fixtureSnapshot()) as unknown as Mutable;
   if (opts.ticketData) {

@@ -8,9 +8,11 @@ import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import type { Map as MapLibreMap, Marker as MapLibreMarker, RequestParameters, StyleSpecification } from "maplibre-gl";
 import { mapAttribution } from "../../copy/terms";
-import { styleFile, type MapTheme } from "../../design/map-style";
+import type { MapTheme } from "../../design/map-style";
 import { scale } from "../../design/tokens";
 import { DEFAULT_LABEL_LAYOUT, layoutLabels, plateSize, type LabelItem, type LabelSide, type Rect } from "./label-layout";
+import { loadMapTypes } from "./map-type-store";
+import { imageryAttributionFor, isImagery, styleFileFor, styleKindFor, type MapType } from "./map-types";
 import { MARKER_VIEWBOX, type SiteMarkerView, type TruckMarkerView } from "./marker-model";
 import { SiteMarker } from "./SiteMarker";
 import { TruckMarker } from "./TruckMarker";
@@ -45,8 +47,9 @@ export const FIT_MAX_ZOOM = 14;
 /** Request used for a blocked cross-origin URL. It never leaves the browser. */
 export const BLOCKED_URL = "data:,";
 
-export function styleUrl(theme: MapTheme, origin: string): string {
-  return new URL(`/map/${styleFile("street", theme)}`, origin).href;
+/** Address of the style file of a Map Type (Req 17.2-17.4). The street style follows the Dashboard theme. */
+export function styleUrl(type: MapType, theme: MapTheme, origin: string): string {
+  return new URL(`/map/${styleFileFor(type, theme)}`, origin).href;
 }
 
 /** Camera options for `easeTo` and `fitBounds`: no animation when reduced motion is requested (Req 49.5). */
@@ -101,12 +104,26 @@ export interface MapControllerOptions {
   ariaLabel: string;
   /** Called when the basemap starts loading, finishes loading, or fails before it first finished. */
   onBasemap?: (state: BasemapState, error?: unknown) => void;
+  /** Called after a Map Type has loaded and is drawn, and for the first style. */
+  onMapType?: (type: MapType) => void;
+  /**
+   * Called when a Map Type could not be loaded, or when its imagery became unreadable. `previous` is the Map Type that
+   * is still drawn (Req 18.9, 18.10). The owner returns to it by selecting it again.
+   */
+  onMapTypeError?: (failure: MapTypeFailure) => void;
+}
+
+export interface MapTypeFailure {
+  type: MapType;
+  previous: MapType;
+  error: unknown;
 }
 
 interface Rendered {
   marker: MapLibreMarker;
   root: Root;
   lngLat: [number, number];
+  lines: string[];
   label: { width: number; height: number };
   priority: number;
 }
@@ -137,9 +154,17 @@ export class MapController {
   private readonly onMotionChange = (e: MediaQueryListEvent) => { this.reducedMotion = e.matches; };
   private gl: Awaited<ReturnType<typeof loadMapLibre>> | null = null;
   private destroyed = false;
+  /** Map Type that is drawn. A type being loaded replaces it only when its style has loaded. */
+  private mapType: MapType;
+  /** Counts style switches, so the result of a switch that a later one replaced is ignored. */
+  private switchId = 0;
+  private switching = false;
+  /** True from `setStyle` until that style has loaded: the drawn style is not the one of `mapType`. */
+  private dirty = false;
 
   constructor(private readonly options: MapControllerOptions) {
     this.theme = options.theme;
+    this.mapType = "STREET";
   }
 
   async init(): Promise<void> {
@@ -156,10 +181,11 @@ export class MapController {
     container.setAttribute("role", "application");
     container.setAttribute("aria-label", ariaLabel);
     container.tabIndex = 0;
+    container.dataset.mapType = styleKindFor(this.mapType);
 
     this.map = new gl.Map({
       container,
-      style: styleUrl(this.theme, origin),
+      style: styleUrl("STREET", this.theme, origin),
       center: DEFAULT_CENTER,
       zoom: DEFAULT_ZOOM,
       maxZoom: FIT_MAX_ZOOM + 1,
@@ -171,7 +197,13 @@ export class MapController {
     this.setBasemap("loading");
     // Any error before the first complete load means the style, glyphs or tiles are missing (Req 46.9, 47.1).
     map.on("error", (e) => {
-      if (this.everReady || this.destroyed) return;
+      if (this.destroyed) return;
+      // The tileset became unreadable while imagery is drawn: report it once, the owner returns to the previous type (Req 18.9).
+      if (this.everReady && !this.switching && isImagery(this.mapType) && (e as { sourceId?: string }).sourceId === "imagery") {
+        this.reportMapTypeError({ type: this.mapType, previous: "STREET", error: e.error });
+        return;
+      }
+      if (this.everReady) return;
       this.setBasemap("error", e.error);
     });
     map.on("idle", () => {
@@ -207,12 +239,106 @@ export class MapController {
     return this.map !== null;
   }
 
-  /** Switches the basemap to the style of the new Dashboard theme (Req 44.4). Markers stay in place. */
+  /** Map Type that is drawn now. */
+  get currentMapType(): MapType {
+    return this.mapType;
+  }
+
+  /** True while the Map Type draws imagery, so labels sit on plates (Req 19.3, 19.5). */
+  private get onImagery(): boolean {
+    return isImagery(this.mapType);
+  }
+
+  /**
+   * Switches the basemap to the style of the new Dashboard theme (Req 44.4, 17.8). The imagery styles do not depend on
+   * the theme, so the new theme is only remembered while the Map Type is not `STREET`. Markers stay in place.
+   */
   setTheme(theme: MapTheme): void {
-    if (theme === this.theme) return;
-    this.theme = theme;
+    void this.setMapType(this.mapType, theme);
+  }
+
+  /**
+   * Draws the style of `type` for `theme` without a page reload, keeping the camera, the markers and the selection
+   * (Req 17.7). The style JSON is loaded here so that `sources.imagery.attribution` can be set from
+   * `GET /api/map/types`, because the year differs between builds and the committed style has none (Req 16.3). The map
+   * shows its loading state until the style has loaded (Req 18.10). When the style does not load, the Map Type that was
+   * drawn stays and `onMapTypeError` is called. A new call replaces a switch that is still loading.
+   */
+  async setMapType(type: MapType, theme: MapTheme = this.theme): Promise<void> {
+    const map = this.map;
+    if (!map || this.destroyed) return;
+    const themeMatters = type === "STREET";
+    if (type === this.mapType && (theme === this.theme || !themeMatters) && !this.switching && !this.dirty) {
+      this.theme = theme;
+      return;
+    }
+    const previous = this.mapType;
+    const id = ++this.switchId;
+    this.switching = true;
     if (this.basemap === "ready") this.setBasemap("loading");
-    this.map?.setStyle(styleUrl(theme, window.location.origin) as unknown as StyleSpecification | string);
+    try {
+      const style = await this.loadStyle(type, theme);
+      if (id !== this.switchId || this.destroyed) return;
+      const loaded = this.waitForStyle(map);
+      // Not a diff: the new style replaces the sources and layers as a whole, as a switch of theme always did.
+      this.dirty = true;
+      map.setStyle(style as unknown as StyleSpecification, { diff: false });
+      await loaded;
+      if (id !== this.switchId || this.destroyed) return;
+      this.dirty = false;
+      this.theme = theme;
+      this.mapType = type;
+      this.options.container.dataset.mapType = styleKindFor(type);
+      this.switching = false;
+      this.relayoutForType();
+      this.options.onMapType?.(type);
+    } catch (error) {
+      if (id !== this.switchId || this.destroyed) return;
+      this.switching = false;
+      // A failed first load keeps the existing basemap error. Later the map stays usable on the Map Type that was drawn.
+      if (this.everReady) this.setBasemap("ready");
+      this.reportMapTypeError({ type, previous, error });
+    }
+  }
+
+  private reportMapTypeError(failure: MapTypeFailure): void {
+    this.options.onMapTypeError?.(failure);
+  }
+
+  /** Style JSON of a Map Type. The imagery source gets the Imagery Attribution of the tileset metadata (Req 16.3). */
+  private async loadStyle(type: MapType, theme: MapTheme): Promise<Record<string, unknown>> {
+    const res = await fetch(styleUrl(type, theme, window.location.origin));
+    if (!res.ok) throw new Error(`Style ${styleFileFor(type, theme)} answered HTTP ${res.status}`);
+    const style = (await res.json()) as { sources?: Record<string, Record<string, unknown>> };
+    const imagery = style.sources?.imagery;
+    if (isImagery(type) && imagery) imagery.attribution = imageryAttributionFor((await loadMapTypes()));
+    return style as Record<string, unknown>;
+  }
+
+  /** Resolves when the style and its tiles have loaded, and rejects with the first error of the load. */
+  private waitForStyle(map: MapLibreMap): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const done = () => { map.off("idle", onIdle); map.off("error", onError); };
+      const onIdle = () => {
+        if (!map.isStyleLoaded()) return;
+        done();
+        resolve();
+      };
+      const onError = (e: { error?: unknown }) => {
+        done();
+        reject(e.error ?? new Error("The style could not be loaded."));
+      };
+      map.on("idle", onIdle);
+      map.on("error", onError);
+    });
+  }
+
+  /** Label sizes include the plate on imagery, and the layout runs again for the new sizes (Req 19.5). */
+  private relayoutForType(): void {
+    for (const store of [this.trucks, this.sites]) {
+      for (const r of store.values()) r.label = labelSize(r.lines, this.onImagery);
+    }
+    this.layoutLabels();
   }
 
   zoomIn(): void {
@@ -319,12 +445,13 @@ export class MapController {
       if (!r) {
         const element = document.createElement("div");
         const marker = new gl.Marker({ element, anchor: "top", offset: [0, -MARKER_VIEWBOX / 2] }).setLngLat(item.lngLat).addTo(map);
-        r = { marker, root: createRoot(element), lngLat: item.lngLat, label: labelSize(item.lines), priority: item.priority };
+        r = { marker, root: createRoot(element), lngLat: item.lngLat, lines: item.lines, label: labelSize(item.lines, this.onImagery), priority: item.priority };
         store.set(item.key, r);
       } else {
         r.marker.setLngLat(item.lngLat);
         r.lngLat = item.lngLat;
-        r.label = labelSize(item.lines);
+        r.lines = item.lines;
+        r.label = labelSize(item.lines, this.onImagery);
         r.priority = item.priority;
       }
       r.root.render(item.node);

@@ -13,7 +13,11 @@ export interface ToggleGroupOption {
    * `disabled`: it stays in the roving focus order with `aria-disabled="true"` and the description as its accessible
    * description, so a keyboard or screen reader user can read why it is off. Choosing it does nothing.
    */
-  unavailable?: { description: string };
+  unavailable?: {
+    description: string;
+    /** Short visible text after the label, for example `not installed`, so the state is not shown by style alone. */
+    note?: string;
+  };
 }
 
 export interface ToggleGroupProps {
@@ -35,21 +39,25 @@ export interface ToggleGroupProps {
 function Item({ option, size }: { option: ToggleGroupOption; size: "default" | "compact" }) {
   const descriptionId = useId();
   const off = option.unavailable;
+  // The description sits beside the button, not inside it, so it is the description and not part of the accessible name.
   return (
-    <RadixToggleGroup.Item
-      value={option.value}
-      className={cx(styles.toggle, styles.choice, styles.item)}
-      data-size={size === "compact" ? "compact" : undefined}
-      data-unavailable={off ? "true" : undefined}
-      aria-disabled={off ? "true" : undefined}
-      aria-describedby={off ? descriptionId : undefined}
-    >
-      <span className={styles.mark} aria-hidden="true">
-        <Icon id="check" size="sm" />
-      </span>
-      <span>{option.label}</span>
+    <>
+      <RadixToggleGroup.Item
+        value={option.value}
+        className={cx(styles.toggle, styles.choice, styles.item)}
+        data-size={size === "compact" ? "compact" : undefined}
+        data-unavailable={off ? "true" : undefined}
+        aria-disabled={off ? "true" : undefined}
+        aria-describedby={off ? descriptionId : undefined}
+      >
+        <span className={styles.mark} aria-hidden="true">
+          <Icon id="check" size="sm" />
+        </span>
+        <span>{option.label}</span>
+        {off?.note ? <span className={styles.note}>{off.note}</span> : null}
+      </RadixToggleGroup.Item>
       {off ? <VisuallyHidden id={descriptionId}>{off.description}</VisuallyHidden> : null}
-    </RadixToggleGroup.Item>
+    </>
   );
 }
 

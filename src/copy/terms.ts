@@ -35,8 +35,11 @@ export type TermKey = keyof typeof terms;
 export function imageryAttribution(years: readonly number[]): string {
   const lo = Math.min(...years);
   const hi = Math.max(...years);
-  return `Contains modified Copernicus Sentinel data ${lo === hi ? lo : `${lo}-${hi}`}`;
+  return `${imageryNotice} ${lo === hi ? lo : `${lo}-${hi}`}`;
 }
+
+/** Notice the Copernicus Sentinel terms require, without the year. Shown alone when the tileset metadata names no year. */
+export const imageryNotice = "Contains modified Copernicus Sentinel data";
 
 /** Status labels come from `ui.statusLabels` of the System Configuration (Req 48.3). */
 export function statusLabels(
@@ -481,6 +484,25 @@ export const mapAttribution = "\u00A9 OpenStreetMap contributors \u00B7 Protomap
 export const mapLabels = {
   region: "Fleet map. The fleet table lists the same positions.",
 } as const;
+
+// Map Type Control (ghostlink-admin-maps Req 18.1, 18.4, 18.8-18.10).
+export const mapTypeLabels = {
+  group: "Map type",
+  street: "Street",
+  satellite: "Satellite",
+  hybrid: "Hybrid",
+  /** Visible text on a Map Type whose tileset is missing (Req 18.8). */
+  notInstalled: "not installed",
+} as const;
+export const mapTypeAnnouncement = (name: string): string => `Map type: ${name}`;
+/** Description of an unavailable Map Type. `reason` is the server's reason, for example `tileset file is missing`. */
+export function mapTypeUnavailableDescription(reason?: string): string {
+  const why = reason ? ` (${reason})` : "";
+  return `The satellite tileset is missing on the server${why}. Build it with npm run map:imagery and copy the file to the server.`;
+}
+/** Shown in the map panel when a Map Type could not be loaded and the map went back to the previous one (Req 18.9, 18.10). */
+export const mapTypeFailure = (name: string, previous: string): string =>
+  `The ${name} map could not be loaded. The satellite tileset trinidad-imagery.pmtiles or the style file is missing or unreadable on the server. The map returned to ${previous}. Check the files on the server.`;
 
 // Dispatch Dashboard inventory, billing, hydration and tonnage panels (task 20.3; Req 8.4, 9.5, 9.8, 10.3, 10.5, 10.6,
 // 11.2, 30.4, 30.12, 39.6, 46.4).

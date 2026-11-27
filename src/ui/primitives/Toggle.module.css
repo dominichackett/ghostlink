@@ -83,6 +83,13 @@
   background: transparent;
 }
 
+/* Visible state text after the label of an unavailable option, such as "not installed". */
+.note {
+  font-size: var(--text-xs);
+  line-height: var(--text-xs-lh);
+  font-weight: var(--weight-regular);
+}
+
 .group[data-invalid="true"] {
   outline: var(--border-2) solid var(--color-severity-critical);
   outline-offset: var(--space-1);
