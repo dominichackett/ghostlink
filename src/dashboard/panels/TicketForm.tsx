@@ -89,7 +89,7 @@ export function TicketFormBody({ editing, config, onRetryConfig, api, nowMs, onS
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (busy) return;
-    const checked = validateTicketForm(values, config.config, editing !== null);
+    const checked = validateTicketForm(values, config.config, editing !== null, editing ?? undefined);
     if (!checked.ok) {
       setGeneral(null);
       setErrors({ [checked.field]: checked.message });

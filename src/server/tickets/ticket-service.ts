@@ -114,7 +114,9 @@ export class TicketService {
   async update(ticketId: number, input: Omit<TicketInput, "ticketId">): Promise<TicketResult<TicketRow>> {
     const idError = validateTicketId(ticketId);
     if (idError) return idError;
-    const v = validateTicketInput({ ...input, ticketId: null }, this.deps.config.get());
+    // The stored revision supplies the previous coordinates, so an unchanged site skips the Map Bounds check (Req 20.2).
+    const stored = await this.deps.repo.getTicketLatest(ticketId);
+    const v = validateTicketInput({ ...input, ticketId: null }, this.deps.config.get(), stored ?? undefined);
     if (!v.ok) return v;
     return this.newRevision(ticketId, "update", (cur): NewTicket => ({
       ...v.fields, ticketId, revision: cur.revision + 1, action: "ISSUE", ticketStatus: "CREATED", deliveryState: "PENDING",

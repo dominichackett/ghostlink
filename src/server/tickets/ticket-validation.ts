@@ -4,6 +4,7 @@
  * and name the failing field (Req 31.2). A ticket is also checked against the protocol limits by encoding its
  * Ticket Body and splitting it into fragments, so a ticket that is accepted can always be sent (Req 3.21, 3.22).
  */
+import { boundsMessage, inBounds, type MapBounds } from "../../../config/map-bounds";
 import { terms } from "../../copy/terms";
 import { fragment } from "../../protocol/fragment";
 import { encodeTicketBody, TicketBodyError } from "../../protocol/ticket-body";
@@ -61,7 +62,11 @@ export interface TicketValidationConfig {
   callSigns: Readonly<Record<string, { vehicleClass: string }>>;
   vehicleClasses: Readonly<Record<string, { kind: string }>>;
   tickets: { maxVolumeM3: number; notesMaxBytes: number; fragmentSizeBytes: number };
+  /** Active Map Bounds (Req 20.3). */
+  map: { bounds: MapBounds };
 }
+/** Site coordinates of the stored revision an update replaces. */
+export interface PreviousSite { siteLat: number; siteLon: number }
 type Cfg = TicketValidationConfig;
 
 const bad = (field: TicketField, message: string): TicketValidationError => ({ ok: false, status: 400, field, message });
@@ -93,8 +98,9 @@ export function validateTicketId(id: unknown): TicketValidationError | undefined
 /**
  * Validates every field of a Delivery Ticket (Req 31.2). The first failing field is reported, in form order.
  * A blank `ticketId` (`undefined` or `null`) is valid and returns no `ticketId`.
+ * `previous` holds the site coordinates of the stored revision on an update (Req 20.2).
  */
-export function validateTicketInput(input: TicketInput, config: Cfg): TicketValidation {
+export function validateTicketInput(input: TicketInput, config: Cfg, previous?: PreviousSite): TicketValidation {
   let ticketId: number | undefined;
   if (input.ticketId !== undefined && input.ticketId !== null) {
     const e = validateTicketId(input.ticketId);
@@ -120,6 +126,14 @@ export function validateTicketInput(input: TicketInput, config: Cfg): TicketVali
   }
   if (typeof input.siteLon !== "number" || !Number.isFinite(input.siteLon) || input.siteLon < -180 || input.siteLon > 180) {
     return bad("siteLon", "Site longitude is outside -180 to 180. Enter a longitude in degrees.");
+  }
+  // Map Bounds (Req 20.1, 20.2, 20.3, 20.6): after the range checks above. An update that keeps both coordinates of
+  // the stored revision skips the check, so an old ticket stays editable after the bounds shrink.
+  const unchanged = previous !== undefined && input.siteLat === previous.siteLat && input.siteLon === previous.siteLon;
+  const bounds = config.map.bounds;
+  if (!unchanged && !inBounds(input.siteLat, input.siteLon, bounds)) {
+    if (input.siteLat < bounds.south || input.siteLat > bounds.north) return bad("siteLat", boundsMessage("latitude", bounds));
+    return bad("siteLon", boundsMessage("longitude", bounds));
   }
 
   const mix = input.mixDesign;

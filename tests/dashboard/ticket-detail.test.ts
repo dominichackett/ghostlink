@@ -35,6 +35,7 @@ if (!resolved.valid) throw new Error("default config invalid");
 const config = parseTicketConfig(JSON.parse(JSON.stringify({
   callSigns: resolved.config.callSigns, vehicleClasses: resolved.config.vehicleClasses, tickets: resolved.config.tickets,
   pour: { returnReasons: [{ code: 1, name: "CUSTOMER_REFUSED", label: "Customer refused" }], volumeToleranceM3: 0.5 },
+  map: resolved.config.map,
 })))!;
 const LABELS = reasonLabels(config);
 

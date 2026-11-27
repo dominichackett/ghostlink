@@ -344,7 +344,7 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
 - [x] 16. Checkpoint - Admin API complete
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 17. Settings Area UI
+- [x] 17. Settings Area UI
   - [x] 17.1 Implement the settings descriptor registry and unit conversion
     - Create `src/dashboard/settings/parts.ts` (per-part descriptors: id, kind, fields with unit/input type/min/max/step/hint, identity field) and `src/dashboard/settings/units.ts` (`displayToStored`/`storedToDisplay` per unit)
     - _Requirements: 7.6, 7.7, 7.10_
@@ -366,43 +366,43 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
     - Create `src/dashboard/settings/SettingsRoot.tsx` (reads `/api/admin/status`, renders the sign-in form, the password change form or the area, returns to sign-in on 401) and `SettingsArea.tsx` (navigation of the 15 parts plus Accounts and Audit, header with version, source, last change, the signed-in Admin Username, Change password and Sign out); create `src/app/dashboard/settings/page.tsx`; register screen `Settings`; add the console header link and the `,` shortcut in `shortcuts.ts` and `ShortcutHelp`
     - _Requirements: 10.1, 10.2, 10.9, 10.12, 10.17_
 
-  - [-] 17.6 Implement `EntityTable`, `EntityDialog`, `SingletonForm`, `ConfirmDialog`
+  - [x] 17.6 Implement `EntityTable`, `EntityDialog`, `SingletonForm`, `ConfirmDialog`
     - Build the four generic components from the task 17.1 descriptors; `EntityTable`/`EntityDialog` serve Vehicle Classes, Call Signs, Sites, Return Reasons; `SingletonForm` serves the remaining parts; `ConfirmDialog` shows reference counts and (for call sign retirement) open tickets and timers; field errors use the `firstInvalid`/focus pattern of `TicketForm`; unsaved-change navigation prompts a discard confirmation; register screen `SettingsConfirm`
     - _Requirements: 5.3, 5.6, 5.10, 6.10, 7.1, 7.3, 7.8, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8, 10.14_
 
-  - [-] 17.7 Implement the Accounts section
+  - [x] 17.7 Implement the Accounts section
     - Create `src/dashboard/settings/AccountsView.tsx` (table with username, enabled, must-change, Lockout end, last sign-in, creator) with dialogs to create, enable or disable, reset the password and delete, and `TempPasswordDialog.tsx` that shows a Temporary Password once with a copy action and discards it on close; the own-account disable and delete dialogs name the sign-out consequence; the 409 for the last administrator is shown on the dialog
     - _Requirements: 25.1, 25.3, 25.4, 25.5, 25.6, 25.7, 25.8, 25.10_
 
-  - [-] 17.8 Implement the audit view
+  - [x] 17.8 Implement the audit view
     - Create `src/dashboard/settings/AuditView.tsx`: paged `DataTable`, filters part, entity, Actor and date range, old and new values shown with the descriptor units, times in 24-hour America/Port_of_Spain with the time zone stated in the header
     - _Requirements: 11.5, 11.6, 11.7_
 
-  - [-] 17.9 Wire unavailable and offline states
+  - [x] 17.9 Wire unavailable and offline states
     - `SettingsRoot` shows the message that Settings needs the database, and a retry action, while MySQL is unavailable; a Config Source banner shows while the source is `SNAPSHOT` or `SEED_FILE`; each form has designed empty, loading, error and offline states
     - _Requirements: 10.11, 10.12, 10.13_
 
-  - [-]* 17.10 Write component tests for the Settings Area
+  - [x]* 17.10 Write component tests for the Settings Area
     - Sign-in generic error, forced password change shows only its form, version conflict offers the reload, validation errors focus the named field, confirm dialogs show reference counts, the Temporary Password is shown once and discarded, discard-changes prompt, database-unavailable message
     - _Requirements: 8.17, 10.6, 10.7, 10.8, 10.11, 10.14, 25.4, 25.11_
 
-- [~] 18. Checkpoint - Settings Area complete
+- [x] 18. Checkpoint - Settings Area complete
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 19. Ticket Service and Dashboard: Map Bounds validation
-  - [~] 19.1 Apply the Map Bounds rule to ticket validation
+  - [-] 19.1 Apply the Map Bounds rule to ticket validation
     - Update `src/server/tickets/ticket-validation.ts`: after the existing -90/90, -180/180 range check, check `inBounds` against the active Map Bounds, skipping the check when `siteLat`/`siteLon` equal the previous revision's values exactly; update the ticket form's client-side validation in `ticket-form-model.ts` to use the same rule via the config passed in
     - _Requirements: 20.1, 20.2, 20.3, 20.6_
 
-  - [ ]* 19.2 Write property test for combined coordinate bounds acceptance
+  - [-]* 19.2 Write property test for combined coordinate bounds acceptance
     - **Property 15: Coordinate acceptance equals the combined bounds rule**
     - **Validates: Requirements 20.1, 20.7, 24.4**
 
-  - [ ]* 19.3 Write property test for unchanged-coordinate updates skipping the bounds check
+  - [-]* 19.3 Write property test for unchanged-coordinate updates skipping the bounds check
     - **Property 16: Unchanged coordinates on an update skip the bounds check**
     - **Validates: Requirements 20.2**
 
-  - [ ]* 19.4 Write unit tests for the Map Bounds field messages
+  - [-]* 19.4 Write unit tests for the Map Bounds field messages
     - Message names the field, the allowed range, and the action; 6-decimal acceptance in the form
     - _Requirements: 20.1, 20.4, 20.5_
 
@@ -611,7 +611,7 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
     - Run `npm run tokens`, `npm run lint`, `npm run check:ui-review`, `npm test`, and the Playwright suites; fix any violation surfaced by the new screens or components
     - _Requirements: 23.5, 23.6, 23.7_
 
-  - [ ]* 33.4 Write the Settings Area E2E spec
+  - [x]* 33.4 Write the Settings Area E2E spec
     - Playwright + axe-core for sign-in, forced password change, editing each kind of form, the Accounts section, confirm dialogs, audit view, in both Dashboard themes; visual regression baselines; request-blocking assertion for non-origin hosts
     - _Requirements: 23.3, 23.4, 23.8_
 

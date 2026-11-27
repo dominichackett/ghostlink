@@ -65,8 +65,9 @@ const validArb = fc.record({
   callSign: fc.constantFrom(...readyMix),
   customer: upTo(1, NAME_MAX),
   jobSite: upTo(1, NAME_MAX),
-  siteLat: fc.double({ min: -90, max: 90, noNaN: true }),
-  siteLon: fc.double({ min: -180, max: 180, noNaN: true }),
+  // A valid site lies inside the Map Bounds (Req 20.1). Bounds acceptance itself is Property 15 in map-bounds-tickets.property.test.ts.
+  siteLat: fc.double({ min: cfg.map.bounds.south, max: cfg.map.bounds.north, noNaN: true }),
+  siteLon: fc.double({ min: cfg.map.bounds.west, max: cfg.map.bounds.east, noNaN: true }),
   mixDesign: asciiMix(1, MIX_MAX),
   tenths: fc.integer({ min: 1, max: MAX_TENTHS }),
   bt: batchTimeArb,
@@ -153,8 +154,10 @@ describe("Property 34: Ticket validation and lifecycle", () => {
       expect(f({ batchTime: new Date(U32 * 1000) })).toBe("ok");
       expect(f({ batchTime: new Date(-1000) })).toBe("batchTime");
       expect(f({ batchTime: new Date((U32 + 1) * 1000) })).toBe("batchTime");
-      expect(f({ siteLat: 90, siteLon: 180 })).toBe("ok");
-      expect(f({ siteLat: -90, siteLon: -180 })).toBe("ok");
+      // The range limits themselves lie outside the default Map Bounds, so they are tested with world-wide bounds (Req 20.6).
+      const world = { ...cfg, map: { bounds: { west: -180, south: -90, east: 180, north: 90 } } };
+      expect(validateTicketInput({ ...base, siteLat: 90, siteLon: 180 }, world).ok).toBe(true);
+      expect(validateTicketInput({ ...base, siteLat: -90, siteLon: -180 }, world).ok).toBe(true);
     }), RUNS);
     expect(validateTicketId(1)).toBeUndefined();
     expect(validateTicketId(U32)).toBeUndefined();

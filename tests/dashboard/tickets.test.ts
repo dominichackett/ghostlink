@@ -31,6 +31,7 @@ const serverCfg = resolved.config;
 // The body of `GET /api/config` has these members with the same shape as the resolved configuration.
 const config = parseTicketConfig(JSON.parse(JSON.stringify({
   callSigns: serverCfg.callSigns, vehicleClasses: serverCfg.vehicleClasses, tickets: serverCfg.tickets, pour: serverCfg.pour,
+  map: serverCfg.map,
 })))!;
 
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&nbsp;|\u00A0/g, " ").replace(/\s+/g, " ");

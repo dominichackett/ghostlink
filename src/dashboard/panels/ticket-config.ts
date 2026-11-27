@@ -35,6 +35,8 @@ export function parseTicketConfig(body: unknown): TicketConfig | null {
   for (const [k, v] of Object.entries(body.vehicleClasses)) {
     if (isObj(v) && typeof v.kind === "string") vehicleClasses[k] = { kind: v.kind };
   }
+  const b = isObj(body.map) && isObj(body.map.bounds) ? body.map.bounds : null;
+  if (!b || !isNum(b.west) || !isNum(b.south) || !isNum(b.east) || !isNum(b.north)) return null;
   const reasons: ReturnReasonEntry[] = [];
   const pour = isObj(body.pour) ? body.pour : {};
   for (const r of Array.isArray(pour.returnReasons) ? pour.returnReasons : []) {
@@ -45,6 +47,7 @@ export function parseTicketConfig(body: unknown): TicketConfig | null {
   return {
     callSigns, vehicleClasses,
     tickets: { maxVolumeM3: t.maxVolumeM3, notesMaxBytes: t.notesMaxBytes, fragmentSizeBytes: t.fragmentSizeBytes },
+    map: { bounds: { west: b.west, south: b.south, east: b.east, north: b.north } },
     pour: { returnReasons: reasons, ...(isNum(pour.volumeToleranceM3) ? { volumeToleranceM3: pour.volumeToleranceM3 } : {}) },
   };
 }

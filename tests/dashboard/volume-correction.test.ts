@@ -244,6 +244,7 @@ describe("resolveVolumeSubject and rulesFrom", () => {
   it("reads the Volume Tolerance and reasons from the public config body", () => {
     const config = parseTicketConfig(JSON.parse(JSON.stringify({
       callSigns: systemConfig.callSigns, vehicleClasses: systemConfig.vehicleClasses, tickets: systemConfig.tickets, pour: systemConfig.pour,
+      map: systemConfig.map,
     })))!;
     const rules = rulesFrom(config)!;
     expect(rules.toleranceTenths).toBe(RULES.toleranceTenths);

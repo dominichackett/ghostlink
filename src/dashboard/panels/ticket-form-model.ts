@@ -3,7 +3,7 @@
 // only the reading of what the dispatcher typed: text to numbers, and the batch time in Port of Spain time to UTC.
 import { formatLocalDateTime, parseLocalDateTime } from "../../copy/format";
 import {
-  validateTicketInput, type TicketField, type TicketInput, type TicketValidationConfig,
+  validateTicketInput, type PreviousSite, type TicketField, type TicketInput, type TicketValidationConfig,
 } from "../../server/tickets/ticket-validation";
 import type { TicketListRow } from "./ticket-model";
 
@@ -94,11 +94,14 @@ export type TicketFormValidation =
 
 /**
  * Validates with the server's rules. `editing` is true for an update, where the Ticket ID is fixed and the server
- * ignores it. Only the first failing rule is reported, as the server does (Req 31.2).
+ * ignores it. Only the first failing rule is reported, as the server does (Req 31.2). `previous` is the stored
+ * revision's site, so an edit that keeps it skips the Map Bounds check as the server does (Req 20.2, 20.3).
  */
-export function validateTicketForm(values: TicketFormValues, config: TicketValidationConfig, editing = false): TicketFormValidation {
+export function validateTicketForm(
+  values: TicketFormValues, config: TicketValidationConfig, editing = false, previous?: PreviousSite,
+): TicketFormValidation {
   const { input, batchTimeReadable } = toTicketInput(values);
-  const checked = validateTicketInput(editing ? { ...input, ticketId: null } : input, config);
+  const checked = validateTicketInput(editing ? { ...input, ticketId: null } : input, config, editing ? previous : undefined);
   if (!checked.ok) {
     const message = checked.field === "batchTime" && !batchTimeReadable ? BATCH_TIME_MESSAGE : checked.message;
     return { ok: false, field: checked.field, message };
