@@ -1,7 +1,13 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { BLANK_DB_ENV } from "../../../playwright.env";
+import { stateCopy } from "../../../src/copy/settings-forms";
 import { adminMessages } from "../../../src/copy/terms";
-import { checkAxe, expectNoScroll, parkMouse } from "../helpers";
+import { checkAxe, expectNoScroll, expectPlexFontsOnly, parkMouse, scanComputedStyles, scanTextNodes } from "../helpers";
+import {
+  expectAxeColorContrast, expectAxeNoViolations, expectContrast, expectDocumentBasics, expectKeyboardOrderAndFocus,
+  expectReducedMotionDisablesMotion,
+} from "../helpers/a11y";
+import { openConsole } from "../helpers/dashboard";
 import {
   CORRECT_PASSWORD, CSRF_TOKEN, TEMP_PASSWORD, TEMP_PASSWORDS, openSettings, prepareSettings, signInThroughForm,
   type AdminStubOptions, type SettingsSession,
@@ -848,5 +854,134 @@ test.describe("views", () => {
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(row).toBeFocused();
     s.assertNoExternal();
+  });
+});
+
+// UI review gates (ghostlink-admin-maps task 33.1; Req 23.2, UI-42.2, 42.4, 42.11, 44.4, 49.2, 49.3, 49.5). One measured pass
+// for each of the four registered screens, in the project theme (dash-dark and dash-light, at 1920x1080 and 1366x768).
+/** Measured checks that do not depend on the screen: fonts, blur, emoji, contrast, WCAG. `scope` limits the contrast scan. */
+async function visualGates(page: Page, scope = "body"): Promise<void> {
+  await page.evaluate(() => document.fonts.ready);
+  await expectPlexFontsOnly(page, "body"); // UI-42.11
+  expect(await scanComputedStyles(page), "backdrop-filter").toEqual([]); // UI-42.2
+  const text = await scanTextNodes(page, "body");
+  expect(text.emoji, "emoji").toEqual([]); // UI-42.4
+  await expectAxeColorContrast(page); // UI-44.4 text
+  await expectContrast(page, { scope }); // UI-44.4 text 4.5:1, control boundaries and icons 3:1
+  await expectAxeNoViolations(page); // UI-49.1 automated subset, violations of any impact
+  await expectDocumentBasics(page);
+}
+
+/** A click on the page title puts the keyboard starting point at the top, so Tab begins at the first control. */
+async function startAtTop(page: Page): Promise<void> {
+  await page.getByRole("heading", { level: 1, name: "GHOSTLINK SETTINGS" }).click();
+}
+
+test.describe("UI review gates", () => {
+  test("SettingsSignIn: fonts, contrast, keyboard order, focus ring, reduced motion", async ({ page }, testInfo) => {
+    const s = await begin(page, testInfo, { session: "signed-out" });
+    await expect(page.locator('[data-screen="SettingsSignIn"]')).toBeVisible();
+    await visualGates(page);
+    await startAtTop(page);
+    await expectKeyboardOrderAndFocus(page, "body", { readingOrder: true });
+    await expectReducedMotionDisablesMotion(page);
+    // Error state (UI-44.2: the form error is the critical Severity Level; it has an icon and text, not colour alone).
+    await signInThroughForm(page, "wrong-password-1");
+    const error = page.locator('[data-part="form-error"]');
+    await expect(error).toHaveText(adminMessages.signInFailed);
+    await expect(error.locator("svg")).toHaveCount(1);
+    await visualGates(page);
+    s.assertNoExternal();
+  });
+
+  test("SettingsPassword: fonts, contrast, keyboard order, focus ring, reduced motion, error with icon and text", async ({ page }, testInfo) => {
+    const s = await begin(page, testInfo, { session: "must-change" });
+    await expect(page.locator('[data-screen="SettingsPassword"][data-mode="forced"]')).toBeVisible();
+    await visualGates(page);
+    await startAtTop(page);
+    await expectKeyboardOrderAndFocus(page, "body", { readingOrder: true });
+    await expectReducedMotionDisablesMotion(page);
+    await page.getByLabel("Current password").fill(TEMP_PASSWORD);
+    await page.getByLabel("New password", { exact: true }).fill("a-long-new-password-1");
+    await page.getByLabel("New password again").fill("a-long-new-password-2");
+    await page.getByRole("button", { name: "CHANGE PASSWORD" }).click();
+    const again = page.getByLabel("New password again");
+    await expect(again).toHaveAttribute("aria-invalid", "true");
+    // UI-44.3: the message has text and the severity icon next to it.
+    await expect(page.locator('[data-screen="SettingsPassword"] [data-part="field-error"] svg').first()).toBeVisible();
+    await visualGates(page);
+    s.assertNoExternal();
+  });
+
+  test("Settings: fonts, contrast, keyboard order, focus ring, reduced motion, field error", async ({ page }, testInfo) => {
+    const s = await begin(page, testInfo);
+    await areaReady(page);
+    await openEntry(page, "Call signs");
+    await expect(page.getByRole("grid", { name: "Call signs" })).toBeVisible();
+    await visualGates(page);
+    await startAtTop(page);
+    await expectKeyboardOrderAndFocus(page, "body");
+    await expectReducedMotionDisablesMotion(page);
+    // A field error is the critical Severity Level with icon and text (UI-44.2, UI-44.3).
+    await page.getByRole("button", { name: "EDIT call sign TD-01" }).click();
+    const dialog = page.getByRole("dialog", { name: "EDIT CALL SIGN TD-01" });
+    await dialog.getByLabel("Nominal tonnage").fill("abc");
+    await dialog.getByRole("button", { name: "SAVE" }).click();
+    await expect(dialog.getByLabel("Nominal tonnage")).toHaveAttribute("aria-invalid", "true");
+    await expect(dialog.locator('[data-part="field-error"] svg').first()).toBeVisible();
+    await visualGates(page, '[role="dialog"]');
+    await expectKeyboardOrderAndFocus(page, '[role="dialog"]', { readingOrder: true });
+    s.assertNoExternal();
+  });
+
+  test("Settings: an entry with no rows shows its empty state with text that names the form and an Add action", async ({ page }, testInfo) => {
+    const s = await prepareSettings(page, testInfo);
+    s.stub.state.config.callSigns = {};
+    await openSettings(page);
+    await areaReady(page);
+    await openEntry(page, "Call signs");
+    const empty = page.locator('[data-entry="callSigns"] [data-state="empty"]');
+    await expect(empty).toContainText(stateCopy.emptyTable("Call signs", "callSigns"));
+    await expect(empty.getByRole("button", { name: /^ADD CALL SIGN$/ })).toBeVisible();
+    await visualGates(page);
+    await expectNoScroll(page);
+    s.assertNoExternal();
+  });
+
+  test("SettingsConfirm: fonts, contrast, keyboard order inside the dialog, focus ring, reduced motion", async ({ page }, testInfo) => {
+    const s = await begin(page, testInfo);
+    await areaReady(page);
+    await openEntry(page, "Call signs");
+    await page.getByRole("button", { name: "RETIRE call sign TD-01" }).click();
+    const dialog = page.getByRole("dialog", { name: "RETIRE CALL SIGN TD-01?" });
+    await expect(dialog.locator('[data-screen="SettingsConfirm"]')).toBeVisible();
+    await visualGates(page, '[role="dialog"]');
+    await expectKeyboardOrderAndFocus(page, '[role="dialog"]', { readingOrder: true });
+    await expectReducedMotionDisablesMotion(page);
+    // Focus stays in the dialog for more presses than there are controls (UI-49.2).
+    for (let i = 0; i < 8; i += 1) {
+      await page.keyboard.press("Tab");
+      expect(await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]'))).toBe(true);
+    }
+    s.assertNoExternal();
+  });
+
+  test("the , key and the header link of the console open the Settings Area (UI-46.8)", async ({ page }, testInfo) => {
+    const handle = await openConsole(page, testInfo, { state: "ready" });
+    const link = page.getByRole("link", { name: "Settings", exact: true });
+    await expect(link).toHaveAttribute("href", "/dashboard/settings");
+    await expect(link).toHaveAttribute("aria-keyshortcuts", ",");
+    await page.locator("body").click({ position: { x: 5, y: 5 } });
+    await page.keyboard.press(",");
+    await expect(page).toHaveURL(/\/dashboard\/settings$/);
+    await expect(page.getByRole("heading", { level: 1, name: "GHOSTLINK SETTINGS" })).toBeVisible({ timeout: 60_000 });
+
+    // The link does the same by click.
+    await page.goBack();
+    await expect(page).toHaveURL(/\/dashboard$/);
+    await page.getByRole("link", { name: "Settings", exact: true }).click();
+    await expect(page).toHaveURL(/\/dashboard\/settings$/);
+    await expect(page.getByRole("heading", { level: 1, name: "GHOSTLINK SETTINGS" })).toBeVisible({ timeout: 60_000 });
+    handle.assertNone();
   });
 });

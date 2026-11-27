@@ -65,6 +65,12 @@
   outline: none;
 }
 
+/* maplibre-gl.css fades markers with `transition: opacity .2s`. The motion tokens are zero under reduced motion, and so is
+   this fade (Req 49.5). The Pin Picker has the same rule in PinPicker.module.css. */
+.canvas [class~="maplibregl-marker"] {
+  transition-duration: var(--motion-slow);
+}
+
 /* Data attribution over the basemap. The surface fill keeps it readable on land and water in both themes. */
 .attribution {
   position: absolute;

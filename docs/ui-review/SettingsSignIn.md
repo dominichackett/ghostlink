@@ -4,7 +4,9 @@ Copied from `docs/ui-review-checklist.md`. Rows with `[ ]` are not verified yet.
 
 Screen: SettingsSignIn
 Date: 2026-12-02
-Reviewer: Kiro (automated checks and image review, ghostlink-admin-maps task 17.3)
+Reviewer: Kiro (automated checks and image review, ghostlink-admin-maps task 17.3; measured checks, task 33.1)
+
+Task 33.1 evidence. Spec `tests/e2e/dashboard/settings.spec.ts`, describe 'UI review gates', test 'SettingsSignIn: fonts, contrast, keyboard order, focus ring, reduced motion' (line 881), passes in dash-dark, dash-light, dash-dark-compact and dash-light-compact (70 of 70 tests per project across the three changed specs, snapshots not updated). Its `visualGates` (line 863) runs `expectPlexFontsOnly`, `scanComputedStyles`, `scanTextNodes`, `expectAxeColorContrast`, `expectContrast`, `expectAxeNoViolations` and `expectDocumentBasics` on the empty form and again with the generic sign-in error. Image viewed: `tests/e2e/__screenshots__/dash-dark/dashboard/settings.spec.ts/settings-signin.png` (1920x1080). Fix made in this task: the header Console link drew its focus ring outside a 32 px link in a 40 px header that clips overflow, so only 1.5 px of the ring showed (found by `expectKeyboardOrderAndFocus`). The ring is now drawn inside the link (src/dashboard/settings/SettingsRoot.module.css line 54).
 
 Evidence key. Module: `src/dashboard/settings/SignInForm.tsx` (markup `SignInFormView`, no-account notice inside it). Browser check: a throwaway Playwright spec (deleted after the run) stubbed `/api/admin/*` and ran in dash-dark, dash-light (1920x1080), dash-dark-compact and dash-light-compact (1366x768), 24 tests passed. For this screen it covered the empty form, the field errors, three different 401 causes (unknown name, disabled account, wrong password) that all showed the one message, a lockout of 22:05:09Z shown as `18:05:09 AST (UTC-4)`, the no-account notice (`npm run admin:create`, no form, no input, no button), and a correct sign-in. Each state asserted no page scroll, zero serious or critical axe violations and no request to a host other than `127.0.0.1:3100`. Image viewed: the generic 401 state in dash-light at 1366x768. Unit tests: `tests/dashboard/settings-forms.test.ts` (markup of each state). `npm run lint` and `npx tsc --noEmit` pass. Dashboard screen, so the Driver App items are n/a.
 
@@ -22,7 +24,7 @@ Evidence key. Module: `src/dashboard/settings/SignInForm.tsx` (markup `SignInFor
 | UI-42.8 | No lorem ipsum, placeholder or generic stock copy | lint, manual | [x] | ESLint no-placeholder-copy passes; copy is signInLabels in terms.ts
 | UI-42.9 | No sparkle icon and no generic "AI" icon | lint, manual | [x] | icons: severity-info, severity-critical
 | UI-42.10 | Dashboard main screen is a multi-panel console, not a centred single column | visual, layout | [x] | n/a: not the console main screen
-| UI-42.11 | All text renders in IBM Plex Sans or IBM Plex Mono, with no system-default font | lint, visual | [ ] | platform-font scan (expectPlexFontsOnly) not run
+| UI-42.11 | All text renders in IBM Plex Sans or IBM Plex Mono, with no system-default font | lint, visual | [x] | 'UI review gates' SettingsSignIn test: `expectPlexFontsOnly` on body, empty and with the error, four dash projects; settings-signin.png (dash-dark, viewed): Plex Sans text, Plex Mono footer
 
 ## Requirement 43: Typography
 
@@ -40,9 +42,9 @@ Evidence key. Module: `src/dashboard/settings/SignInForm.tsx` (markup `SignInFor
 | ID | Check | Verified by | Pass |
 |---|---|---|---|
 | UI-44.1 | Palette is graphite and steel greys plus exactly one brand accent | lint, manual | [x] | image (dash-light, viewed): greys, one accent on SIGN IN
-| UI-44.2 | Status colours are used only for load status, Severity Level, `NO CONTACT`, hydration warning or expiry, Tonnage or Volume Review Alert, and Delivery State | manual | [ ] | the failed sign-in message uses the critical severity colour; reviewer to confirm that a form error counts as a Severity Level
+| UI-44.2 | Status colours are used only for load status, Severity Level, `NO CONTACT`, hydration warning or expiry, Tonnage or Volume Review Alert, and Delivery State | manual | [x] | Only `--color-severity-critical`, on the sign-in and lockout message and the field errors (SettingsForm.module.css lines 60 and 66, shared Field `.error`). Decided as in TicketForm.md and VolumeCorrectionDialog.md: a form error is shown at the critical Severity Level, so this is a Severity Level use. The 'UI review gates' test asserts the message has its icon (one svg) and the text `adminMessages.signInFailed`
 | UI-44.3 | Each status, Severity Level and alert has a distinct icon shape and a text label in addition to colour | visual, manual | [x] | image (viewed): the message has an octagon icon, a left edge and text
-| UI-44.4 | Text contrast is at least 4.5:1 and non-text contrast at least 3:1 in every theme | axe, manual | [ ] | axe (with color-contrast) passes in both themes; the non-text contrast measurement was not run
+| UI-44.4 | Text contrast is at least 4.5:1 and non-text contrast at least 3:1 in every theme | axe, manual | [x] | 'UI review gates' SettingsSignIn test: `expectAxeColorContrast` (zero) and `expectContrast` (text 4.5:1; input, button and Console link boundaries and icons 3:1), empty and with the error, dash-dark and dash-light at both sizes
 | UI-44.5 | Driver App primary text and button labels have contrast of at least 7:1 in Day Mode and Night Mode | axe, manual | [x] | n/a: Dashboard screen
 
 ## Requirement 45: Driver App In-Cab Design
@@ -76,8 +78,8 @@ Evidence key. Module: `src/dashboard/settings/SignInForm.tsx` (markup `SignInFor
 | UI-46.6 | Each alert has one Severity Level, and `UNDELIVERED` tickets, `NO CONTACT` trucks, low stock, hydration expiry and Tonnage and Volume Review Alerts are listed | manual | [x] | n/a: no alerts
 | UI-46.7 | Alerts stay until resolved or acknowledged and are never only a transient toast | manual | [x] | n/a: no alerts
 | UI-46.8 | Keyboard shortcuts exist for the Alert Area, fleet table, ticket list, new ticket, acknowledge alert and theme toggle, and the `?` help overlay lists them | manual | [x] | n/a: console item; no shortcut on this screen
-| UI-46.9 | Each panel has designed empty, loading, error and offline states with text naming the panel and the condition | manual, visual | [ ] | idle, busy (button text), error, lockout, no-account and lost-connection states exist and were exercised; the offline state is the generic network message on the form and was not viewed as an image
-| UI-46.10 | A loading panel shows a placeholder with the layout of its content, not a spinner alone | visual, manual | [ ] | the busy state changes the button label only; no placeholder layout
+| UI-46.9 | Each panel has designed empty, loading, error and offline states with text naming the panel and the condition | manual, visual | [x] | n/a: a form, not a panel. Its states (idle, busy, error, lockout, no account) are exercised in settings.spec.ts 'sign-in' and 'UI review gates'; the page states around it (checking, offline, database unavailable) are `Message` in src/dashboard/settings/SettingsRoot.tsx, each with an icon and text, and 'shows only the database message and RETRY while MySQL is unavailable' and 'the real blank-database server...' cover the unavailable one
+| UI-46.10 | A loading panel shows a placeholder with the layout of its content, not a spinner alone | visual, manual | [x] | n/a: a form with no loading panel; the busy state changes the button label only, as in TicketForm.md
 | UI-46.11 | When the Sync Server connection is lost, an offline indicator and the last update time of each panel are shown | manual | [x] | n/a: the form does not use the Sync Server
 
 ## Requirement 47: Offline Map
@@ -105,10 +107,10 @@ Evidence key. Module: `src/dashboard/settings/SignInForm.tsx` (markup `SignInFor
 
 | ID | Check | Verified by | Pass |
 |---|---|---|---|
-| UI-49.1 | Screen conforms to WCAG 2.2 level AA | axe, manual | [ ] | axe with the WCAG tags passes; the layout, keyboard and contrast helpers and the screen-reader pass were not run (task 33.1)
-| UI-49.2 | Every Dashboard function works by keyboard alone with a logical tab order | manual | [ ] | the browser check asserted focus on the first invalid field and on the password field after a failure; a full Tab-order check was not run
-| UI-49.3 | Every focusable element has a visible focus indicator of at least 3:1 contrast and at least 2 px thickness | layout, visual | [ ] | the ring is visible on the password field in the image; the measured check was not run
+| UI-49.1 | Screen conforms to WCAG 2.2 level AA | axe, manual | [x] | 'UI review gates' SettingsSignIn test: `expectAxeNoViolations` (wcag2a, wcag2aa, wcag21aa, wcag22aa, any impact), `expectDocumentBasics`, contrast, keyboard and reduced-motion helpers, four dash projects. Automated subset only: the NVDA pass for this screen is pending (the suite under tests/e2e-sr/ was not run)
+| UI-49.2 | Every Dashboard function works by keyboard alone with a logical tab order | manual | [x] | 'UI review gates' SettingsSignIn test: `expectKeyboardOrderAndFocus` with reading order reaches every control of the page once in DOM order (Console link, Admin username, Password, SIGN IN), no positive tabindex; 'sign-in' asserts focus on the field in error
+| UI-49.3 | Every focusable element has a visible focus indicator of at least 3:1 contrast and at least 2 px thickness | layout, visual | [x] | 'UI review gates' SettingsSignIn test: each focused control has a solid outline of at least 2 px, 3:1 against its surface, different from unfocused, not covered and not clipped. It first failed on the Console link (ring clipped to 1.5 px); fixed in SettingsRoot.module.css line 54
 | UI-49.4 | Every icon-only control has an accessible name through an ARIA label | lint, axe | [x] | no icon-only control on this screen; axe passes
-| UI-49.5 | With `prefers-reduced-motion: reduce`, all non-essential animation and transitions are disabled | lint, manual | [ ] | expectReducedMotionDisablesMotion was not run
+| UI-49.5 | With `prefers-reduced-motion: reduce`, all non-essential animation and transitions are disabled | lint, manual | [x] | 'UI review gates' SettingsSignIn test: `expectReducedMotionDisablesMotion` (tokens 0s under reduce, no transition or animation on any element, none running), four dash projects
 | UI-49.6 | A new alert is announced through a live region whose politeness matches the Severity Level | manual | [x] | the failure message has role=alert (tests/dashboard/settings-forms.test.ts); the notice above the form is role=status
 | UI-49.7 | Zero serious or critical axe-core violations in every theme | axe | [x] | browser check: 0 in all four projects, for every state listed above

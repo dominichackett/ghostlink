@@ -38,6 +38,12 @@
   inset: 0;
 }
 
+/* maplibre-gl.css fades markers with `transition: opacity .2s`. Taken from the motion token, so it is zero under reduced motion
+   (Req 49.5). */
+.frame [class~="maplibregl-marker"] {
+  transition-duration: var(--motion-slow);
+}
+
 /* Reason a click or drag did not place the pin. Text and a critical border, not colour alone (Req 21.9). */
 .notice {
   position: absolute;

@@ -47,9 +47,11 @@
   background: var(--color-surface-raised);
 }
 
+/* The header clips what lies outside it (overflow hidden) and the 32 px link leaves only 3.5 px above and below, so the ring is
+   drawn inside the link and stays whole (UI-49.3). */
 .link:focus-visible {
   outline: var(--size-focus-width) solid var(--color-focus);
-  outline-offset: var(--size-focus-offset);
+  outline-offset: calc(-1 * var(--size-focus-width));
 }
 
 .main {

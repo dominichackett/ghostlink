@@ -3,7 +3,8 @@ import { DEFAULT_MAP_BOUNDS } from "../../../config/map-bounds";
 import { pinPickerLabels, sitePinLabels } from "../../../src/copy/terms";
 import { ticketFormBudget } from "../../../src/design/layout-budget";
 import { coordLabel, formatCoord, project, unproject } from "../../../src/ui/map/pin-model";
-import { checkAxe, expectNoScroll, parkMouse, themeFor } from "../helpers";
+import { checkAxe, expectNoScroll, expectPlexFontsOnly, parkMouse, scanComputedStyles, scanTextNodes, themeFor } from "../helpers";
+import { expectAxeColorContrast, expectContrast, expectKeyboardOrderAndFocus, expectReducedMotionDisablesMotion } from "../helpers/a11y";
 import { TICKET_CONFIG_BODY, TICKET_FIXTURE, TICKET_ORDER, openConsole, type ConsoleHandle } from "../helpers/dashboard";
 
 // Pin Picker in the ticket form (ghostlink-admin-maps task 29.6; Req 21.1-21.16, 22.1-22.9, 23.3, 23.4, 23.8).
@@ -689,8 +690,9 @@ test.describe("the map releases its WebGL context (Req 22.7)", () => {
     await openConsoleWithTickets(page, testInfo);
     const live = () => page.evaluate(() => (window as unknown as { __gl: WebGLRenderingContext[] }).__gl.filter((c) => !c.isContextLost()).length);
     const canvases = () => page.locator("canvas.maplibregl-canvas").count();
-    const baseCanvases = await canvases();
     await expect.poll(live, { message: "the Console map has a context" }).toBeGreaterThan(0);
+    // Counted once the Console map has its context: before that its canvas may not exist yet (seen in dash-dark, task 33.1).
+    const baseCanvases = await canvases();
     const baseLive = await live();
     expect(baseCanvases).toBeGreaterThan(0);
 
@@ -765,5 +767,27 @@ test.describe("accessibility, requests and baselines", () => {
     await settled(page);
     await parkMouse(page);
     await expect(dialog(page)).toHaveScreenshot("pin-picker-edit.png");
+  });
+});
+
+// UI review gates of the Pin Picker in the ticket form (task 33.1; UI-42.2, 42.4, 42.11, 44.2, 44.4, 49.2, 49.3, 49.5).
+test.describe("UI review gates", () => {
+  test("the form with a pin: fonts, no blur, no emoji, contrast, keyboard order, focus ring and reduced motion", async ({ page }, testInfo) => {
+    const { handle } = await openCreate(page, testInfo);
+    await settled(page);
+    await placeByClick(page);
+    await page.evaluate(() => document.fonts.ready);
+    await expectPlexFontsOnly(page, '[role="dialog"]'); // UI-42.11
+    expect(await scanComputedStyles(page), "backdrop-filter").toEqual([]); // UI-42.2
+    expect((await scanTextNodes(page, '[role="dialog"]')).emoji, "emoji").toEqual([]); // UI-42.4
+    await expectAxeColorContrast(page); // UI-44.4
+    await expectContrast(page, { scope: '[role="dialog"]' }); // UI-44.4 non-text 3:1
+    // UI-49.2, 49.3: every control of the dialog (fields, Site select, Map Type Control, map, actions) in DOM order, each with a ring.
+    // The Map Type radios are a roving group: once one of them has had focus it is the single tab stop of the group.
+    await dialog(page).getByRole("radiogroup", { name: "Map type" }).getByRole("radio", { checked: true }).focus();
+    await latField(page).focus();
+    await expectKeyboardOrderAndFocus(page, '[role="dialog"]');
+    await expectReducedMotionDisablesMotion(page); // UI-49.5
+    handle.assertNone();
   });
 });

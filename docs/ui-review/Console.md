@@ -188,3 +188,21 @@ Found in the code review before the manual NVDA pass (`docs/screen-reader-pass.m
 - UI-49.1, lost connection: `ConnectionAnnouncer` is the one live region for the connection. It speaks once when the connection is lost and once when it returns, and not on first render. The offline panel lines stay visible and are no longer `role="status"` (`PanelState.tsx`). `panel-states.spec.ts` finds the state by `div[data-state]` instead of by role. Test 'B7'.
 - UI-49.1, header help button: focus returns to the button, or to the control that was focused when `?` was pressed (test 'B1').
 - UI-49.1, single-key shortcuts: no `role="application"`. See `ShortcutHelp.md`.
+
+## Map Type Control (ghostlink-admin-maps task 33.1, Req 23.2)
+
+The map panel now has the Map Type Control (Street, Satellite, Hybrid; `src/ui/map/MapTypeControl.tsx`) and an imagery attribution plate. Spec: `tests/e2e/dashboard/map-types.spec.ts`, which stubs `GET /api/map/types` and serves a solid-colour raster PMTiles fixture (`tests/server/pmtiles-fixture.ts`). It passes in dash-dark, dash-light, dash-dark-compact and dash-light-compact (70 of 70 tests per project together with settings.spec.ts and ticket-pin-picker.spec.ts, snapshots not updated). Image viewed: `tests/e2e/__screenshots__/dash-dark/dashboard/map-types.spec.ts/map-type-hybrid.png`. The fixture imagery is one colour, so no check here describes real imagery.
+
+| Item | Evidence for the Map Type Control and the map with each Map Type |
+|---|---|
+| UI-42.2, 42.4, 42.11 | 'UI review gates with each Map Type' (line 482), one test per type: `scanComputedStyles` finds no backdrop-filter, `scanTextNodes` finds no emoji and `expectPlexFontsOnly` on the map panel; map-type-hybrid.png (viewed): flat plates, Plex Sans and Plex Mono labels |
+| UI-44.1, 44.2 | map-type-hybrid.png (viewed): the selected type uses the one accent with a check icon; status colours only on the truck markers (load status) and the NO CONTACT marker |
+| UI-44.3 | The selected radio has a check icon and bold text as well as the accent; an unavailable type says `not installed` in text ('Satellite and Hybrid show `not installed`...') |
+| UI-44.4 | 'UI review gates with each Map Type': `expectAxeColorContrast` (zero) and `expectContrast` on `[data-map-frame]` (text 4.5:1, radio and button boundaries and icons 3:1) for Street, Satellite and Hybrid; '`${kind}`: axe finds no serious or critical violation...' in both themes |
+| UI-47.1, 47.2 | four tests of the spec, including the three 'UI review gates with each Map Type' tests, end with `assertNone()` (no request to a host other than 127.0.0.1:3100) with the raster drawn; the imagery comes from the server's own PMTiles file, and 'Satellite and Hybrid show `not installed`...' covers a server without the tileset |
+| UI-47.3, 47.4, 47.5 | 'markers carry the two-ring outline on Satellite and Hybrid and not on Street (Req 19.1)'; 'changing the type keeps the camera and the markers...'; map-type-hybrid.png (viewed): truck, quarry and plant markers keep their shapes and labels, DUMP-05 shows NO CONTACT 14:09 |
+| UI-49.2 | 'arrow keys, Home and End select a type, one radio is in the tab order...'; 'UI review gates with each Map Type': `expectKeyboardOrderAndFocus` on the radiogroup, which is one tab stop on the selected radio |
+| UI-49.3 | 'controls have targets of at least 32 px and a focus indicator of at least 2 px (Req 18.5)'; 'UI review gates with each Map Type': solid outline of at least 2 px, 3:1, not clipped, on the focused radio |
+| UI-49.5 | 'UI review gates with each Map Type': `expectReducedMotionDisablesMotion`. It found the MapLibre marker fade (`transition: opacity .2s` from maplibre-gl.css) still running under reduce. Fixed: the fade takes `var(--motion-slow)`, which is 0 ms under reduce (src/ui/map/MapControls.module.css line 70) |
+| UI-49.6 | 'the Map Type Control is a labelled radiogroup with a polite live region' and the announcement test above |
+| UI-49.1 | axe and the helpers above. Automated subset only: the NVDA pass for the Map Type Control is pending (the suite under tests/e2e-sr/ was not run) |

@@ -2,7 +2,8 @@ import { expect, test, type Locator, type Page, type Route, type TestInfo } from
 import { imageryAttribution, mapAttribution, mapTypeAnnouncement } from "../../../src/copy/terms";
 import { MAP_TYPE_STORAGE_KEY } from "../../../src/ui/map/map-types";
 import { buildPmtiles, solidPng } from "../../server/pmtiles-fixture";
-import { checkAxe, themeFor } from "../helpers";
+import { checkAxe, expectPlexFontsOnly, scanComputedStyles, scanTextNodes, themeFor } from "../helpers";
+import { expectAxeColorContrast, expectContrast, expectKeyboardOrderAndFocus, expectReducedMotionDisablesMotion } from "../helpers/a11y";
 import { FIXTURE_TRUCKS, openConsole, type ConsoleHandle } from "../helpers/dashboard";
 
 // Map Type Control on the Console (ghostlink-admin-maps task 25.8; Req 16.1-16.3, 17.7, 18.1-18.10, 19.3, 19.5, 19.6, 19.9,
@@ -474,4 +475,29 @@ test.describe("accessibility and visual regression with each Map Type (Req 19.6,
     const own: Locator = group(page).getByRole("radio");
     await expect(own).toHaveCount(3);
   });
+});
+
+// UI review gates of the Map Type Control and the map frame with each Map Type (task 33.1; UI-42.2, 42.4, 42.11, 44.4, 49.2,
+// 49.3, 49.5). Measured on the DOM of the frame (control, attribution plate, notices). The basemap pixels are not text.
+test.describe("UI review gates with each Map Type", () => {
+  for (const kind of ["street", "satellite", "hybrid"] as const) {
+    test(`${kind}: fonts, no blur, no emoji, contrast, keyboard order, focus ring and reduced motion`, async ({ page }, testInfo) => {
+      const handle = await openMap(page, testInfo);
+      await choose(page, kind);
+      const scope = '[data-panel="map"] [data-map-frame]';
+      await expectPlexFontsOnly(page, '[data-panel="map"]'); // UI-42.11
+      expect(await scanComputedStyles(page), "backdrop-filter").toEqual([]); // UI-42.2
+      expect((await scanTextNodes(page, '[data-panel="map"]')).emoji, "emoji").toEqual([]); // UI-42.4
+      await expectAxeColorContrast(page); // UI-44.4
+      await expectContrast(page, { scope }); // UI-44.4 non-text 3:1 for the radios, icons and plates
+      // UI-49.2, 49.3: the radiogroup is one tab stop, and the focused radio has a ring of 2 px or more at 3:1.
+      await radio(page, kind).focus();
+      await page.keyboard.press("Shift+Tab");
+      const { stops } = await expectKeyboardOrderAndFocus(page, '[data-panel="map"] [role="radiogroup"]');
+      expect(stops.map((s) => s.desc)).toEqual([expect.stringContaining(NAME[kind])]);
+      await expect(radio(page, kind)).toBeFocused();
+      await expectReducedMotionDisablesMotion(page); // UI-49.5
+      handle.assertNone();
+    });
+  }
 });

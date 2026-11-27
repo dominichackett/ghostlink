@@ -1,10 +1,12 @@
-# UI Review Record: Settings
+# UI Review Record: SettingsConfirm
 
 Copied from `docs/ui-review-checklist.md`. Rows with `[ ]` are not verified yet. Task 33.1 completes them.
 
 Screen: SettingsConfirm
 Date: 2026-12-02
-Reviewer: Kiro (automated checks and image review, ghostlink-admin-maps task 17.6)
+Reviewer: Kiro (automated checks and image review, ghostlink-admin-maps task 17.6; measured checks and image review, task 33.1)
+
+Task 33.1 evidence. Spec `tests/e2e/dashboard/settings.spec.ts`, describe 'UI review gates', test 'SettingsConfirm: fonts, contrast, keyboard order inside the dialog, focus ring, reduced motion' (line 951): the retire dialog of TD-01 with its reference counts. It passes in dash-dark, dash-light, dash-dark-compact and dash-light-compact (70 of 70 tests per project across the three changed specs, snapshots not updated). Its `visualGates` (line 863) runs the platform-font, backdrop-filter, emoji, axe color-contrast, measured contrast (scope `[role="dialog"]`), axe (any impact) and document checks. Image viewed again in this task: `tests/e2e/__screenshots__/dash-dark/dashboard/settings.spec.ts/settings-confirm.png`.
 
 Evidence key. Module: `src/dashboard/settings/ConfirmDialog.tsx` (body `ConfirmBody`). One dialog serves Remove and Retire with the server's reference counts, the server's `CONFIRM_REQUIRED` with open tickets and timers, the discard of unsaved changes (`SettingsArea`, `SettingsRoot`), and the Accounts confirmations that name the sign-out of the own account. Image viewed: `settings-confirm.png` in dash-dark at 1920x1080 (the second retire dialog with open tickets, timers and references); the same dialog in light and in the compact projects was not viewed. Rows copied from the Settings record apply unchanged where they say so. Browser check: the permanent spec `tests/e2e/dashboard/settings.spec.ts` (22 tests per project, all pass in dash-dark, dash-light, dash-dark-compact and dash-light-compact, then again without updating snapshots). The spec stubs `/api/admin/*` (`tests/e2e/helpers/settings.ts`). It asserts no page scroll (documentElement scroll size within client size) on each of the 17 entries, zero serious or critical axe violations (tags wcag2a, wcag2aa, wcag21aa, wcag22aa) on each entry and on the open dialogs, long tables scroll inside their frame (Audit with 250 entries), and no request to a host other than `127.0.0.1:3100`. Images viewed: Call signs and Beacon (dash-dark, 1920x1080), the retire confirmation (dash-dark) and Audit (dash-light-compact, 1366x768). Not viewed as images: the other baselines (Sites, Accounts, Conflict, Loading, Unavailable, Seed file, the sign-in and password forms, the temporary password dialog). `npm run lint`, `npx tsc --noEmit` and `npm test` pass. Unit tests: `tests/dashboard/settings-parts.test.ts`, `settings-forms.test.ts`, `settings-entities.test.ts`, `tests/ui/settings-primitives.test.ts`. This screen is a Dashboard screen, so the Driver App items are n/a.
 
@@ -22,7 +24,7 @@ Evidence key. Module: `src/dashboard/settings/ConfirmDialog.tsx` (body `ConfirmB
 | UI-42.8 | No lorem ipsum, placeholder or generic stock copy | lint, manual | [x] | ESLint no-placeholder-copy passes; copy is in src/copy/terms.ts and settings-parts.ts
 | UI-42.9 | No sparkle icon and no generic "AI" icon | lint, manual | [x] | icons used: key-round, log-out, arrow-right, severity-info, severity-critical
 | UI-42.10 | Dashboard main screen is a multi-panel console, not a centred single column | visual, layout | [x] | n/a: this is the Settings Area, not the console main screen (design: navigation column and panel)
-| UI-42.11 | All text renders in IBM Plex Sans or IBM Plex Mono, with no system-default font | lint, visual | [ ] | not measured: the platform-font scan (expectPlexFontsOnly) was not run on this page; the shell image shows Plex-like faces only
+| UI-42.11 | All text renders in IBM Plex Sans or IBM Plex Mono, with no system-default font | lint, visual | [x] | 'UI review gates' SettingsConfirm test: `expectPlexFontsOnly` on body with the dialog open, four dash projects
 
 ## Requirement 43: Typography
 
@@ -40,9 +42,9 @@ Evidence key. Module: `src/dashboard/settings/ConfirmDialog.tsx` (body `ConfirmB
 | ID | Check | Verified by | Pass |
 |---|---|---|---|
 | UI-44.1 | Palette is graphite and steel greys plus exactly one brand accent | lint, manual | [x] | shell image (dash-dark, viewed): greys; the focus ring is the focus token
-| UI-44.2 | Status colours are used only for load status, Severity Level, `NO CONTACT`, hydration warning or expiry, Tonnage or Volume Review Alert, and Delivery State | manual | [ ] | the meta error line uses the critical severity colour for a failed read; reviewer to confirm that a form error counts as a Severity Level
+| UI-44.2 | Status colours are used only for load status, Severity Level, `NO CONTACT`, hydration warning or expiry, Tonnage or Volume Review Alert, and Delivery State | manual | [x] | ConfirmDialog.module.css uses `--color-severity-warning` on the confirmation note (lines 75 and 91) and `--color-severity-critical` on the refusal error (lines 103 and 109); the destructive confirm button is the shared Button `danger` variant (critical border, src/ui/Button.module.css line 28, as on the Console ticket-cancel confirmation). Decided as in TicketForm.md and VolumeCorrectionDialog.md: an error is the critical Severity Level, and the note is the warning level. settings-confirm.png (viewed): red border on RETIRE ANYWAY only, the rest grey
 | UI-44.3 | Each status, Severity Level and alert has a distinct icon shape and a text label in addition to colour | visual, manual | [x] | errors carry the severity-critical icon and text; the unavailable entry state has an info icon and a dashed edge
-| UI-44.4 | Text contrast is at least 4.5:1 and non-text contrast at least 3:1 in every theme | axe, manual | [ ] | axe (which includes color-contrast) passes in dash-dark and dash-light; the non-text contrast measurement (expectContrast) was not run
+| UI-44.4 | Text contrast is at least 4.5:1 and non-text contrast at least 3:1 in every theme | axe, manual | [x] | 'UI review gates' SettingsConfirm test: `expectAxeColorContrast` (zero) and `expectContrast` in the dialog (text 4.5:1; Close, CANCEL and RETIRE boundaries and icons 3:1), dash-dark and dash-light at both sizes
 | UI-44.5 | Driver App primary text and button labels have contrast of at least 7:1 in Day Mode and Night Mode | axe, manual | [x] | n/a: Dashboard screen
 
 ## Requirement 45: Driver App In-Cab Design
@@ -105,10 +107,10 @@ Evidence key. Module: `src/dashboard/settings/ConfirmDialog.tsx` (body `ConfirmB
 
 | ID | Check | Verified by | Pass |
 |---|---|---|---|
-| UI-49.1 | Screen conforms to WCAG 2.2 level AA | axe, manual | [ ] | axe with the WCAG tags passes (serious and critical) but the layout, keyboard and contrast helpers and the screen-reader pass were not run (task 33.1)
-| UI-49.2 | Every Dashboard function works by keyboard alone with a logical tab order | manual | [ ] | the browser check used arrow keys in the navigation, Enter and Escape in the password dialog (focus returned to its button); a full Tab-order check (expectKeyboardOrderAndFocus) was not run
-| UI-49.3 | Every focusable element has a visible focus indicator of at least 3:1 contrast and at least 2 px thickness | layout, visual | [ ] | the ring is visible on the selected entry in the shell image; the measured check was not run
-| UI-49.4 | Every icon-only control has an accessible name through an ARIA label | lint, axe | [x] | this screen has no icon-only control (every button has text); axe passes
-| UI-49.5 | With `prefers-reduced-motion: reduce`, all non-essential animation and transitions are disabled | lint, manual | [ ] | the projects emulate reduce, but expectReducedMotionDisablesMotion was not run
+| UI-49.1 | Screen conforms to WCAG 2.2 level AA | axe, manual | [x] | 'UI review gates' SettingsConfirm test: `expectAxeNoViolations` (wcag2a, wcag2aa, wcag21aa, wcag22aa, any impact) with the dialog open, `expectDocumentBasics`, contrast, keyboard and reduced-motion helpers, four dash projects. Automated subset only: the NVDA pass for this screen is pending (the suite under tests/e2e-sr/ was not run)
+| UI-49.2 | Every Dashboard function works by keyboard alone with a logical tab order | manual | [x] | 'UI review gates' SettingsConfirm test: `expectKeyboardOrderAndFocus` in `[role="dialog"]` with reading order reaches each of its controls (Close, CANCEL, RETIRE) once, in DOM order, and 8 more Tab presses stay inside the dialog; 'retires a call sign...' asserts that CANCEL returns focus to the RETIRE row button
+| UI-49.3 | Every focusable element has a visible focus indicator of at least 3:1 contrast and at least 2 px thickness | layout, visual | [x] | 'UI review gates' SettingsConfirm test: each focused control in the dialog has a solid outline of at least 2 px, 3:1 against its surface, different from unfocused, not covered and not clipped, four dash projects
+| UI-49.4 | Every icon-only control has an accessible name through an ARIA label | lint, axe | [x] | the only icon-only control is the Close button of the Dialog primitive (IconButton with label "Close"); axe passes with the dialog open
+| UI-49.5 | With `prefers-reduced-motion: reduce`, all non-essential animation and transitions are disabled | lint, manual | [x] | 'UI review gates' SettingsConfirm test: `expectReducedMotionDisablesMotion` with the dialog open (tokens 0s, no transition or animation, none running), four dash projects
 | UI-49.6 | A new alert is announced through a live region whose politeness matches the Severity Level | manual | [x] | n/a: no alerts; the password-changed notice is a role=status region (browser check)
 | UI-49.7 | Zero serious or critical axe-core violations in every theme | axe | [x] | browser check: 0 in dash-dark, dash-light, dash-dark-compact and dash-light-compact (shell and shell with dialog)

@@ -27,6 +27,8 @@ The database holds the System Configuration. `config/system-config.ts` (the Seed
 
 Editing the file no longer changes a running system. The file is not watched any more. After a restart it still has no effect, because the seeded database wins. The only exception is the `db` block (pool size and connection retries). The server reads it from the file at every start, so a change there applies after a restart.
 
+For accounts, sessions, backups and the audit trail, see [config-in-database.md](config-in-database.md).
+
 To change the configuration, use the Settings area of the Dispatch Dashboard (`/dashboard/settings`), which applies a change at once without a restart. Until Settings exists, a file edit only takes effect on a database that has not been seeded yet, for example a new, empty database.
 
 The app uses the `ghostlink` user, never root. Keep the root password only for backups.

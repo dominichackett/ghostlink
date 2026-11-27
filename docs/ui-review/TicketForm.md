@@ -125,3 +125,23 @@ Evidence key. Spec: `tests/e2e/dashboard/tickets.spec.ts`, run in dash-dark, das
 ## Screen-reader pre-pass fixes (task 21, UI-49.1)
 
 - The `deg` and `m³` suffixes were plain text beside the inputs, so no unit was spoken. `NumberInput` now hides the suffix from the reader and points `aria-describedby` at a visually hidden `Unit: degrees` or `Unit: cubic metres` (`unitDescription` in `terms.ts`), before the field's hint and error. The visible layout is unchanged. Test 'B5' in `tests/e2e/dashboard/screen-reader.spec.ts` checks Site latitude, Site longitude and Volume, and that Ticket ID keeps only its hint.
+
+## Pin Picker (ghostlink-admin-maps task 33.1, Req 23.2)
+
+The form now has a Site select, the Map Type Control and the Pin Picker map beside the fields (`src/ui/map/PinPicker.tsx`). Spec: `tests/e2e/dashboard/ticket-pin-picker.spec.ts`, which uses the real offline basemap of the app. It passes in dash-dark, dash-light, dash-dark-compact and dash-light-compact (70 of 70 tests per project together with settings.spec.ts and map-types.spec.ts, snapshots not updated). Image viewed: `tests/e2e/__screenshots__/dash-light/dashboard/ticket-pin-picker.spec.ts/pin-picker-create.png`.
+
+| Item | Evidence for the form with the Pin Picker |
+|---|---|
+| UI-42.2, 42.4, 42.11 | 'UI review gates' (line 773) 'the form with a pin...': `scanComputedStyles` finds no backdrop-filter, `scanTextNodes` finds no emoji in the dialog and `expectPlexFontsOnly` on the dialog; pin-picker-create.png (viewed): flat surfaces, Plex Sans labels, Plex Mono numbers and readout |
+| UI-43.4 | pin-picker-create.png (viewed): the coordinates (10.60, -61.30) and the readout `Pin at 10.600000 deg N, 61.300000 deg W` are monospace |
+| UI-44.1, 44.2 | pin-picker-create.png (viewed): greys and the one accent (Street, CREATE TICKET, the focused field ring); the site markers are outlined in the accent, with no status colour. The pin notice and basemap error use the critical Severity Level, decided as for the form errors above |
+| UI-44.4 | 'the form with a pin...': `expectAxeColorContrast` (zero) and `expectContrast` in the dialog (text 4.5:1, field, select, radio and button boundaries and icons 3:1); 'the create form with a pin passes axe...' and 'the edit form passes axe...' |
+| UI-46.2 | 'the dialog fits 1366 by 768 and 1920 by 1080 with no page scroll and no scroll inside it (Req 22.2, 22.3)'; 'below the height the dialog needs, its body scrolls inside the dialog and the page does not (Req 22.4)' |
+| UI-46.9 | 'shows an error strip over the map and keeps every field and the Site select enabled (Req 22.5)' and 'the error state passes axe and matches its baseline' |
+| UI-47.1, 47.2 | 'makes no request to a host other than the GhostLink server (Req 22.8, 23.8)' |
+| UI-47.4 | pin-picker-create.png (viewed): quarries (triangles), plants and the Saved Pour Site (Couva Depot) have labelled markers of distinct shapes |
+| UI-49.2 | 'the focus order is the fields, the Site select, the Map Type Control, the Pin Picker and the actions (Req 22.6)'; 'Enter places the pin at the centre, arrows move it...'; 'UI review gates': `expectKeyboardOrderAndFocus` over every control of the dialog in DOM order |
+| UI-49.3 | 'UI review gates': each focused control has a solid outline of at least 2 px at 3:1, not covered or clipped. The focused map canvas has its ring on the Pin Picker frame (`.frame:has(canvas:focus-visible)`, src/ui/map/PinPicker.module.css); the keyboard helper (tests/e2e/helpers/a11y.ts) now reads the ring of a focused canvas from its map frame, and treats a negative outline offset as drawn inside the box |
+| UI-49.5 | 'UI review gates': `expectReducedMotionDisablesMotion`. The MapLibre marker fade now takes `var(--motion-slow)` (0 ms under reduce) in the picker too (src/ui/map/PinPicker.module.css line 43) |
+| UI-49.6 | the pin position is announced in a polite live region (`role="status"`, `aria-live="polite"`, `data-part="pin-live"`, src/ui/map/PinPicker.tsx line 259); its text is asserted in 'a click inside the Map Bounds places the pin...' (line 189) and 'Clear pin removes the pin...' |
+| UI-49.1 | axe and the helpers above. Automated subset only: the NVDA pass for the Pin Picker is pending (the suite under tests/e2e-sr/ was not run) |

@@ -379,12 +379,19 @@ async function focusStop(page: Page, scope: string): Promise<FocusStop> {
       return { index: -1, desc: "body", outline: empty, unfocused: null, outlineRatio: 0, obscured: false, visibleWidth: 0, x: 0, y: 0 };
     }
     // The focus ring is drawn on the control, or on its field box when the control sits in one (TextInput and
-    // NumberInput draw it on the wrapper so it surrounds the unit as well).
+    // NumberInput draw it on the wrapper so it surrounds the unit as well). A focused MapLibre canvas has its ring on the
+    // map frame (`[data-map-frame]` or the Pin Picker frame, `:has(canvas:focus-visible)`), two or three levels up.
     const own = L.outline(el);
-    const parent = el.parentElement;
-    const parentOutline = parent ? L.outline(parent) : own;
-    const owner: Element = own.style === "none" && parentOutline.style !== "none" && parent ? parent : el;
-    const outline = owner === el ? own : parentOutline;
+    let owner: Element = el;
+    let outline = own;
+    if (own.style === "none") {
+      const limit = el.tagName === "CANVAS" ? 4 : 1;
+      let n = el.parentElement;
+      for (let i = 0; n && i < limit; i += 1, n = n.parentElement) {
+        const o = L.outline(n);
+        if (o.style !== "none") { owner = n; outline = o; break; }
+      }
+    }
     const surround = L.backdrop(owner, false).color;
     const c = L.parse(outline.color);
     const r = owner.getBoundingClientRect();
@@ -393,7 +400,8 @@ async function focusStop(page: Page, scope: string): Promise<FocusStop> {
     const top = document.elementFromPoint(cx, cy);
     // Visible thickness of the outline on each side: the room between the control and the viewport edge, less the
     // offset, up to the outline width. The viewport clips whatever lies beyond it.
-    const visibleOn = (room: number) => Math.min(outline.width, Math.max(0, room - Math.max(outline.offset, 0)));
+    // A negative offset draws the ring inside the border box, so the edge cannot clip it.
+    const visibleOn = (room: number) => Math.min(outline.width, Math.max(0, room - outline.offset));
     const visibleMin = Math.min(
       visibleOn(r.left),
       visibleOn(r.top),

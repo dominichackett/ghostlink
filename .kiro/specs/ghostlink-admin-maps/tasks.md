@@ -527,32 +527,32 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
 - [x] 28. Checkpoint - Pin model complete
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 29. Pin Picker component and TicketForm integration
+- [x] 29. Pin Picker component and TicketForm integration
   - [x] 29.1 Extend `MapController` for picker mode
     - Add `mode: "picker"` (no trucks, camera starts on Map Bounds or ticket coordinates), `setPin(lngLat | null)`, `onMapClick`, `onPinDrag` (draggable `Marker`, `drag` throttled to one call per animation frame, `dragend` final value), `focusPin()`, `panTo(lngLat)` using `cameraOptions(reducedMotion)`
     - _Requirements: 21.2, 21.3, 21.10, 21.11, 21.15_
 
-  - [-] 29.2 Implement `PinPicker`
+  - [x] 29.2 Implement `PinPicker`
     - Create `src/ui/map/PinPicker.tsx`: owns a picker-mode `MapController`, renders `MapTypeControl`, `SitePin`, the live region, and a `Clear pin` button; props `lat`, `lon`, `bounds`, `sites`, `onChange(lat, lon)`, `onClear`; shows site/quarry/plant markers for reference with no truck markers; shows an error strip (map interaction only) when the basemap fails to load, leaving the rest of the form enabled
     - _Requirements: 21.1, 21.12, 21.15, 21.16, 22.5, 22.7, 22.8_
 
-  - [-]* 29.3 Write component tests for `PinPicker`
+  - [x]* 29.3 Write component tests for `PinPicker`
     - Field edit (debounced 300ms) moves the pin and pans into view, selecting a configured site fills fields/name and resets on further edits, `Clear pin` empties fields and removes the pin, basemap failure leaves fields and Site select enabled
     - _Requirements: 21.10, 21.11, 21.13, 21.14, 21.16, 22.5, 22.9_
 
-  - [-] 29.4 Integrate the Pin Picker into `TicketForm`
+  - [x] 29.4 Integrate the Pin Picker into `TicketForm`
     - Update `ticket-form-model.ts` (`siteChoice`, `applySite`, `TicketValidationConfig` gains `map: {bounds}`) and `TicketForm.tsx` (two-column layout: fields left, Site select + `PinPicker` + readout right; `Dialog` `size="map"`; edit form centers the map on the ticket's coordinates at zoom 14; focus order fields → Site select → Map Type Control → Pin Picker → actions; release the map/WebGL context on dialog close)
     - _Requirements: 21.13, 22.1, 22.2, 22.3, 22.4, 22.6, 22.7, 22.9_
 
-  - [-] 29.5 Implement the ticket form layout budget
+  - [x] 29.5 Implement the ticket form layout budget
     - Add `ticketFormBudget(viewport)` to `src/design/layout-budget.ts` computed from tokens; assert the 1366x768 fit in a layout test
     - _Requirements: 22.2, 22.3_
 
-  - [-]* 29.6 Write layout and E2E tests for the ticket Pin Picker
+  - [x]* 29.6 Write layout and E2E tests for the ticket Pin Picker
     - Dialog fits with no page/dialog scroll at 1366x768 and 1920x1080; Playwright + axe-core for `TicketForm` with the Pin Picker in both Dashboard themes; visual regression baselines; request-blocking assertion for non-origin hosts
     - _Requirements: 22.2, 22.4, 23.3, 23.4, 23.8_
 
-- [~] 30. Checkpoint - Pin Picker complete
+- [x] 30. Checkpoint - Pin Picker complete
   - Ensure all tests pass, ask the user if questions arise.
 
 - [x] 31. Imagery Pipeline
@@ -595,15 +595,15 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
     - Add a "Satellite imagery" section to `docs/basemap.md`: Copernicus Sentinel data terms and notice text, link and date checked, the STAC provider terms, prerequisites, Docker and native command lines, the options, the tiering and gap handling, the pinned versions, the estimate table of the design with an empty "measured" column for the maintainer, and the yearly rebuild steps with `--scenes`
     - _Requirements: 15.5, 16.5, 26.21_
 
-- [~] 32. Checkpoint - Imagery Pipeline complete
+- [x] 32. Checkpoint - Imagery Pipeline complete
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 33. UI review records, operations guide and final wiring
-  - [~] 33.1 Register the new screens and write UI review records
+  - [-] 33.1 Register the new screens and write UI review records
     - Add `SettingsSignIn`, `SettingsPassword`, `Settings`, `SettingsConfirm` to `src/design/screens.ts`; create `docs/ui-review/SettingsSignIn.md`, `SettingsPassword.md`, `Settings.md`, `SettingsConfirm.md` from `docs/ui-review-checklist.md` with every applicable item ticked; update `docs/ui-review/Console.md` and `docs/ui-review/TicketForm.md` for the Map Type Control and the Pin Picker
     - _Requirements: 23.1, 23.2_
 
-  - [~] 33.2 Write the operations guide
+  - [-] 33.2 Write the operations guide
     - Create `docs/config-in-database.md`: the Requirement 24 change list, the Admin Accounts, `admin:create` and `admin:reset-password`, sessions and lockout, MySQL dependency of Settings, the Last Known Configuration Snapshot
     - _Requirements: 24.8_
 

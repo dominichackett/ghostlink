@@ -33,7 +33,9 @@ export function Tabs({ tabs, value, defaultValue, onValueChange, label, orientat
       defaultValue={value === undefined ? (defaultValue ?? tabs[0]?.id) : undefined}
       onValueChange={onValueChange}
     >
-      <RadixTabs.List className={styles.list} aria-label={label}>
+      {/* tabIndex -1: Radix makes the list itself a tab stop (with outline none), which leaves one stop with no focus ring
+          (UI-49.3). The active tab is the one stop of the group. */}
+      <RadixTabs.List className={styles.list} aria-label={label} tabIndex={-1}>
         {tabs.map((t) => (
           <RadixTabs.Trigger key={t.id} value={t.id} disabled={t.disabled} className={styles.trigger}>
             {t.label}

@@ -84,6 +84,11 @@
   overflow: auto;
 }
 
+/* The vertical panel scrolls and ends at the viewport edge, which would clip an outer ring, so the ring is drawn inside it. */
+.root[data-orientation="vertical"] > .panel:focus-visible {
+  outline-offset: calc(var(--size-focus-width) * -1);
+}
+
 .root[data-orientation="vertical"] > .panel[data-state="inactive"] {
   display: none;
 }
