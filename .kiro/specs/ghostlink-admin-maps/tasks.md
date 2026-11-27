@@ -598,7 +598,7 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
 - [x] 32. Checkpoint - Imagery Pipeline complete
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 33. UI review records, operations guide and final wiring
+- [x] 33. UI review records, operations guide and final wiring
   - [x] 33.1 Register the new screens and write UI review records
     - Add `SettingsSignIn`, `SettingsPassword`, `Settings`, `SettingsConfirm` to `src/design/screens.ts`; create `docs/ui-review/SettingsSignIn.md`, `SettingsPassword.md`, `Settings.md`, `SettingsConfirm.md` from `docs/ui-review-checklist.md` with every applicable item ticked; update `docs/ui-review/Console.md` and `docs/ui-review/TicketForm.md` for the Map Type Control and the Pin Picker
     - _Requirements: 23.1, 23.2_
@@ -615,7 +615,7 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
     - Playwright + axe-core for sign-in, forced password change, editing each kind of form, the Accounts section, confirm dialogs, audit view, in both Dashboard themes; visual regression baselines; request-blocking assertion for non-origin hosts
     - _Requirements: 23.3, 23.4, 23.8_
 
-- [~] 34. Final checkpoint - All features complete
+- [x] 34. Final checkpoint - All features complete
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Notes
