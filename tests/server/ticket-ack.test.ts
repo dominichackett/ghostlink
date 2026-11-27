@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { encodeFrame } from "../../src/protocol/frame";
 import { encodeTicketAckPayload } from "../../src/protocol/ticket-ack-payload";
 import { StatusCode } from "../../src/protocol/types";
@@ -20,7 +20,7 @@ const T0 = new Date("2025-01-01T10:00:00.000Z");
 const TS = Math.floor(T0.getTime() / 1000);
 
 const input = (): TicketInput => ({
-  callSign: "MIX-01", customer: "Acme Builders", jobSite: "Chaguanas Site", siteLat: 10.5, siteLon: -61.4,
+  callSign: "TM-01", customer: "Acme Builders", jobSite: "Chaguanas Site", siteLat: 10.5, siteLon: -61.4,
   mixDesign: "M25", volumeM3: 6, batchTime: "2025-01-01T08:30:00Z", notes: "Gate B",
 });
 
@@ -56,7 +56,7 @@ function setup() {
   let seq = 0;
   const ack = (ticketId: number, revision: number, o: { callSign?: string; channel?: IngestChannel; at?: number } = {}) => {
     const bytes = encodeFrame({
-      callSign: o.callSign ?? "MIX-01", source: 0, destination: 0, status: StatusCode.TICKET_ACK, lat: 10.5, lon: -61.5,
+      callSign: o.callSign ?? "TM-01", source: 0, destination: 0, status: StatusCode.TICKET_ACK, lat: 10.5, lon: -61.5,
       timestamp: o.at ?? TS, seq: ++seq,
     }, encodeTicketAckPayload({ ticketId, revision }));
     return { bytes, send: (ch: IngestChannel = o.channel ?? "INTERNET") => ingest.ingest(bytes, ch, new Date((o.at ?? TS) * 1000 + 5000)) };
@@ -80,7 +80,7 @@ describe("Ticket ACK handling (Req 31.6, 32.12-32.14, 32.17, 32.20, 32.21)", () 
     expect(job).toBeDefined();
     expect((await s.row()).nextRetryAt).not.toBeNull();
 
-    const before = await s.repo.getTruck("MIX-01");
+    const before = await s.repo.getTruck("TM-01");
     const r = await s.ack(1, 1).send("RADIO");
     expect(r.ok && r.outcome).toBe("accepted");
     const t = await s.row();
@@ -89,7 +89,7 @@ describe("Ticket ACK handling (Req 31.6, 32.12-32.14, 32.17, 32.20, 32.21)", () 
     expect(await s.rejected()).toEqual([]);
 
     // Published after commit: the ack count event and a ticket event for SyncHub.
-    expect(s.published).toContainEqual({ type: "ack", callSign: "MIX-01", frameId: expect.any(String), channel: "RADIO" });
+    expect(s.published).toContainEqual({ type: "ack", callSign: "TM-01", frameId: expect.any(String), channel: "RADIO" });
     expect(s.published).toContainEqual({ type: "ticket", ticketId: 1, ticketStatus: "ACKNOWLEDGED", delivered: true });
 
     // Eager cancel after commit, and a timer that fires anyway does nothing (Req 32.13).
@@ -100,7 +100,7 @@ describe("Ticket ACK handling (Req 31.6, 32.12-32.14, 32.17, 32.20, 32.21)", () 
     expect((await s.row()).deliveryState).toBe("DELIVERED");
 
     // last_seen_at moves and last_status is unchanged (Req 32.20, 32.21).
-    const truck = await s.repo.getTruck("MIX-01");
+    const truck = await s.repo.getTruck("TM-01");
     expect(truck?.lastSeenAt).toEqual(new Date(TS * 1000 + 5000));
     expect(truck?.lastStatus ?? null).toBe(before?.lastStatus ?? null);
   });
@@ -137,7 +137,7 @@ describe("Ticket ACK handling (Req 31.6, 32.12-32.14, 32.17, 32.20, 32.21)", () 
     expect(await s.row()).toMatchObject({ revision: 2, deliveryState: "PENDING", ticketStatus: "CREATED", ackedAt: null });
     expect((await s.repo.getTicketRevision(1, 1))?.deliveryState).not.toBe("DELIVERED");
     expect(await s.rejected()).toEqual(["STALE_REVISION"]);
-    expect((await s.repo.getTruck("MIX-01"))?.lastSeenAt).not.toBeNull();
+    expect((await s.repo.getTruck("TM-01"))?.lastSeenAt).not.toBeNull();
 
     await s.ack(1, 2).send();
     expect(await s.row()).toMatchObject({ revision: 2, deliveryState: "DELIVERED", ticketStatus: "ACKNOWLEDGED" });
@@ -149,19 +149,19 @@ describe("Ticket ACK handling (Req 31.6, 32.12-32.14, 32.17, 32.20, 32.21)", () 
     expect(r.ok).toBe(true);
     expect(await s.repo.getTicketLatest(99)).toBeUndefined();
     const [e] = await s.repo.listEventLog("ACK_REJECTED");
-    expect(e.detail).toMatchObject({ reason: "UNKNOWN_TICKET", ticketId: 99, revision: 1, callSign: "MIX-01" });
-    expect((await s.repo.getTruck("MIX-01"))?.lastSeenAt).toEqual(new Date(TS * 1000 + 5000));
+    expect(e.detail).toMatchObject({ reason: "UNKNOWN_TICKET", ticketId: 99, revision: 1, callSign: "TM-01" });
+    expect((await s.repo.getTruck("TM-01"))?.lastSeenAt).toEqual(new Date(TS * 1000 + 5000));
   });
 
   it("rejects an ACK from a call sign that is not the ticket target and updates that call sign's last-seen (Req 32.14)", async () => {
     const s = setup();
     await s.create();
     const before = await s.row();
-    await s.ack(1, 1, { callSign: "MIX-02" }).send();
+    await s.ack(1, 1, { callSign: "TM-02" }).send();
     expect(await s.row()).toEqual(before);
     expect(s.scheduler.jobs.has(retryKey(1))).toBe(true);
     expect(await s.rejected()).toEqual(["WRONG_CALL_SIGN"]);
-    expect((await s.repo.getTruck("MIX-02"))?.lastSeenAt).toEqual(new Date(TS * 1000 + 5000));
+    expect((await s.repo.getTruck("TM-02"))?.lastSeenAt).toEqual(new Date(TS * 1000 + 5000));
     expect(s.published.some((e) => e.type === "ticket" && e.delivered)).toBe(false);
   });
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
 import { isPublicConfig, toPublicConfig } from "../../config/public-config";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 
 // Feature: ghostlink-admin-maps, public config shape (Req 13.1, 13.15)
 const resolved = (() => {

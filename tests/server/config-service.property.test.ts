@@ -2,9 +2,9 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { Actor } from "../../src/server/config/actor";
 import type { ChangeOp } from "../../src/server/config/config-changes";
-import { bootstrapSettings, seedConfig } from "../../src/server/config/config-seed";
 import { ConfigService } from "../../src/server/config/config-service";
 import { MemoryConfigRepo } from "../../src/server/config/memory-config-repo";
+import { testConfig } from "../fixtures/test-config";
 
 const alice: Actor = { kind: "ACCOUNT", accountId: 1, username: "alice" };
 const bob: Actor = { kind: "ACCOUNT", accountId: 2, username: "bob" };
@@ -30,7 +30,8 @@ describe("Property 3: Concurrent changes at the same base version: exactly one s
       fc.asyncProperty(fc.tuple(changeArb, changeArb), fc.integer({ min: 0, max: 3 }), fc.boolean(), async ([a, b], extra, swap) => {
         fc.pre(JSON.stringify(a) !== JSON.stringify(b));
         const repo = new MemoryConfigRepo();
-        const svc = new ConfigService({ repo, bootstrap: bootstrapSettings(), seedSource: () => seedConfig() });
+        const svc = new ConfigService({ repo, bootstrap: structuredClone(testConfig.db),
+          seedSource: async () => ({ ok: true, config: structuredClone(testConfig) }) });
         expect((await svc.loadOrSeed()).ok).toBe(true);
         // Raise the version with independent Saved Pour Site creations (codes Q_n never clash with P_n).
         for (let i = 0; i < extra; i += 1) {

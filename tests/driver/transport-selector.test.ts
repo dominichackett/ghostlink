@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import type { AssembledFrame } from "../../src/driver/frame-assembler";
 import { MemoryStorage, Outbox } from "../../src/driver/outbox";
 import {

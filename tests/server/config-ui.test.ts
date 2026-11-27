@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { uiPublicConfig, validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 
 const clone = (): SystemConfig => structuredClone(systemConfig) as SystemConfig;
 

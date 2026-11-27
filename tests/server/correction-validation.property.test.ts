@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { encodeFrame, parseFrame } from "../../src/protocol/frame";
 import { DestinationCode, SourceCode, StatusCode } from "../../src/protocol/types";
 import {
@@ -17,14 +17,14 @@ const NOW = new Date((T0 + 3600) * 1000);
 const base = validateConfig(structuredClone(systemConfig) as SystemConfig);
 if (!base.valid) throw new Error("default config invalid");
 const cfg = base.config;
-const bounds = tonnageBoundsTenths(cfg, "DUMP-01");
+const bounds = tonnageBoundsTenths(cfg, "TD-01");
 const uuid = (n: number) => `${String(n).padStart(8, "0")}-0000-4000-8000-000000000000`;
 
 async function seed() {
   const repo = new InMemoryRepo();
   const config = { get: () => cfg };
   const raw = encodeFrame({
-    callSign: "DUMP-01", source: SourceCode.TAPANA_QTZ, destination: DestinationCode.CONCRETE_PLANT_1,
+    callSign: "TD-01", source: SourceCode.TAPANA_QTZ, destination: DestinationCode.CONCRETE_PLANT_1,
     status: StatusCode.DUMPED_AT_HOPPER, lat: 10.6, lon: -61.5, timestamp: T0, seq: 1,
   }, new Uint8Array(0));
   const parsed = parseFrame(raw, { mode: "ingest" });

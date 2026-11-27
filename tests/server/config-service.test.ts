@@ -3,12 +3,16 @@ import type { SystemConfig } from "../../config/config-schema";
 import { SYSTEM_ACTOR, type Actor } from "../../src/server/config/actor";
 import type { ChangeOp } from "../../src/server/config/config-changes";
 import type { ConfigRepo, ConfigRepoTransaction } from "../../src/server/config/config-repo";
-import { bootstrapSettings, seedConfig } from "../../src/server/config/config-seed";
+import type { SeedResult } from "../../src/server/config/config-seed";
 import {
   CHANGE_ERROR_STATUS, ConfigService, isDatabaseUnavailable, toReferenceOp,
   type ChangeOutcome, type ConfigServiceOptions,
 } from "../../src/server/config/config-service";
 import { MemoryConfigRepo } from "../../src/server/config/memory-config-repo";
+import { testConfig } from "../fixtures/test-config";
+
+/** The seed of these tests is the Fixture Configuration, not the live Seed File (Req 14.7). */
+const fixtureSeed = async (): Promise<SeedResult> => ({ ok: true, config: structuredClone(testConfig) });
 
 const alice: Actor = { kind: "ACCOUNT", accountId: 1, username: "alice", remoteAddr: "10.0.0.5" };
 const bob: Actor = { kind: "ACCOUNT", accountId: 2, username: "bob" };
@@ -25,10 +29,10 @@ function setup(over: Partial<ConfigServiceOptions> = {}, repo = new MemoryConfig
   const seeds = { calls: 0 };
   const svc = new ConfigService({
     repo,
-    bootstrap: bootstrapSettings(),
+    bootstrap: structuredClone(testConfig.db),
     seedSource: async () => {
       seeds.calls += 1;
-      return seedConfig();
+      return fixtureSeed();
     },
     logEvent: (e) => { events.push({ kind: e.kind, detail: e.detail }); },
     ...over,
@@ -233,7 +237,7 @@ describe("ConfigService.change", () => {
     expect([unknown.code, unknown.status]).toEqual(["UNKNOWN_PART", CHANGE_ERROR_STATUS.UNKNOWN_PART]);
     const missing = expectFail(await svc.change({ part: "callSigns", action: "update", key: "NOPE-1", value: { vehicleClass: "DUMP_TRUCK" } }, alice, 1), "CHANGE_ERROR");
     expect([missing.code, missing.status]).toEqual(["NOT_FOUND", 404]);
-    const dup = expectFail(await svc.change({ part: "callSigns", action: "create", key: "DUMP-01", value: { vehicleClass: "DUMP_TRUCK" } }, alice, 1), "CHANGE_ERROR");
+    const dup = expectFail(await svc.change({ part: "callSigns", action: "create", key: "TD-01", value: { vehicleClass: "DUMP_TRUCK" } }, alice, 1), "CHANGE_ERROR");
     expect([dup.code, dup.status]).toEqual(["ALREADY_EXISTS", 409]);
     const unsupported = expectFail(await svc.change({ part: "hydration", action: "delete", key: "1" }, alice, 1), "CHANGE_ERROR");
     expect([unsupported.code, unsupported.status]).toEqual(["UNSUPPORTED", 422]);
@@ -245,41 +249,41 @@ describe("ConfigService.change", () => {
 describe("ConfigService reference rules (Req 5.10-5.13, 6.2-6.5, 7.2)", () => {
   it("blocks a delete of a referenced call sign with per-table counts, and changes nothing", async () => {
     const { svc, repo } = await seeded();
-    repo.addReference({ table: "trucks", callSign: "DUMP-01" });
-    repo.addReference({ table: "frames", callSign: "DUMP-01" });
-    repo.addReference({ table: "frames", callSign: "DUMP-01" });
-    const out = expectFail(await svc.change({ part: "callSigns", action: "delete", key: "DUMP-01" }, alice, 1), "REFERENCE");
+    repo.addReference({ table: "trucks", callSign: "TD-01" });
+    repo.addReference({ table: "frames", callSign: "TD-01" });
+    repo.addReference({ table: "frames", callSign: "TD-01" });
+    const out = expectFail(await svc.change({ part: "callSigns", action: "delete", key: "TD-01" }, alice, 1), "REFERENCE");
     expect(out).toMatchObject({ status: 409, code: "CALL_SIGN_REFERENCED" });
     expect(out.message).toContain("frames (2)");
     expect(out.counts).toMatchObject({ frames: 2, trucks: 1 });
     expect((await repo.readMeta()).version).toBe(1);
-    expect((await repo.readRows())!.callSigns.map((c) => c.callSign)).toContain("DUMP-01");
+    expect((await repo.readRows())!.callSigns.map((c) => c.callSign)).toContain("TD-01");
   });
 
   it("deletes an unreferenced call sign", async () => {
     const { svc } = await seeded();
-    const out = await svc.change({ part: "callSigns", action: "delete", key: "MIX-02" }, alice, 1);
+    const out = await svc.change({ part: "callSigns", action: "delete", key: "TM-02" }, alice, 1);
     expect(out).toMatchObject({ ok: true, version: 2 });
-    if (out.ok) expect(Object.keys(out.config.callSigns)).not.toContain("MIX-02");
+    if (out.ok) expect(Object.keys(out.config.callSigns)).not.toContain("TM-02");
   });
 
   it("asks for confirmation to retire a call sign with an open ticket, then retires when confirmed", async () => {
     const { svc, repo } = await seeded();
-    repo.addReference({ table: "tickets", callSign: "MIX-01", open: true });
-    const ask = expectFail(await svc.change({ part: "callSigns", action: "retire", key: "MIX-01" }, alice, 1), "CONFIRM_REQUIRED");
+    repo.addReference({ table: "tickets", callSign: "TM-01", open: true });
+    const ask = expectFail(await svc.change({ part: "callSigns", action: "retire", key: "TM-01" }, alice, 1), "CONFIRM_REQUIRED");
     expect(ask.message).toContain("1 open ticket");
     expect((await repo.readMeta()).version).toBe(1);
-    const done = await svc.change({ part: "callSigns", action: "retire", key: "MIX-01", confirmed: true }, alice, 1);
+    const done = await svc.change({ part: "callSigns", action: "retire", key: "TM-01", confirmed: true }, alice, 1);
     expect(done).toMatchObject({ ok: true, version: 2, changed: true });
   });
 
   it("blocks a vehicle class change while the call sign has an open ticket (update compares stored and new value)", async () => {
     const { svc, repo } = await seeded();
-    repo.addReference({ table: "tickets", callSign: "DUMP-01", open: true });
-    const op: ChangeOp = { part: "callSigns", action: "update", key: "DUMP-01", value: { vehicleClass: "READY_MIX" } };
+    repo.addReference({ table: "tickets", callSign: "TD-01", open: true });
+    const op: ChangeOp = { part: "callSigns", action: "update", key: "TD-01", value: { vehicleClass: "READY_MIX" } };
     expect(expectFail(await svc.change(op, alice, 1), "REFERENCE")).toMatchObject({ status: 409, code: "CALL_SIGN_OPEN_WORK" });
     // The same class again is not a vehicle class change, so no counts are needed.
-    const same: ChangeOp = { part: "callSigns", action: "update", key: "DUMP-01", value: { vehicleClass: "DUMP_TRUCK", nominalTons: 22 } };
+    const same: ChangeOp = { part: "callSigns", action: "update", key: "TD-01", value: { vehicleClass: "DUMP_TRUCK", nominalTons: 22 } };
     expect(await svc.change(same, alice, 1)).toMatchObject({ ok: true, version: 2 });
   });
 
@@ -287,7 +291,7 @@ describe("ConfigService reference rules (Req 5.10-5.13, 6.2-6.5, 7.2)", () => {
     const { svc } = await seeded();
     const out = expectFail(await svc.change({ part: "vehicleClasses", action: "delete", key: "DUMP_TRUCK" }, alice, 1), "REFERENCE");
     expect(out.code).toBe("VEHICLE_CLASS_REFERENCED");
-    expect(out.message).toContain("DUMP-01");
+    expect(out.message).toContain("TD-01");
   });
 
   it("refuses to add or remove a Protocol Site and to change its kind, but allows editing its name", async () => {
@@ -313,23 +317,23 @@ describe("ConfigService reference rules (Req 5.10-5.13, 6.2-6.5, 7.2)", () => {
 describe("retire then list (Req 5.7, 5.9, 7.3)", () => {
   it("keeps a retired call sign in the config with its flag, records RETIRE, and restore clears it", async () => {
     const { svc, repo } = await seeded();
-    const retired = await svc.change({ part: "callSigns", action: "retire", key: "MIX-02" }, alice, 1);
+    const retired = await svc.change({ part: "callSigns", action: "retire", key: "TM-02" }, alice, 1);
     expect(retired).toMatchObject({ ok: true, version: 2 });
     const stored = await svc.loadOrSeed();
-    expect(stored.ok && stored.config.callSigns["MIX-02"]).toMatchObject({ vehicleClass: "READY_MIX", retired: true });
-    expect((await repo.readRows())!.callSigns.find((c) => c.callSign === "MIX-02")).toMatchObject({ retired: true });
-    expect((await repo.readAudit()).at(-1)).toMatchObject({ action: "RETIRE", entityKey: "MIX-02" });
+    expect(stored.ok && stored.config.callSigns["TM-02"]).toMatchObject({ vehicleClass: "READY_MIX", retired: true });
+    expect((await repo.readRows())!.callSigns.find((c) => c.callSign === "TM-02")).toMatchObject({ retired: true });
+    expect((await repo.readAudit()).at(-1)).toMatchObject({ action: "RETIRE", entityKey: "TM-02" });
 
-    const restored = await svc.change({ part: "callSigns", action: "restore", key: "MIX-02" }, alice, 2);
+    const restored = await svc.change({ part: "callSigns", action: "restore", key: "TM-02" }, alice, 2);
     expect(restored).toMatchObject({ ok: true, version: 3 });
     const after = await svc.loadOrSeed();
-    expect(after.ok && after.config.callSigns["MIX-02"].retired).toBeUndefined();
+    expect(after.ok && after.config.callSigns["TM-02"].retired).toBeUndefined();
   });
 
   it("retiring a retired call sign is a no-op", async () => {
     const { svc } = await seeded();
-    await svc.change({ part: "callSigns", action: "retire", key: "MIX-02" }, alice, 1);
-    expect(await svc.change({ part: "callSigns", action: "retire", key: "MIX-02" }, alice, 2)).toMatchObject({ ok: true, version: 2, changed: false });
+    await svc.change({ part: "callSigns", action: "retire", key: "TM-02" }, alice, 1);
+    expect(await svc.change({ part: "callSigns", action: "retire", key: "TM-02" }, alice, 2)).toMatchObject({ ok: true, version: 2, changed: false });
   });
 });
 
@@ -338,13 +342,13 @@ describe("ConfigService.listAudit (Req 11.5)", () => {
     let t = Date.parse("2026-03-01T10:00:00Z");
     const { svc } = await seeded({ now: () => new Date((t += 60_000)) });
     await svc.change(hydration(100), alice, 1);
-    await svc.change({ part: "callSigns", action: "retire", key: "MIX-02" }, bob, 2);
+    await svc.change({ part: "callSigns", action: "retire", key: "TM-02" }, bob, 2);
     await svc.change(hydration(110), alice, 3);
 
     const all = await svc.listAudit();
     expect(all.entries.map((e) => e.version)).toEqual([4, 3, 2, 1]);
     expect((await svc.listAudit({ part: "hydration" })).entries).toHaveLength(2);
-    expect((await svc.listAudit({ entity: "MIX-02" })).entries).toHaveLength(1);
+    expect((await svc.listAudit({ entity: "TM-02" })).entries).toHaveLength(1);
     expect((await svc.listAudit({ actor: "ALICE" })).entries.map((e) => e.version)).toEqual([4, 2]);
     expect((await svc.listAudit({ from: all.entries[1].at, to: all.entries[0].at })).entries).toHaveLength(2);
 
@@ -367,7 +371,7 @@ describe("ConfigService.listAudit (Req 11.5)", () => {
 describe("helpers", () => {
   it("toReferenceOp fills `changed` from the stored entity", async () => {
     const { config } = await seeded();
-    const vc = (value: unknown): ChangeOp => ({ part: "callSigns", action: "update", key: "DUMP-01", value });
+    const vc = (value: unknown): ChangeOp => ({ part: "callSigns", action: "update", key: "TD-01", value });
     expect(toReferenceOp(config, vc({ vehicleClass: "READY_MIX" }))?.changed).toEqual(["vehicleClass"]);
     expect(toReferenceOp(config, vc({ vehicleClass: "DUMP_TRUCK" }))?.changed).toEqual([]);
     expect(toReferenceOp(config, vc({ callSign: "OTHER", vehicleClass: "DUMP_TRUCK" }))?.changed).toEqual(["code"]);

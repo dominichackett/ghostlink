@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { encodeFrame, parseFrame } from "../../src/protocol/frame";
 import { encodePourPayload } from "../../src/protocol/pour-payload";
 import { encodeTicketRefPayload } from "../../src/protocol/ticket-ref-payload";
@@ -213,7 +213,7 @@ describe("pour tracking, remaining cases (task 9.32)", () => {
   it("resolves an acknowledged Volume Review Alert when a correction is applied (Req 36.7, 38.2)", async () => {
     const repo = new InMemoryRepo();
     await repo.insertTicket(ticket());
-    await send(repo, StatusCode.POUR_COMPLETE, T0 + 100, done(80, 0)); // 8.0 m³ against 6.0 m³ + 0.5 m³
+    await send(repo, StatusCode.POUR_COMPLETE, T0 + 100, done(80, 0)); // 8.0 mï¿½ against 6.0 mï¿½ + 0.5 mï¿½
     const [a] = await repo.findAlerts({ type: "VOLUME_REVIEW" });
     expect(a.status).toBe("ACTIVE");
     await repo.updateAlert(a.id, { status: "ACKNOWLEDGED", acknowledgedAt: new Date((T0 + 200) * 1000), acknowledgedBy: "Dee" });

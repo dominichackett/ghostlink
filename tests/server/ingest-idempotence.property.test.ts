@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { encodeFrame } from "../../src/protocol/frame";
 import { encodeBeaconPayload } from "../../src/protocol/beacon-payload";
 import { encodeLoadedPayload } from "../../src/protocol/loaded-payload";
@@ -16,7 +16,7 @@ const config = { get: () => cfgResult.config };
 
 const T0 = 1_700_000_000;
 const RECV = new Date((T0 + 100_000) * 1000);
-const CALL_SIGNS = ["DUMP-01", "DUMP-02", "DUMP-03"];
+const CALL_SIGNS = ["TD-01", "TD-02", "TD-03"];
 type Channel = "RADIO" | "INTERNET";
 
 interface Spec { callSign: string; kind: "LOADED" | "EN_ROUTE" | "DUMPED_AT_HOPPER" | "RETURNING" | "BEACON"; tenths: number }

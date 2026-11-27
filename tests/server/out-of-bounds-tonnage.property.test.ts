@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { encodeFrame } from "../../src/protocol/frame";
 import { encodeLoadedPayload } from "../../src/protocol/loaded-payload";
 import { DestinationCode, SourceCode, StatusCode, type StatusCodeValue } from "../../src/protocol/types";
@@ -13,7 +13,7 @@ import { IngestService } from "../../src/server/ingest/ingest-service";
 const base = validateConfig(structuredClone(systemConfig) as SystemConfig);
 if (!base.valid) throw new Error("default config invalid");
 const cfg = base.config;
-const CALL_SIGN = "DUMP-01";
+const CALL_SIGN = "TD-01";
 const bounds = tonnageBoundsTenths(cfg, CALL_SIGN);
 const nominal = nominalTenths(cfg, CALL_SIGN);
 const T0 = 1_700_000_000;

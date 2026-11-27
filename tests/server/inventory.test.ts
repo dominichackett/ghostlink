@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { encodeFrame, parseFrame, type ParsedFrame } from "../../src/protocol/frame";
 import { encodeLoadedPayload } from "../../src/protocol/loaded-payload";
 import { DestinationCode, SourceCode, StatusCode, type StatusCodeValue } from "../../src/protocol/types";
@@ -23,7 +23,7 @@ const PLANT = "CONCRETE_PLANT_1";
 interface B { callSign?: string; status: StatusCodeValue; ts: number; seq: number; source?: number; dest?: number }
 function build(h: B, payload: Uint8Array = new Uint8Array(0)): { raw: Uint8Array; parsed: ParsedFrame } {
   const raw = encodeFrame({
-    callSign: h.callSign ?? "DUMP-01", source: h.source ?? SourceCode.TAPANA_QTZ,
+    callSign: h.callSign ?? "TD-01", source: h.source ?? SourceCode.TAPANA_QTZ,
     destination: h.dest ?? DestinationCode.CONCRETE_PLANT_1, status: h.status, lat: 10.6, lon: -61.5,
     timestamp: h.ts, seq: h.seq,
   }, payload);
@@ -64,11 +64,11 @@ describe("DUMPED_AT_HOPPER from a dump truck", () => {
     const events = await ingest(repo, dumped(T0 + 600, 2));
     const [e] = await log(repo);
     expect(e).toMatchObject({
-      callSign: "DUMP-01", tonnageTenths: 237, tonnageSource: "ENTERED", scaleTicket: "SC-77", lon: -61.5,
+      callSign: "TD-01", tonnageTenths: 237, tonnageSource: "ENTERED", scaleTicket: "SC-77", lon: -61.5,
       sourceCode: SourceCode.TAPANA_QTZ, destCode: DestinationCode.CONCRETE_PLANT_1, ts: at(T0 + 600),
     });
     expect(e!.lat).toBeCloseTo(10.6, 5);
-    expect(e!.loadedFrameId).toBe(`DUMP-01:00001:${T0}`);
+    expect(e!.loadedFrameId).toBe(`TD-01:00001:${T0}`);
     expect(await repo.getInventory(PLANT, "QUARTZITE")).toBe(237);
     expect(await repo.getInventory(PLANT, "LIMESTONE")).toBeUndefined();
     expect(events).toContainEqual({ type: "inventory", plantCode: PLANT, aggregate: "QUARTZITE", levelTenths: 237 });
@@ -106,7 +106,7 @@ describe("DUMPED_AT_HOPPER from a dump truck", () => {
 
   it("uses the per-call-sign nominal tonnage when configured", async () => {
     const c = structuredClone(cfg);
-    c.callSigns["DUMP-01"] = { vehicleClass: "DUMP_TRUCK", nominalTons: 18.5 };
+    c.callSigns["TD-01"] = { vehicleClass: "DUMP_TRUCK", nominalTons: 18.5 };
     const repo = new InMemoryRepo();
     await ingest(repo, dumped(T0, 1), at(T0), { get: () => c });
     expect((await log(repo))[0]!.tonnageTenths).toBe(185);
@@ -117,7 +117,7 @@ describe("DUMPED_AT_HOPPER from a dump truck", () => {
     const f = loaded(T0, 1, 9000);
     await ingest(repo, f);
     await repo.transaction((r) => raiseTonnageReview(r, {
-      callSign: "DUMP-01", frameId: `DUMP-01:00001:${T0}`, reportedTenths: 9000, minTenths: 50, maxTenths: 300, createdAt: at(T0),
+      callSign: "TD-01", frameId: `TD-01:00001:${T0}`, reportedTenths: 9000, minTenths: 50, maxTenths: 300, createdAt: at(T0),
     }, []));
     await ingest(repo, dumped(T0 + 5, 2));
     const [e] = await log(repo);
@@ -132,14 +132,14 @@ describe("DUMPED_AT_HOPPER from a dump truck", () => {
     await ingest(repo, loaded(T0, 1, 9000));
     // ingest (task 9.6) sets tonnage_in_bounds = 0 on the stored frame
     const inner = repo as unknown as { state: { frames: { frameId: string; tonnageInBounds: boolean | null }[] } };
-    inner.state.frames.find((x) => x.frameId === `DUMP-01:00001:${T0}`)!.tonnageInBounds = false;
+    inner.state.frames.find((x) => x.frameId === `TD-01:00001:${T0}`)!.tonnageInBounds = false;
     await ingest(repo, dumped(T0 + 5, 2));
     expect((await log(repo))[0]).toMatchObject({ tonnageTenths: 200, tonnageSource: "ESTIMATED" });
   });
 
   it("does nothing for a ready-mix call sign (Req 36.13)", async () => {
     const repo = new InMemoryRepo();
-    await ingest(repo, dumped(T0, 1, { callSign: "MIX-01" }));
+    await ingest(repo, dumped(T0, 1, { callSign: "TM-01" }));
     expect(await log(repo)).toEqual([]);
     expect(await repo.getInventory(PLANT, "QUARTZITE")).toBeUndefined();
   });

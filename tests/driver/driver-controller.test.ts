@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import systemConfig from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { parseFrame } from "../../src/protocol/frame";
 import { StatusCode } from "../../src/protocol/types";
 import { MemoryStorage, STORE } from "../../src/driver/outbox";
@@ -245,7 +245,7 @@ const ticket = (over: Record<string, unknown> = {}) => ({
   ticketId: 10482,
   revision: 1,
   action: "ISSUE",
-  callSign: "MIX-01",
+  callSign: "TM-01",
   customer: "Acme Builders",
   jobSite: "Arima Site A",
   siteLat: 10.63,
@@ -266,44 +266,44 @@ describe("DriverController launch (Req 4.1-4.3)", () => {
     const h = setup();
     await h.start();
     expect(view(h).phase).toBe("SELECT_CALL_SIGN");
-    expect(view(h).callSignChoices.map((x) => x.callSign)).toContain("DUMP-01");
+    expect(view(h).callSignChoices.map((x) => x.callSign)).toContain("TD-01");
     expect(h.modem.startRx).not.toHaveBeenCalled();
     expect(h.geo.watching).toBe(false);
     expect(h.sources).toHaveLength(0);
     expect(view(h).beaconing).toBe("STOPPED");
 
     expect(h.c.selectCallSign("NOPE-99")).toBe(false);
-    expect(h.c.selectCallSign("DUMP-01")).toBe(true);
+    expect(h.c.selectCallSign("TD-01")).toBe(true);
     await flush();
 
-    expect(h.storage.getItem(CALL_SIGN_KEY)).toBe("DUMP-01");
+    expect(h.storage.getItem(CALL_SIGN_KEY)).toBe("TD-01");
     expect(view(h).phase).toBe("READY");
-    expect(view(h).callSign).toBe("DUMP-01");
+    expect(view(h).callSign).toBe("TD-01");
     expect(h.modem.startRx).toHaveBeenCalledTimes(1);
     expect(h.geo.watching).toBe(true);
     expect(h.wakeLock.request).toHaveBeenCalledTimes(1);
     expect(view(h).beaconing).toBe("ACTIVE");
-    expect(h.sources.map((s) => s.url)).toEqual(["/api/tickets/stream?callSign=DUMP-01"]);
+    expect(h.sources.map((s) => s.url)).toEqual(["/api/tickets/stream?callSign=TD-01"]);
   });
 
   it("skips selection when a call sign is stored and starts in the persisted beaconing state (Req 25.7)", async () => {
-    const h = setup({ callSign: "MIX-01" });
+    const h = setup({ callSign: "TM-01" });
     h.storage.setItem("ghostlink_beacon_paused", "true");
     await h.start();
     expect(view(h).phase).toBe("READY");
-    expect(view(h).callSign).toBe("MIX-01");
+    expect(view(h).callSign).toBe("TM-01");
     expect(view(h).beaconing).toBe("PAUSED");
     expect(h.modem.startRx).toHaveBeenCalledTimes(1);
     expect(h.geo.watching).toBe(true);
   });
 
   it("contacts only relative URLs and falls back to the cached config offline", async () => {
-    const h = setup({ callSign: "DUMP-01" });
+    const h = setup({ callSign: "TD-01" });
     await h.start();
     expect(h.urls.length).toBeGreaterThan(0);
     expect(h.urls.every((u) => u.startsWith("/"))).toBe(true);
 
-    const offline = setup({ callSign: "DUMP-01", cached: true });
+    const offline = setup({ callSign: "TD-01", cached: true });
     offline.net.internet = false;
     await offline.start();
     expect(view(offline).phase).toBe("READY");
@@ -318,19 +318,19 @@ describe("DriverController launch (Req 4.1-4.3)", () => {
 
 describe("button sets and tap routing (Req 5.1, 5.2, 5.10-5.13)", () => {
   it("dump truck: four buttons. ready-mix: seven, without DUMPED_AT_HOPPER", async () => {
-    const dump = setup({ callSign: "DUMP-01" });
+    const dump = setup({ callSign: "TD-01" });
     await dump.start();
     expect(codes(dump)).toEqual([0xa0, 0xa1, 0xa2, 0xa3]);
     expect(view(dump).vehicle?.kind).toBe("DUMP");
 
-    const mix = setup({ callSign: "MIX-01" });
+    const mix = setup({ callSign: "TM-01" });
     await mix.start();
     expect(codes(mix)).toEqual([0xa0, 0xa1, 0xd0, 0xd1, 0xd2, 0xa3, 0xd3]);
     expect(codes(mix)).not.toContain(StatusCode.DUMPED_AT_HOPPER);
   });
 
   it("dump truck: LOADED opens Haul Entry and sends nothing, other statuses send at once", async () => {
-    const h = setup({ callSign: "DUMP-01" });
+    const h = setup({ callSign: "TD-01" });
     await h.start();
     expect(await h.c.tapStatus(StatusCode.LOADED)).toEqual({ kind: "open", screen: "haulEntry" });
     expect(h.posts).toHaveLength(0);
@@ -343,7 +343,7 @@ describe("button sets and tap routing (Req 5.1, 5.2, 5.10-5.13)", () => {
   });
 
   it("ready-mix: LOADED sends an empty payload, POUR_COMPLETE opens Pour Entry, ticket-ref statuses carry the reference", async () => {
-    const h = setup({ callSign: "MIX-01" });
+    const h = setup({ callSign: "TM-01" });
     await h.start();
     await h.c.tapStatus(StatusCode.LOADED);
     const loaded = statusOf(h.posts[0]).body;
@@ -376,7 +376,7 @@ describe("button sets and tap routing (Req 5.1, 5.2, 5.10-5.13)", () => {
   });
 
   it("persists the route (Req 5.8)", async () => {
-    const h = setup({ callSign: "DUMP-01" });
+    const h = setup({ callSign: "TD-01" });
     await h.start();
     h.c.setRoute({ source: 1, destination: 2 });
     expect(view(h).route).toEqual({ source: 1, destination: 2 });
@@ -386,7 +386,7 @@ describe("button sets and tap routing (Req 5.1, 5.2, 5.10-5.13)", () => {
 
 describe("Status Transmission and confirmation (Req 5.6, 5.7, 17.3, 25.4, 45.11)", () => {
   it("disables the buttons only while a Status Transmission is in progress", async () => {
-    const h = setup({ callSign: "DUMP-01" });
+    const h = setup({ callSign: "TD-01" });
     await h.start();
     expect(view(h).buttonsDisabled).toBe(false);
     h.c.pauseBeacon();
@@ -408,7 +408,7 @@ describe("Status Transmission and confirmation (Req 5.6, 5.7, 17.3, 25.4, 45.11)
   });
 
   it("shows the confirmation for 5 s with the transport, then the time of the last send", async () => {
-    const h = setup({ callSign: "DUMP-01" });
+    const h = setup({ callSign: "TD-01" });
     await h.start();
     await h.c.tapStatus(StatusCode.EN_ROUTE);
     const conf = view(h).confirmation;
@@ -424,7 +424,7 @@ describe("Status Transmission and confirmation (Req 5.6, 5.7, 17.3, 25.4, 45.11)
   });
 
   it("sends over VHF when the browser is offline and names VHF in the confirmation", async () => {
-    const h = setup({ callSign: "DUMP-01" });
+    const h = setup({ callSign: "TD-01" });
     await h.start();
     await h.setOnline(false);
     await h.c.tapStatus(StatusCode.EN_ROUTE);
@@ -434,7 +434,7 @@ describe("Status Transmission and confirmation (Req 5.6, 5.7, 17.3, 25.4, 45.11)
   });
 
   it("shows no confirmation for a beacon or a Ticket ACK", async () => {
-    const h = setup({ callSign: "MIX-01" });
+    const h = setup({ callSign: "TM-01" });
     await h.start();
     await h.advance(50_000);
     h.emitFix();
@@ -450,7 +450,7 @@ describe("Status Transmission and confirmation (Req 5.6, 5.7, 17.3, 25.4, 45.11)
   });
 
   it("flags a status frame sent without a GPS fix (Req 5.4)", async () => {
-    const h = setup({ callSign: "DUMP-01" });
+    const h = setup({ callSign: "TD-01" });
     await h.start();
     h.geo.fail = true;
     await h.c.tapStatus(StatusCode.EN_ROUTE);
@@ -459,7 +459,7 @@ describe("Status Transmission and confirmation (Req 5.6, 5.7, 17.3, 25.4, 45.11)
   });
 
   it("reports GPS status and the age of the fix (Req 24.3)", async () => {
-    const h = setup({ callSign: "DUMP-01" });
+    const h = setup({ callSign: "TD-01" });
     await h.start();
     expect(view(h).gps).toEqual({ status: "ACQUIRING", fixAgeSec: null });
     h.emitFix();
@@ -470,7 +470,7 @@ describe("Status Transmission and confirmation (Req 5.6, 5.7, 17.3, 25.4, 45.11)
 
 describe("AUDIO_FAULT (Req 1.6)", () => {
   it("shows the error, disables the buttons and sends nothing", async () => {
-    const h = setup({ callSign: "DUMP-01", modemTx: { ok: false, reason: "AUDIO_FAULT", detail: "no worklet" } });
+    const h = setup({ callSign: "TD-01", modemTx: { ok: false, reason: "AUDIO_FAULT", detail: "no worklet" } });
     await h.start();
     expect(view(h).phase).toBe("AUDIO_FAULT");
     expect(view(h).audioFault).toMatch(/Transmission is disabled/);
@@ -483,7 +483,7 @@ describe("AUDIO_FAULT (Req 1.6)", () => {
   it("does not accept a call sign selection", async () => {
     const h = setup({ modemTx: { ok: false, reason: "AUDIO_FAULT", detail: "no worklet" } });
     await h.start();
-    expect(h.c.selectCallSign("DUMP-01")).toBe(false);
+    expect(h.c.selectCallSign("TD-01")).toBe(false);
   });
 });
 
@@ -493,7 +493,7 @@ describe("audio unavailable on a plain-HTTP origin (Req 1.6)", () => {
     const h = setup({ modemTx: unavailable, rx: unavailable });
     await h.start();
     expect(view(h).phase).toBe("SELECT_CALL_SIGN");
-    expect(h.c.selectCallSign("DUMP-01")).toBe(true);
+    expect(h.c.selectCallSign("TD-01")).toBe(true);
     await h.advance(0);
     expect(view(h).phase).toBe("READY");
     expect(view(h).audioFault).toBeNull();
@@ -503,7 +503,7 @@ describe("audio unavailable on a plain-HTTP origin (Req 1.6)", () => {
 });
 describe("microphone denial (Req 33.3)", () => {
   it("shows the banner, keeps Internet tickets working, and enableRx clears it", async () => {
-    const h = setup({ callSign: "MIX-01", rx: { ok: false, reason: "PERMISSION_DENIED", detail: "denied" } });
+    const h = setup({ callSign: "TM-01", rx: { ok: false, reason: "PERMISSION_DENIED", detail: "denied" } });
     await h.start();
     expect(view(h).rxOffBanner).toMatch(/^VHF ticket receipt is off/);
     expect(h.sources).toHaveLength(1);
@@ -517,7 +517,7 @@ describe("microphone denial (Req 33.3)", () => {
 
 describe("connectivity and page visibility (Req 18.4, 24.5, 24.8, 24.9, 33.4)", () => {
   it("going online re-sends the Outbox and starts the ticket stream", async () => {
-    const h = setup({ callSign: "MIX-01", online: false, autoResend: true });
+    const h = setup({ callSign: "TM-01", online: false, autoResend: true });
     await h.start();
     expect(h.sources).toHaveLength(0);
     await h.c.tapStatus(StatusCode.EN_ROUTE);
@@ -528,11 +528,11 @@ describe("connectivity and page visibility (Req 18.4, 24.5, 24.8, 24.9, 33.4)", 
     await h.advance(10);
     expect(h.posts.some((p) => statusOf(p).body.status === StatusCode.EN_ROUTE)).toBe(true);
     expect(await h.outboxStore.getAll(STORE.outbox)).toHaveLength(0);
-    expect(h.sources.map((s) => s.url)).toEqual(["/api/tickets/stream?callSign=MIX-01"]);
+    expect(h.sources.map((s) => s.url)).toEqual(["/api/tickets/stream?callSign=TM-01"]);
   });
 
   it("suspends beaconing when the page is hidden and resumes it when visible", async () => {
-    const h = setup({ callSign: "DUMP-01" });
+    const h = setup({ callSign: "TD-01" });
     await h.start();
     expect(view(h).beaconing).toBe("ACTIVE");
     await h.setVisible(false);
@@ -546,7 +546,7 @@ describe("connectivity and page visibility (Req 18.4, 24.5, 24.8, 24.9, 33.4)", 
   });
 
   it("shows the Wake Lock warning and always shows the background notice (Req 24.6, 24.7)", async () => {
-    const h = setup({ callSign: "DUMP-01" });
+    const h = setup({ callSign: "TD-01" });
     h.wakeLock.request.mockRejectedValue(new Error("rejected"));
     await h.start();
     expect(view(h).wakeLockWarning).toMatch(/may lock/);
@@ -556,7 +556,7 @@ describe("connectivity and page visibility (Req 18.4, 24.5, 24.8, 24.9, 33.4)", 
 
 describe("Change Driver (Req 4.4, 25.8, 33.23)", () => {
   it("stops everything and clears the driver data in order", async () => {
-    const h = setup({ callSign: "MIX-01" });
+    const h = setup({ callSign: "TM-01" });
     await h.start();
     await deliver(h);
     await h.c.sendPourComplete({ ticketId: 10482, revision: 1, pouredTenths: 60, returnedTenths: 0, reasonCode: 0, signee: "" });
@@ -583,7 +583,7 @@ describe("Change Driver (Req 4.4, 25.8, 33.23)", () => {
     }
 
     // A new driver can sign in and everything starts again.
-    expect(h.c.selectCallSign("DUMP-01")).toBe(true);
+    expect(h.c.selectCallSign("TD-01")).toBe(true);
     await flush();
     expect(view(h).beaconing).toBe("ACTIVE");
     expect(codes(h)).toEqual([0xa0, 0xa1, 0xa2, 0xa3]);
@@ -592,7 +592,7 @@ describe("Change Driver (Req 4.4, 25.8, 33.23)", () => {
 
 describe("settings", () => {
   it("applies and stores the theme mode and the vibration switch (Req 45.3, 45.12)", async () => {
-    const h = setup({ callSign: "DUMP-01" });
+    const h = setup({ callSign: "TD-01" });
     await h.start();
     h.c.setThemeMode("day");
     expect(view(h).settings.themeMode).toBe("day");
@@ -602,7 +602,7 @@ describe("settings", () => {
   });
 
   it("notifies subscribers with a stable snapshot between changes", async () => {
-    const h = setup({ callSign: "DUMP-01" });
+    const h = setup({ callSign: "TD-01" });
     await h.start();
     const listener = vi.fn();
     const off = h.c.subscribe(listener);
@@ -620,24 +620,24 @@ describe("DriverController Haul Entry flow (task 18.2; Req 29.1-29.15)", () => {
   const MARACAS = 2;
 
   it("prefills the nominal load, then the last tonnage for this call sign, and the source of the stored route (Req 29.3, 29.4)", async () => {
-    const h = setup({ callSign: "DUMP-01" });
+    const h = setup({ callSign: "TD-01" });
     await h.start();
     expect(h.c.haulEntryDefaults()).toEqual({
-      callSign: "DUMP-01",
+      callSign: "TD-01",
       tenths: 200,
       source: null,
       bounds: { minTenths: 50, maxTenths: 300 },
     });
     h.c.setRoute({ source: MARACAS, destination: 3 });
-    h.storage.setItem(LAST_TONNAGE_KEY, JSON.stringify({ callSign: "DUMP-01", tenths: 185 }));
+    h.storage.setItem(LAST_TONNAGE_KEY, JSON.stringify({ callSign: "TD-01", tenths: 185 }));
     expect(h.c.haulEntryDefaults()).toMatchObject({ tenths: 185, source: MARACAS });
     // A last tonnage of another call sign is not used.
-    h.storage.setItem(LAST_TONNAGE_KEY, JSON.stringify({ callSign: "DUMP-02", tenths: 111 }));
+    h.storage.setItem(LAST_TONNAGE_KEY, JSON.stringify({ callSign: "TD-02", tenths: 111 }));
     expect(h.c.haulEntryDefaults()).toMatchObject({ tenths: 200 });
   });
 
   it("has no Haul Entry for a ready-mix truck", async () => {
-    const h = setup({ callSign: "MIX-01" });
+    const h = setup({ callSign: "TM-01" });
     await h.start();
     expect(h.c.haulEntryDefaults()).toBeNull();
     expect(await h.c.confirmHaulEntry({ tenths: 100, scaleTicket: "", source: TAPANA })).toEqual({
@@ -648,7 +648,7 @@ describe("DriverController Haul Entry flow (task 18.2; Req 29.1-29.15)", () => {
   });
 
   it("does not send or persist an invalid entry and returns messages with the value and the range (Req 29.10, 29.11)", async () => {
-    const h = setup({ callSign: "DUMP-01" });
+    const h = setup({ callSign: "TD-01" });
     await h.start();
     h.c.setRoute({ source: TAPANA, destination: 3 });
     const before = h.storage.getItem(ROUTE_KEY);
@@ -674,7 +674,7 @@ describe("DriverController Haul Entry flow (task 18.2; Req 29.1-29.15)", () => {
   });
 
   it("sends a valid entry with the chosen source, then persists the tonnage and the changed source (Req 29.7-29.9, 29.15)", async () => {
-    const h = setup({ callSign: "DUMP-01" });
+    const h = setup({ callSign: "TD-01" });
     await h.start();
     h.c.setRoute({ source: TAPANA, destination: 3 });
     const r = await h.c.confirmHaulEntry({ tenths: 185, scaleTicket: "T-1042", source: MARACAS });
@@ -685,7 +685,7 @@ describe("DriverController Haul Entry flow (task 18.2; Req 29.1-29.15)", () => {
     expect(f.header.source).toBe(MARACAS);
     expect(f.header.destination).toBe(3);
     expect(f.body.payload).toEqual({ tonnageTenths: 185, scaleTicket: "T-1042" });
-    expect(JSON.parse(h.storage.getItem(LAST_TONNAGE_KEY) as string)).toEqual({ callSign: "DUMP-01", tenths: 185 });
+    expect(JSON.parse(h.storage.getItem(LAST_TONNAGE_KEY) as string)).toEqual({ callSign: "TD-01", tenths: 185 });
     expect(JSON.parse(h.storage.getItem(ROUTE_KEY) as string)).toEqual({ source: MARACAS, destination: 3 });
     expect(view(h).route).toEqual({ source: MARACAS, destination: 3 });
     expect(view(h).confirmation?.text).toContain("LOADED");
@@ -694,14 +694,14 @@ describe("DriverController Haul Entry flow (task 18.2; Req 29.1-29.15)", () => {
   });
 
   it("keeps the stored route when the source is unchanged, and stores no route when there was none", async () => {
-    const same = setup({ callSign: "DUMP-01" });
+    const same = setup({ callSign: "TD-01" });
     await same.start();
     same.c.setRoute({ source: TAPANA, destination: 4 });
     const stored = same.storage.getItem(ROUTE_KEY);
     expect((await same.c.confirmHaulEntry({ tenths: 200, scaleTicket: "", source: TAPANA })).kind).toBe("sent");
     expect(same.storage.getItem(ROUTE_KEY)).toBe(stored);
 
-    const none = setup({ callSign: "DUMP-01" });
+    const none = setup({ callSign: "TD-01" });
     await none.start();
     expect((await none.c.confirmHaulEntry({ tenths: 200, scaleTicket: "", source: TAPANA })).kind).toBe("sent");
     expect(statusOf(none.posts[0]).header.source).toBe(TAPANA);
@@ -710,7 +710,7 @@ describe("DriverController Haul Entry flow (task 18.2; Req 29.1-29.15)", () => {
   });
 
   it("opening and cancelling the screen changes nothing (Req 29.1, 29.12)", async () => {
-    const h = setup({ callSign: "DUMP-01" });
+    const h = setup({ callSign: "TD-01" });
     await h.start();
     h.c.setRoute({ source: TAPANA, destination: 3 });
     const keys = [ROUTE_KEY, LAST_TONNAGE_KEY, CALL_SIGN_KEY].map((k) => [k, h.storage.getItem(k)]);
@@ -721,7 +721,7 @@ describe("DriverController Haul Entry flow (task 18.2; Req 29.1-29.15)", () => {
   });
 
   it("keeps beaconing while the screen is open (Req 29.14)", async () => {
-    const h = setup({ callSign: "DUMP-01" });
+    const h = setup({ callSign: "TD-01" });
     await h.start();
     await h.c.tapStatus(StatusCode.LOADED);
     h.c.haulEntryDefaults();
@@ -740,7 +740,7 @@ describe("DriverController Pour Complete flow (task 18.5; Req 5.13, 35.1-35.18)"
   });
 
   it("opens the entry screen on POUR_COMPLETE with an Active Ticket and withholds the frame (Req 35.1)", async () => {
-    const h = setup({ callSign: "MIX-01" });
+    const h = setup({ callSign: "TM-01" });
     await h.start();
     await deliver(h);
     const before = h.posts.length;
@@ -753,7 +753,7 @@ describe("DriverController Pour Complete flow (task 18.5; Req 5.13, 35.1-35.18)"
   });
 
   it("prefills the ticket volume as poured, 0.0 returned, no reason selected (Req 35.3, 35.7)", async () => {
-    const h = setup({ callSign: "MIX-01" });
+    const h = setup({ callSign: "TM-01" });
     await h.start();
     await deliver(h, ticket({ volumeTenths: 75 }));
     await h.c.tapStatus(StatusCode.POUR_COMPLETE);
@@ -770,7 +770,7 @@ describe("DriverController Pour Complete flow (task 18.5; Req 5.13, 35.1-35.18)"
   });
 
   it("a valid prefill completes with one confirm: persists, sends, clears the Active Ticket (Req 35.9, 35.11, 35.13)", async () => {
-    const h = setup({ callSign: "MIX-01" });
+    const h = setup({ callSign: "TM-01" });
     await h.start();
     await deliver(h);
     await h.c.tapStatus(StatusCode.POUR_COMPLETE);
@@ -790,7 +790,7 @@ describe("DriverController Pour Complete flow (task 18.5; Req 5.13, 35.1-35.18)"
   });
 
   it("sends the reason only while something was returned, and the signee (Req 35.7, 35.8)", async () => {
-    const h = setup({ callSign: "MIX-01" });
+    const h = setup({ callSign: "TM-01" });
     await h.start();
     await deliver(h);
     await h.c.tapStatus(StatusCode.POUR_COMPLETE);
@@ -798,7 +798,7 @@ describe("DriverController Pour Complete flow (task 18.5; Req 5.13, 35.1-35.18)"
     expect(r.kind).toBe("sent");
     expect(confirmed(h)[0].payload).toMatchObject({ pouredTenths: 45, returnedTenths: 15, reasonCode: 2, signee: "J. Singh" });
 
-    const zero = setup({ callSign: "MIX-01" });
+    const zero = setup({ callSign: "TM-01" });
     await zero.start();
     await deliver(zero);
     await zero.c.tapStatus(StatusCode.POUR_COMPLETE);
@@ -807,7 +807,7 @@ describe("DriverController Pour Complete flow (task 18.5; Req 5.13, 35.1-35.18)"
   });
 
   it("blocks each invalid entry with the message of the failed rule and sends nothing (Req 35.10)", async () => {
-    const h = setup({ callSign: "MIX-01" });
+    const h = setup({ callSign: "TM-01" });
     await h.start();
     await deliver(h);
     await h.c.tapStatus(StatusCode.POUR_COMPLETE);
@@ -833,7 +833,7 @@ describe("DriverController Pour Complete flow (task 18.5; Req 5.13, 35.1-35.18)"
   });
 
   it("opening and cancelling changes nothing and sends nothing (Req 35.12)", async () => {
-    const h = setup({ callSign: "MIX-01" });
+    const h = setup({ callSign: "TM-01" });
     await h.start();
     await deliver(h);
     const keys = [ROUTE_KEY, LAST_TONNAGE_KEY, CALL_SIGN_KEY].map((k) => [k, h.storage.getItem(k)]);
@@ -848,7 +848,7 @@ describe("DriverController Pour Complete flow (task 18.5; Req 5.13, 35.1-35.18)"
   });
 
   it("prefills a persisted entry on a later tap and re-sends it as a new frame (Req 35.14)", async () => {
-    const h = setup({ callSign: "MIX-01" });
+    const h = setup({ callSign: "TM-01" });
     await h.start();
     await deliver(h);
     await h.c.tapStatus(StatusCode.POUR_COMPLETE);
@@ -868,7 +868,7 @@ describe("DriverController Pour Complete flow (task 18.5; Req 5.13, 35.1-35.18)"
   });
 
   it("with no ticket and no entry the notice opens, and confirm sends ticket 0, revision 0, zero volumes, NONE (Req 35.15)", async () => {
-    const h = setup({ callSign: "MIX-01" });
+    const h = setup({ callSign: "TM-01" });
     await h.start();
     const sent = h.posts.length;
     expect(await h.c.tapStatus(StatusCode.POUR_COMPLETE)).toEqual({ kind: "open", screen: "noTicketNotice" });
@@ -888,10 +888,10 @@ describe("DriverController Pour Complete flow (task 18.5; Req 5.13, 35.1-35.18)"
   });
 
   it("has no Pour Complete for a dump truck, and a confirm without an opened screen is ignored", async () => {
-    const dump = setup({ callSign: "DUMP-01" });
+    const dump = setup({ callSign: "TD-01" });
     await dump.start();
     expect(await dump.c.tapStatus(StatusCode.POUR_COMPLETE)).toEqual({ kind: "ignored", reason: "NOT_AVAILABLE" });
-    const mix = setup({ callSign: "MIX-01" });
+    const mix = setup({ callSign: "TM-01" });
     await mix.start();
     expect(await mix.c.confirmPourEntry(input())).toEqual({ kind: "ignored", reason: "NOT_AVAILABLE" });
     expect(mix.posts).toHaveLength(0);

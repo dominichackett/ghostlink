@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { encodeFrame, parseFrame, type ParsedFrame } from "../../src/protocol/frame";
 import { DestinationCode, SourceCode, StatusCode } from "../../src/protocol/types";
 import { applyFrame, type AgentEvent } from "../../src/server/agent/crew-agent";

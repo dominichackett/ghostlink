@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { GET as healthGet } from "../../src/app/api/health/route";
 import { GET as framesGet, POST as framesPost } from "../../src/app/api/frames/route";
 import { POST as radioPost } from "../../src/app/api/frames/radio/route";
@@ -9,7 +9,7 @@ import { initServices, resetServices, type Services } from "../../src/server/con
 import { InMemoryRepo } from "../../src/server/db/memory-repo";
 
 const T0 = 1_700_000_000;
-const frame = (seq: number, callSign = "DUMP-01") =>
+const frame = (seq: number, callSign = "TD-01") =>
   encodeFrame({
     callSign, source: SourceCode.TAPANA_QTZ, destination: DestinationCode.CONCRETE_PLANT_1,
     status: StatusCode.EN_ROUTE, lat: 10.6, lon: -61.5, timestamp: T0, seq,
@@ -34,10 +34,10 @@ describe("ingest routes (Req 20.1, 20.4-20.9, 27.8, 27.9)", () => {
     const bytes = frame(1);
     const a = await framesPost(post(bytes), undefined);
     expect(a.status).toBe(200);
-    expect(await a.json()).toEqual({ status: "accepted", frameId: `DUMP-01:00001:${T0}` });
+    expect(await a.json()).toEqual({ status: "accepted", frameId: `TD-01:00001:${T0}` });
     const b = await framesPost(post(bytes), undefined);
     expect(await b.json()).toMatchObject({ status: "duplicate" });
-    expect((await repo.getFrameByFrameId(`DUMP-01:00001:${T0}`))?.channel).toBe("INTERNET");
+    expect((await repo.getFrameByFrameId(`TD-01:00001:${T0}`))?.channel).toBe("INTERNET");
   });
 
   it("returns 400 naming the field for a bad CRC and for an empty body", async () => {
@@ -53,7 +53,7 @@ describe("ingest routes (Req 20.1, 20.4-20.9, 27.8, 27.9)", () => {
   it("POST /api/frames/radio records RADIO and buffers with 202 when the database is down (Req 14.17, 27.9)", async () => {
     const ok = await radioPost(post(frame(3)), undefined);
     expect(ok.status).toBe(200);
-    expect((await repo.getFrameByFrameId(`DUMP-01:00003:${T0}`))?.channel).toBe("RADIO");
+    expect((await repo.getFrameByFrameId(`TD-01:00003:${T0}`))?.channel).toBe("RADIO");
 
     repo.setFailureHook((op) => {
       if (op === "insertFrame") throw Object.assign(new Error("refused"), { code: "ECONNREFUSED" });
@@ -73,7 +73,7 @@ describe("ingest routes (Req 20.1, 20.4-20.9, 27.8, 27.9)", () => {
     const r = await framesGet(new Request("http://x/api/frames?limit=1"), undefined);
     const body = await r.json();
     expect(body.frames).toHaveLength(1);
-    expect(body.frames[0]).toMatchObject({ frameId: `DUMP-01:00007:${T0}`, channel: "RADIO" });
+    expect(body.frames[0]).toMatchObject({ frameId: `TD-01:00007:${T0}`, channel: "RADIO" });
     const bad = await framesGet(new Request("http://x/api/frames?limit=0"), undefined);
     expect(bad.status).toBe(400);
     expect(await bad.json()).toMatchObject({ field: "limit" });
@@ -84,7 +84,7 @@ describe("ingest route edge cases (Req 20.5, 20.6, 21.3, 21.8)", () => {
   it("GET /api/frames pages with offset and rejects a bad offset with 400", async () => {
     for (const s of [8, 9, 10]) await framesPost(post(frame(s)), undefined);
     const page = await (await framesGet(new Request("http://x/api/frames?limit=1&offset=1"), undefined)).json();
-    expect(page.frames.map((f: { frameId: string }) => f.frameId)).toEqual([`DUMP-01:00009:${T0}`]);
+    expect(page.frames.map((f: { frameId: string }) => f.frameId)).toEqual([`TD-01:00009:${T0}`]);
     expect(page).toMatchObject({ limit: 1, offset: 1 });
     const bad = await framesGet(new Request("http://x/api/frames?offset=-1"), undefined);
     expect(bad.status).toBe(400);

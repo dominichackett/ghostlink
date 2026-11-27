@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { encodeFrame, parseFrame } from "../../src/protocol/frame";
 import { encodeTicketAckPayload } from "../../src/protocol/ticket-ack-payload";
 import { StatusCode } from "../../src/protocol/types";
@@ -26,7 +26,7 @@ let repo: InMemoryRepo;
 let scheduler: ManualScheduler;
 
 const input = (o: Record<string, unknown> = {}) => ({
-  callSign: "MIX-01", customer: "Acme Builders", jobSite: "Chaguanas Site", siteLat: 10.5, siteLon: -61.4,
+  callSign: "TM-01", customer: "Acme Builders", jobSite: "Chaguanas Site", siteLat: 10.5, siteLon: -61.4,
   mixDesign: "M25", volumeM3: 6, batchTime: "2025-01-01T08:30:00Z", notes: "Gate B", ...o,
 });
 
@@ -63,7 +63,7 @@ async function connectStation(): Promise<{ session: SyncSession; cmds: Array<Ext
 
 let seq = 0;
 const ackBytes = (ticketId: number, revision: number) => encodeFrame({
-  callSign: "MIX-01", source: 0, destination: 0, status: StatusCode.TICKET_ACK, lat: 10.5, lon: -61.5,
+  callSign: "TM-01", source: 0, destination: 0, status: StatusCode.TICKET_ACK, lat: 10.5, lon: -61.5,
   timestamp: Math.floor(Date.now() / 1000), seq: ++seq,
 }, encodeTicketAckPayload({ ticketId, revision }));
 
@@ -94,8 +94,8 @@ describe("ticket delivery end to end (Req 32, 31.6)", () => {
 
   it("delivers over the Internet to a driver with presence, then an ACK over INTERNET sets DELIVERED", async () => {
     const got: number[] = [];
-    services.ticketPush!.subscribe("MIX-01", (row) => void got.push(row.ticketId));
-    services.sync!.recordPoll("MIX-01");
+    services.ticketPush!.subscribe("TM-01", (row) => void got.push(row.ticketId));
+    services.sync!.recordPoll("TM-01");
     const t = await create();
     await until(() => got.length === 1);
     expect((await repo.listDeliveryAttempts(t.ticketId, 1))[0]).toMatchObject({ transport: "INTERNET", result: "PUSHED" });

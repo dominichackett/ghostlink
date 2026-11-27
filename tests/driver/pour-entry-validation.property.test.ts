@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { MAX_SIGNEE_LEN } from "../../src/protocol/constants";
 import { encodeFrame } from "../../src/protocol/frame";
 import { encodePourPayload } from "../../src/protocol/pour-payload";
@@ -21,7 +21,7 @@ const configured = [...reasonCodes];
 const bytes = (s: string) => new TextEncoder().encode(s).length;
 const T0 = 1_700_000_000;
 const RECV = new Date((T0 + 100_000) * 1000);
-const CS = "MIX-01";
+const CS = "TM-01";
 const TICKET_TENTHS = 60;
 
 const signeeArb = fc.oneof(

@@ -285,6 +285,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795737156346
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795749241220
       }
     ],
     "7.2 Rework `src/server/config-provider.ts`": [
@@ -297,6 +302,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795737156562
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795749242260
       }
     ],
     "7.4 Wire `ConfigService` and the reworked provider into the service container": [
@@ -309,6 +319,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795737158265
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795749239082
       }
     ],
     "7.5 Add the Configuration Version to sync messages and the health endpoint": [
@@ -321,6 +336,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795737159527
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795749244039
       }
     ],
     "8. Checkpoint - Config provider and sync complete": [
@@ -328,6 +348,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795734246937
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795749249360
       }
     ],
     "9.1 Create the Fixture Configuration": [
@@ -335,6 +360,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795734247007
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795749260806
       }
     ],
     "9.3 Migrate existing tests off the Seed File": [
@@ -342,6 +372,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795734247077
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795749262023
       }
     ],
     "9.4 Create the dedicated seed file test": [
@@ -349,6 +384,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795734247145
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795749262229
       }
     ],
     "9.5 Add the static no-live-config scan": [
@@ -356,6 +396,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795734247213
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795749262910
       }
     ],
     "9.6 Add the ESLint rule banning the static config import outside the seed module": [
@@ -363,6 +408,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795734247281
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795749263258
       }
     ],
     "10. Checkpoint - Test isolation complete": [
@@ -1007,6 +1057,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795737156938
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795749243135
       }
     ],
     "7.6 Write unit tests for the reworked config provider and sync/health additions": [
@@ -1014,6 +1069,25 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795737159807
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795749244922
+      }
+    ],
+    "7. Config provider rework and snapshot": [
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795749244153
+      }
+    ],
+    "9.2 Write a test asserting the Fixture Configuration passes `validateConfig`": [
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795749261045
       }
     ]
   }

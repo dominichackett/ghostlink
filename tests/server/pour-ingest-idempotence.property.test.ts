@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { encodeFrame } from "../../src/protocol/frame";
 import { encodePourPayload } from "../../src/protocol/pour-payload";
 import { encodeTicketRefPayload } from "../../src/protocol/ticket-ref-payload";
@@ -21,7 +21,7 @@ type Channel = "RADIO" | "INTERNET";
 type PourKind = "ARRIVED_ON_SITE" | "POUR_STARTED" | "POUR_COMPLETE" | "RETURNED_TO_PLANT";
 
 // ticket id -> call sign. Ticket 77 is unknown (no ticket row).
-const TICKETS: Record<number, string> = { 5: "MIX-01", 6: "MIX-02", 77: "MIX-01" };
+const TICKETS: Record<number, string> = { 5: "TM-01", 6: "TM-02", 77: "TM-01" };
 
 interface Spec { ticketId: number; kind: PourKind; offset: number; poured: number; returned: number; reason: number }
 
@@ -68,7 +68,7 @@ const ticket = (ticketId: number): NewTicket => ({
 async function newSvc() {
   const repo = new InMemoryRepo();
   for (const id of [5, 6]) await repo.insertTicket(ticket(id));
-  for (const cs of ["MIX-01", "MIX-02"])
+  for (const cs of ["TM-01", "TM-02"])
     await repo.startHydration({
       callSign: cs, startedAt: new Date(T0 * 1000), expiresAt: new Date((T0 + 5400) * 1000),
       warnAt: new Date((T0 + 4000) * 1000), ticketId: null, warningEmitted: false, state: "ACTIVE",

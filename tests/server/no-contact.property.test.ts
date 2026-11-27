@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { encodeFrame, parseFrame } from "../../src/protocol/frame";
 import { encodeBeaconPayload } from "../../src/protocol/beacon-payload";
 import { StatusCode, type StatusCodeValue } from "../../src/protocol/types";

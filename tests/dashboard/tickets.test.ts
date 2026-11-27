@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { formatLocalDateTime, parseLocalDateTime } from "../../src/copy/format";
 import { FleetState } from "../../src/dashboard/fleet-state";
 import type { PanelSlotProps } from "../../src/dashboard/console/slots";
@@ -37,11 +37,11 @@ const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&nbsp;|\u0
 
 describe("ticket form validation mirrors the server (Req 31.2)", () => {
   const baseValues: TicketFormValues = {
-    ticketId: "", callSign: "MIX-01", customer: "Acme Builders", jobSite: "Chaguanas Site", siteLat: "10.5", siteLon: "-61.4",
+    ticketId: "", callSign: "TM-01", customer: "Acme Builders", jobSite: "Chaguanas Site", siteLat: "10.5", siteLon: "-61.4",
     mixDesign: "M25", volume: "6.0", batchTime: "2025-01-01 04:30", notes: "Gate B", batchingPlant: "",
   };
   const baseInput: TicketInput = {
-    callSign: "MIX-01", customer: "Acme Builders", jobSite: "Chaguanas Site", siteLat: 10.5, siteLon: -61.4,
+    callSign: "TM-01", customer: "Acme Builders", jobSite: "Chaguanas Site", siteLat: 10.5, siteLon: -61.4,
     mixDesign: "M25", volumeM3: 6, batchTime: "2025-01-01T08:30:00Z", notes: "Gate B",
   };
 
@@ -50,7 +50,7 @@ describe("ticket form validation mirrors the server (Req 31.2)", () => {
     [{ ticketId: 0 }, { ticketId: "0" }, "ticketId"],
     [{ ticketId: 4294967296 }, { ticketId: "4294967296" }, "ticketId"],
     [{ ticketId: 1.5 }, { ticketId: "1.5" }, "ticketId"],
-    [{ callSign: "DUMP-01" }, { callSign: "DUMP-01" }, "callSign"],
+    [{ callSign: "TD-01" }, { callSign: "TD-01" }, "callSign"],
     [{ callSign: "NOPE" }, { callSign: "NOPE" }, "callSign"],
     [{ customer: "" }, { customer: "" }, "customer"],
     [{ customer: "é".repeat(33) }, { customer: "é".repeat(33) }, "customer"],
@@ -132,8 +132,8 @@ describe("ticket form validation mirrors the server (Req 31.2)", () => {
 
   it("lists only provisioned ready-mix call signs", () => {
     const list = readyMixCallSigns(config);
-    expect(list).toContain("MIX-01");
-    expect(list).not.toContain("DUMP-01");
+    expect(list).toContain("TM-01");
+    expect(list).not.toContain("TD-01");
   });
 
   it("shares the validation and transition rules with the server", () => {
@@ -148,7 +148,7 @@ const T0 = Date.parse("2025-03-12T18:32:07.000Z"); // 14:32:07 in Port of Spain
 
 function ticket(over: Record<string, unknown> = {}): Record<string, unknown> {
   return {
-    ticketId: 1, revision: 1, callSign: "MIX-01", customer: "Acme Builders", jobSite: "Chaguanas Site", siteLat: 10.5, siteLon: -61.4,
+    ticketId: 1, revision: 1, callSign: "TM-01", customer: "Acme Builders", jobSite: "Chaguanas Site", siteLat: 10.5, siteLon: -61.4,
     mixDesign: "M25", volumeTenths: 60, batchTime: "2025-03-12T08:00:00.000Z", batchingPlant: null, notes: "",
     ticketStatus: "SENT", deliveryState: "DELIVERED", attemptCount: 1, lastAttempt: null, ...over,
   };
@@ -337,7 +337,7 @@ describe("TicketList markup (Req 31.12, 31.13, 43.6, 46.4, 46.9)", () => {
 
   it("shows the UNDELIVERED alert with its ticket, call sign and a resend control", () => {
     const t = text(html);
-    expect(t).toContain("UNDELIVERED 103 MIX-01. Ticket 103 is undelivered after 5 attempts. Resend the ticket or call the driver.");
+    expect(t).toContain("UNDELIVERED 103 TM-01. Ticket 103 is undelivered after 5 attempts. Resend the ticket or call the driver.");
     expect(html).toContain('aria-label="Undelivered tickets"');
     expect(html).toContain('aria-label="Resend ticket 103"');
     expect(html).not.toContain('aria-label="Resend ticket 101"');
@@ -425,7 +425,7 @@ describe("ticket REST calls (task 14.5 routes)", () => {
   it("uses the create, update, cancel, resend and status routes", async () => {
     const { api, calls } = recorder();
     const input: TicketInput = {
-      callSign: "MIX-01", customer: "A", jobSite: "B", siteLat: 1, siteLon: 2, mixDesign: "M25", volumeM3: 6, batchTime: "2025-01-01T08:30:00.000Z",
+      callSign: "TM-01", customer: "A", jobSite: "B", siteLat: 1, siteLon: 2, mixDesign: "M25", volumeM3: 6, batchTime: "2025-01-01T08:30:00.000Z",
     };
     await api.createTicket(input);
     await api.updateTicket(5, updateBody(input));
@@ -437,7 +437,7 @@ describe("ticket REST calls (task 14.5 routes)", () => {
       "POST /api/tickets", "PUT /api/tickets/5", "POST /api/tickets/5/cancel", "POST /api/tickets/5/resend",
       "PATCH /api/tickets/5/status", "PATCH /api/tickets/5/status",
     ]);
-    expect(calls[0].body).toMatchObject({ callSign: "MIX-01", volumeM3: 6 });
+    expect(calls[0].body).toMatchObject({ callSign: "TM-01", volumeM3: 6 });
     expect(calls[1].body).not.toHaveProperty("ticketId");
     expect(calls[4].body).toEqual({ status: "ARRIVED/POURING" });
     expect(calls[5].body).toEqual({ status: "COMPLETED" });

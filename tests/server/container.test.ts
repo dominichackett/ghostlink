@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { getServices, initServices, resetServices } from "../../src/server/container";
 
 const configOptions = { loader: async () => systemConfig };

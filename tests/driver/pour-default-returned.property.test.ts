@@ -7,7 +7,7 @@ import {
   validatePourEntry,
 } from "../../src/driver/pour-validation";
 import { ReturnReason } from "../../src/protocol/return-reasons";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 
 const { toleranceTenths, reasonCodes } = pourConfigFrom(systemConfig.pour);
 const MAX_TENTHS = 65535;

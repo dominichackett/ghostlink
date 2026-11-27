@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import type { AgentEvent } from "../../src/server/agent/crew-agent";
 import type { TicketStatus } from "../../src/server/db/agent-repo";
 import { InMemoryRepo } from "../../src/server/db/memory-repo";

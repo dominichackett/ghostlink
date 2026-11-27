@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { validateConfig, type ResolvedConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { encodeFrame, parseFrame } from "../../src/protocol/frame";
 import { DestinationCode, SourceCode, StatusCode } from "../../src/protocol/types";
 import { applyCorrection, listTonnageAudit, tonnageBoundsTenths } from "../../src/server/agent/corrections";
@@ -13,7 +13,7 @@ const T0 = 1_700_000_000;
 const NOW = new Date((T0 + 3600) * 1000);
 const base = validateConfig(structuredClone(systemConfig) as SystemConfig);
 if (!base.valid) throw new Error("default config invalid");
-const bounds = tonnageBoundsTenths(base.config, "DUMP-01");
+const bounds = tonnageBoundsTenths(base.config, "TD-01");
 const uuid = (n: number) => `${String(n).padStart(8, "0")}-0000-4000-8000-000000000000`;
 
 async function seed(cfg: ResolvedConfig, entries: number) {
@@ -21,7 +21,7 @@ async function seed(cfg: ResolvedConfig, entries: number) {
   const config = { get: () => cfg };
   for (let i = 0; i < entries; i++) {
     const raw = encodeFrame({
-      callSign: "DUMP-01", source: SourceCode.TAPANA_QTZ, destination: DestinationCode.CONCRETE_PLANT_1,
+      callSign: "TD-01", source: SourceCode.TAPANA_QTZ, destination: DestinationCode.CONCRETE_PLANT_1,
       status: StatusCode.DUMPED_AT_HOPPER, lat: 10.6, lon: -61.5, timestamp: T0 + i, seq: i + 1,
     }, new Uint8Array(0));
     const parsed = parseFrame(raw, { mode: "ingest" });

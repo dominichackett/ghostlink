@@ -6,7 +6,6 @@ import type { SystemConfig } from "../../config/config-schema";
 import { GET as healthGet } from "../../src/app/api/health/route";
 import { SYSTEM_ACTOR } from "../../src/server/config/actor";
 import type { ChangeOp } from "../../src/server/config/config-changes";
-import { seedConfig } from "../../src/server/config/config-seed";
 import { defaultSnapshotPath, readSnapshot, writeSnapshot } from "../../src/server/config/config-snapshot";
 import { MemoryConfigRepo } from "../../src/server/config/memory-config-repo";
 import { ConfigProvider, type ConfigEvent } from "../../src/server/config-provider";
@@ -14,10 +13,9 @@ import { initServices, resetServices } from "../../src/server/container";
 import { InMemoryRepo } from "../../src/server/db/memory-repo";
 import { handleConfig } from "../../src/server/http/query-handlers";
 import type { ServerMessage } from "../../src/server/sync/messages";
+import { testConfig } from "../fixtures/test-config";
 
-const seedResult = await seedConfig();
-if (!seedResult.ok) throw new Error("Seed File is invalid");
-const seed: SystemConfig = seedResult.config;
+const seed: SystemConfig = structuredClone(testConfig);
 const variant = (tolerance: number): SystemConfig => {
   const c = structuredClone(seed);
   c.pour.volumeToleranceM3 = tolerance;

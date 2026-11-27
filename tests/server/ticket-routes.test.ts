@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { GET as ticketList, POST as ticketCreate } from "../../src/app/api/tickets/route";
 import { GET as ticketGet, PUT as ticketPut } from "../../src/app/api/tickets/[ticketId]/route";
 import { POST as ticketCancel } from "../../src/app/api/tickets/[ticketId]/cancel/route";
@@ -16,11 +16,11 @@ let services: Services;
 let repo: InMemoryRepo;
 
 const body = (o: Record<string, unknown> = {}) => ({
-  callSign: "MIX-01", customer: "Acme Builders", jobSite: "Chaguanas Site", siteLat: 10.5, siteLon: -61.4,
+  callSign: "TM-01", customer: "Acme Builders", jobSite: "Chaguanas Site", siteLat: 10.5, siteLon: -61.4,
   mixDesign: "M25", volumeM3: 6, batchTime: "2025-01-01T08:30:00Z", notes: "Gate B", ...o,
 });
 const stored = (o: Partial<NewTicket> = {}): NewTicket => ({
-  ticketId: 50, revision: 1, action: "ISSUE", callSign: "MIX-01", customer: "Kal", jobSite: "ARIMA", siteLat: 10.6, siteLon: -61.3,
+  ticketId: 50, revision: 1, action: "ISSUE", callSign: "TM-01", customer: "Kal", jobSite: "ARIMA", siteLat: 10.6, siteLon: -61.3,
   mixDesign: "C25", volumeTenths: 60, batchTime: new Date("2025-02-01T08:00:00Z"), notes: "", ticketStatus: "SENT",
   deliveryState: "PENDING", createdAt: new Date("2025-02-01T07:00:00Z"), ...o,
 });
@@ -95,11 +95,11 @@ describe("POST /api/tickets (Req 34.1)", () => {
 describe("GET /api/tickets (Req 34.4, 34.5)", () => {
   beforeEach(async () => {
     await repo.insertTicket(stored({ ticketId: 50, batchTime: new Date("2025-02-01T08:00:00Z") }));
-    await repo.insertTicket(stored({ ticketId: 51, batchTime: new Date("2025-02-03T08:00:00Z"), ticketStatus: "ARRIVED_POURING", callSign: "MIX-02" }));
+    await repo.insertTicket(stored({ ticketId: 51, batchTime: new Date("2025-02-03T08:00:00Z"), ticketStatus: "ARRIVED_POURING", callSign: "TM-02" }));
     await repo.insertTicket(stored({ ticketId: 52, batchTime: new Date("2025-02-02T08:00:00Z"), ticketStatus: "COMPLETED" }));
     await repo.insertTicket(stored({ ticketId: 52, revision: 2, batchTime: new Date("2025-02-02T08:00:00Z"), ticketStatus: "COMPLETED" }));
     await repo.upsertPour({
-      ticketId: 52, at: new Date("2025-02-02T10:00:00Z"), ticketRevision: 2, callSign: "MIX-01", orderedTenths: 60,
+      ticketId: 52, at: new Date("2025-02-02T10:00:00Z"), ticketRevision: 2, callSign: "TM-01", orderedTenths: 60,
       pouredTenths: 55, returnedTenths: 5, reasonCode: 1,
     });
   });
@@ -114,7 +114,7 @@ describe("GET /api/tickets (Req 34.4, 34.5)", () => {
 
   it("filters by status, call sign and inclusive range, and pages", async () => {
     expect(await ids("/t?status=ARRIVED/POURING")).toEqual([51]);
-    expect(await ids("/t?callSign=MIX-02")).toEqual([51]);
+    expect(await ids("/t?callSign=TM-02")).toEqual([51]);
     expect(await ids("/t?from=2025-02-02T08:00:00Z&to=2025-02-03T08:00:00Z")).toEqual([51, 52]);
     expect(await ids("/t?limit=1&offset=1")).toEqual([52]);
   });
@@ -136,7 +136,7 @@ describe("GET, PUT, cancel and status (Req 34.2, 34.3, 34.6, 34.8)", () => {
   });
 
   it("GET returns the latest revision, history, attempts and the Pour Record", async () => {
-    await repo.upsertPour({ ticketId: 60, at: new Date(), ticketRevision: 1, callSign: "MIX-01", orderedTenths: 60 });
+    await repo.upsertPour({ ticketId: 60, at: new Date(), ticketRevision: 1, callSign: "TM-01", orderedTenths: 60 });
     const r = await get(ticketGet, "/t/60", { ticketId: "60" });
     expect(r.status).toBe(200);
     expect(await json(r)).toMatchObject({ ticket: { ticketId: 60 }, revisions: [{ revision: 1 }], attempts: [], pour: { ticketId: 60 } });
@@ -202,22 +202,22 @@ describe("GET /api/tickets/pending (Req 32.4)", () => {
     await repo.insertTicket(stored({ ticketId: 80, deliveryState: "PENDING" }));
     await repo.insertTicket(stored({ ticketId: 81, deliveryState: "UNDELIVERED" }));
     await repo.insertTicket(stored({ ticketId: 82, deliveryState: "DELIVERED" }));
-    await repo.insertTicket(stored({ ticketId: 83, deliveryState: "PENDING", callSign: "MIX-02" }));
+    await repo.insertTicket(stored({ ticketId: 83, deliveryState: "PENDING", callSign: "TM-02" }));
     await repo.insertTicket(stored({ ticketId: 84, revision: 1, deliveryState: "PENDING" }));
     await repo.insertTicket(stored({ ticketId: 84, revision: 2, deliveryState: "DELIVERED" }));
-    expect(services.sync!.hasPresence("MIX-01")).toBe(false);
-    const r = await get(ticketPending, "/p?callSign=MIX-01");
+    expect(services.sync!.hasPresence("TM-01")).toBe(false);
+    const r = await get(ticketPending, "/p?callSign=TM-01");
     expect(r.status).toBe(200);
     expect(((await json(r)).tickets as TicketRow[]).map((t) => t.ticketId)).toEqual([80, 81]);
-    expect(services.sync!.hasPresence("MIX-01")).toBe(true);
-    expect(services.sync!.hasPresence("MIX-02")).toBe(false);
+    expect(services.sync!.hasPresence("TM-01")).toBe(true);
+    expect(services.sync!.hasPresence("TM-02")).toBe(false);
   });
 
   it("drains the push queue", async () => {
     await repo.insertTicket(stored({ ticketId: 9 }));
-    services.ticketPush!.push("MIX-01", (await repo.getTicketLatest(9))!);
-    await get(ticketPending, "/p?callSign=MIX-01");
-    expect(services.ticketPush!.take("MIX-01")).toEqual([]);
+    services.ticketPush!.push("TM-01", (await repo.getTicketLatest(9))!);
+    await get(ticketPending, "/p?callSign=TM-01");
+    expect(services.ticketPush!.take("TM-01")).toEqual([]);
   });
 
   it("400 names callSign when missing, malformed or not provisioned", async () => {
@@ -235,38 +235,38 @@ describe("GET /api/tickets/stream (Req 32.3, 32.4)", () => {
     await repo.insertTicket(stored({ ticketId: 91, deliveryState: "UNDELIVERED" }));
     await repo.insertTicket(stored({ ticketId: 92, deliveryState: "DELIVERED" }));
     const ac = new AbortController();
-    const res = await ticketStream(new Request("http://x/s?callSign=MIX-01", { signal: ac.signal }), ctx() as never);
+    const res = await ticketStream(new Request("http://x/s?callSign=TM-01", { signal: ac.signal }), ctx() as never);
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toContain("text/event-stream");
     const reader = res.body!.getReader();
     const text = await readUntil(reader, '"ticketId":91');
     expect(text.startsWith("retry: 5000")).toBe(true);
     expect(dataLines(text).map((t) => t.ticketId)).toEqual([90, 91]);
-    expect(services.sync!.hasPresence("MIX-01")).toBe(true);
+    expect(services.sync!.hasPresence("TM-01")).toBe(true);
     ac.abort();
-    expect(services.sync!.hasPresence("MIX-01")).toBe(false);
+    expect(services.sync!.hasPresence("TM-01")).toBe(false);
   });
 
   it("receives a ticket created after it opened, pushed over the internet", async () => {
     const ac = new AbortController();
-    const res = await ticketStream(new Request("http://x/s?callSign=MIX-01", { signal: ac.signal }), ctx() as never);
+    const res = await ticketStream(new Request("http://x/s?callSign=TM-01", { signal: ac.signal }), ctx() as never);
     const reader = res.body!.getReader();
     const acc = { s: "" };
     await readUntil(reader, "retry: 5000", acc);
     const created = await json(await send(ticketCreate, "POST", "/t", body()));
     await readUntil(reader, '"customer":"Acme Builders"', acc); // sender pushes after commit through setImmediate (Req 32.1)
     const got = dataLines(acc.s);
-    expect(got.at(-1)).toMatchObject({ ticketId: created.ticketId, revision: 1, callSign: "MIX-01" });
+    expect(got.at(-1)).toMatchObject({ ticketId: created.ticketId, revision: 1, callSign: "TM-01" });
     const attempts = await repo.listDeliveryAttempts(created.ticketId);
     expect(attempts[0]).toMatchObject({ transport: "INTERNET", result: "PUSHED" });
     ac.abort();
   });
 
   it("releases presence when the client cancels the stream", async () => {
-    const res = await ticketStream(new Request("http://x/s?callSign=MIX-01"), ctx() as never);
-    expect(services.sync!.hasPresence("MIX-01")).toBe(true);
+    const res = await ticketStream(new Request("http://x/s?callSign=TM-01"), ctx() as never);
+    expect(services.sync!.hasPresence("TM-01")).toBe(true);
     await res.body!.cancel();
-    expect(services.sync!.hasPresence("MIX-01")).toBe(false);
+    expect(services.sync!.hasPresence("TM-01")).toBe(false);
   });
 
   it("400 names callSign and opens no presence", async () => {
@@ -275,7 +275,7 @@ describe("GET /api/tickets/stream (Req 32.3, 32.4)", () => {
       expect(r.status).toBe(400);
       expect(await json(r)).toMatchObject({ field: "callSign" });
     }
-    expect(services.sync!.hasPresence("MIX-01")).toBe(false);
+    expect(services.sync!.hasPresence("TM-01")).toBe(false);
   });
 });
 
@@ -294,8 +294,8 @@ describe("503 (Req 34.11)", () => {
       (await send(ticketCancel, "POST", "/c", undefined, p)).status,
       (await send(ticketResend, "POST", "/r", undefined, p)).status,
       (await send(ticketStatus, "PATCH", "/s", { status: "COMPLETED" }, p)).status,
-      (await get(ticketPending, "/p?callSign=MIX-01")).status,
-      (await get(ticketStream, "/s?callSign=MIX-01")).status,
+      (await get(ticketPending, "/p?callSign=TM-01")).status,
+      (await get(ticketStream, "/s?callSign=TM-01")).status,
     ];
     expect(statuses).toEqual(Array(9).fill(503));
   });
@@ -304,7 +304,7 @@ describe("503 (Req 34.11)", () => {
     const down = Object.assign(new Error("connect ECONNREFUSED"), { code: "ECONNREFUSED" });
     repo.listTicketsLatest = async () => { throw down; };
     expect((await get(ticketList, "/t")).status).toBe(503);
-    expect((await get(ticketPending, "/p?callSign=MIX-01")).status).toBe(503);
-    expect((await get(ticketStream, "/s?callSign=MIX-01")).status).toBe(503);
+    expect((await get(ticketPending, "/p?callSign=TM-01")).status).toBe(503);
+    expect((await get(ticketStream, "/s?callSign=TM-01")).status).toBe(503);
   });
 });

@@ -8,7 +8,7 @@ import { Icon } from "../../src/ui/icons/Icon";
 import { IconButton } from "../../src/ui/icons/IconButton";
 import { statusLabel, statusLabels, statusLabelDisplay } from "../../src/copy/terms";
 import { TICKET_STATUS_LABEL_KEYS } from "../../config/config-schema";
-import systemConfig from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 
 describe("icon registry (Req 42.9, 48.1, 48.2)", () => {
   it("has no AI-flavoured icon names", () => {

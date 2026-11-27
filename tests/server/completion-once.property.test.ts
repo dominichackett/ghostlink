@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { encodeFrame } from "../../src/protocol/frame";
 import { encodePourPayload } from "../../src/protocol/pour-payload";
 import { encodeTicketRefPayload } from "../../src/protocol/ticket-ref-payload";
@@ -21,7 +21,7 @@ type Channel = "RADIO" | "INTERNET";
 type Kind = "ARRIVED_ON_SITE" | "POUR_STARTED" | "POUR_COMPLETE";
 type TStatus = "CREATED" | "SENT" | "ACKNOWLEDGED" | "ARRIVED_POURING" | "COMPLETED" | "CANCELLED";
 
-const CALL_SIGN: Record<number, string> = { 5: "MIX-01", 6: "MIX-02" };
+const CALL_SIGN: Record<number, string> = { 5: "TM-01", 6: "TM-02" };
 const RANK: Record<TStatus, number> = { CREATED: 0, SENT: 1, ACKNOWLEDGED: 2, ARRIVED_POURING: 3, COMPLETED: 4, CANCELLED: 4 };
 const PRE_COMPLETE: TStatus[] = ["CREATED", "SENT", "ACKNOWLEDGED", "ARRIVED_POURING"];
 
@@ -82,7 +82,7 @@ describe("Completion happens once and the ticket never regresses", () => {
       fc.asyncProperty(scenario, async ([specs, initial, order, channels]) => {
         const repo = new InMemoryRepo();
         for (const id of [5, 6]) await repo.insertTicket(ticket(id, initial[id]));
-        for (const cs of ["MIX-01", "MIX-02"])
+        for (const cs of ["TM-01", "TM-02"])
           await repo.startHydration({
             callSign: cs, startedAt: new Date(T0 * 1000), expiresAt: new Date((T0 + 5400) * 1000),
             warnAt: new Date((T0 + 4000) * 1000), ticketId: null, warningEmitted: false, state: "ACTIVE",

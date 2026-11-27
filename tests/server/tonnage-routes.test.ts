@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { POST as correctionPost } from "../../src/app/api/tonnage/[id]/corrections/route";
 import { GET as auditGet } from "../../src/app/api/tonnage/[id]/audit/route";
 import type { AgentEvent } from "../../src/server/agent/crew-agent";

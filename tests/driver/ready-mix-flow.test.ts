@@ -39,7 +39,7 @@ const entry = (over: Partial<Entry> = {}): Entry => ({
 });
 
 async function openPour() {
-  const h = setupDriver("MIX-01");
+  const h = setupDriver("TM-01");
   await h.start();
   await h.deliverTicket();
   expect(await h.c.tapStatus(StatusCode.POUR_COMPLETE)).toEqual({ kind: "open", screen: "pourEntry" });
@@ -151,7 +151,7 @@ describe("persisted entry re-sent with a new Sequence Number (Req 35.14)", () =>
 
 describe("no-ticket pour (Req 35.15)", () => {
   it("sends ticket 0, revision 0, 0.0 and 0.0 with reason NONE, and leaves RETURNED_TO_PLANT at 0/0", async () => {
-    const h = setupDriver("MIX-01");
+    const h = setupDriver("TM-01");
     await h.start();
     expect(await h.c.tapStatus(StatusCode.POUR_COMPLETE)).toEqual({ kind: "open", screen: "noTicketNotice" });
     expect(h.posts).toHaveLength(0);
@@ -187,7 +187,7 @@ describe("Last Poured Ticket and RETURNED_TO_PLANT (Req 5.14)", () => {
   });
 
   it("RETURNED_TO_PLANT before any pour carries 0/0", async () => {
-    const h = setupDriver("MIX-01");
+    const h = setupDriver("TM-01");
     await h.start();
     await h.deliverTicket();
     await h.c.tapStatus(StatusCode.RETURNED_TO_PLANT);

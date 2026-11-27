@@ -14,7 +14,7 @@ import {
   initialVolumeValues, resolveVolumeSubject, validateVolumeForm, VolumeCorrectionSession,
   type VolumeFormValues, type VolumeRules, type VolumeSubject,
 } from "../../src/dashboard/panels/volume-correction";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { MAX_DISPATCHER_LENGTH as FROM_CORRECTIONS } from "../../src/server/agent/corrections";
 import {
   MAX_DISPATCHER_LENGTH, validateVolumeCorrectionInput, validateVolumeCorrectionValues,

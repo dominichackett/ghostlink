@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import systemConfig from "../../../config/system-config";
+import { testConfig as systemConfig } from "../../fixtures/test-config";
 import { parseFrame } from "../../../src/protocol/frame";
 import { MemoryStorage } from "../../../src/driver/outbox";
 import { CALL_SIGN_KEY } from "../../../src/driver/session-store";
@@ -123,7 +123,7 @@ export const readyMixTicket = {
   ticketId: 10482,
   revision: 1,
   action: "ISSUE",
-  callSign: "MIX-01",
+  callSign: "TM-01",
   customer: "Acme Builders",
   jobSite: "Arima Site A",
   siteLat: 10.63,

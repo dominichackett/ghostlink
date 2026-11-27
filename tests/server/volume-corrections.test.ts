@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { applyVolumeCorrection, validateVolumeCorrectionValues } from "../../src/server/agent/volume-corrections";
 import type { NewTicket } from "../../src/server/db/agent-repo";
 import { InMemoryRepo } from "../../src/server/db/memory-repo";

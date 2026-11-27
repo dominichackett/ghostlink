@@ -1,7 +1,7 @@
 // Unit tests for the extended validateConfig (Req 4.9, 4.10).
 import { describe, expect, it } from "vitest";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 
 const base = (): SystemConfig => structuredClone(systemConfig) as SystemConfig;
 

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { concatFragments } from "../../src/protocol/fragment";
 import { parseFrame } from "../../src/protocol/frame";
 import { decodeTicketBody } from "../../src/protocol/ticket-body";
@@ -26,7 +26,7 @@ let scheduler: ManualScheduler;
 let logs: string[];
 
 const input = (o: Record<string, unknown> = {}) => ({
-  callSign: "MIX-01", customer: "Acme Builders", jobSite: "Chaguanas Site", siteLat: 10.5, siteLon: -61.4,
+  callSign: "TM-01", customer: "Acme Builders", jobSite: "Chaguanas Site", siteLat: 10.5, siteLon: -61.4,
   mixDesign: "M25", volumeM3: 6, batchTime: "2025-01-01T08:30:00Z", notes: "Gate B", ...o,
 });
 
@@ -97,7 +97,7 @@ describe("Transmit Station command channel (Req 32.6, 32.8, 32.9)", () => {
       const parsed = parseFrame(new Uint8Array(Buffer.from(b64 as string, "base64")), { mode: "decode" });
       expect(parsed.ok).toBe(true);
       if (!parsed.ok || parsed.body.status !== StatusCode.TICKET_DOWNLINK) throw new Error("not a 0xC0 frame");
-      expect(parsed.header.callSign).toBe("MIX-01");
+      expect(parsed.header.callSign).toBe("TM-01");
       expect(parsed.body.payload).toMatchObject({ ticketId: 1, revision: 1, fragIndex: i, fragCount: cmd.frames.length });
       fragments.push(parsed.body.payload.fragment);
     });
@@ -221,21 +221,21 @@ describe("Transmit Station command channel (Req 32.6, 32.8, 32.9)", () => {
   });
 
   const seenMsg = (o: Record<string, unknown> = {}) =>
-    ({ type: "decoder.downlinkSeen", callSign: "MIX-01", ticketId: 1, revision: 1, fragIndex: 0, ...o }) as never;
+    ({ type: "decoder.downlinkSeen", callSign: "TM-01", ticketId: 1, revision: 1, fragIndex: 0, ...o }) as never;
 
   it("logs a valid decoder.downlinkSeen as one DOWNLINK_SEEN row (Req 32.22)", async () => {
     const d = await connect();
     d.session.receive(seenMsg({ receivedAt: "2025-01-01T08:30:00Z" }));
     await until(async () => (await repo.listEventLog("DOWNLINK_SEEN")).length === 1);
     const rows = await repo.listEventLog("DOWNLINK_SEEN");
-    expect(rows[0].detail).toMatchObject({ callSign: "MIX-01", ticketId: 1, revision: 1, fragIndex: 0 });
+    expect(rows[0].detail).toMatchObject({ callSign: "TM-01", ticketId: 1, revision: 1, fragIndex: 0 });
   });
 
   it("drops a malformed decoder.downlinkSeen", () => {
-    expect(parseClientMessage({ type: "decoder.downlinkSeen", callSign: "MIX-01", ticketId: -1, revision: 1, fragIndex: 0 })).toBeUndefined();
+    expect(parseClientMessage({ type: "decoder.downlinkSeen", callSign: "TM-01", ticketId: -1, revision: 1, fragIndex: 0 })).toBeUndefined();
     expect(parseClientMessage({ type: "decoder.downlinkSeen", callSign: "mix 01", ticketId: 1, revision: 1, fragIndex: 0 })).toBeUndefined();
-    expect(parseClientMessage({ type: "decoder.downlinkSeen", callSign: "MIX-01", ticketId: 1, revision: 1 })).toBeUndefined();
-    expect(parseClientMessage({ type: "decoder.downlinkSeen", callSign: "MIX-01", ticketId: 1, revision: 1, fragIndex: 0, receivedAt: "nope" })).toBeUndefined();
+    expect(parseClientMessage({ type: "decoder.downlinkSeen", callSign: "TM-01", ticketId: 1, revision: 1 })).toBeUndefined();
+    expect(parseClientMessage({ type: "decoder.downlinkSeen", callSign: "TM-01", ticketId: 1, revision: 1, fragIndex: 0, receivedAt: "nope" })).toBeUndefined();
     expect(parseClientMessage(seenMsg())).toMatchObject({ type: "decoder.downlinkSeen", ticketId: 1 });
   });
 

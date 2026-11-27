@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { encodeFrame, parseFrame, type ParsedFrame } from "../../src/protocol/frame";
 import { DestinationCode, SourceCode, StatusCode, type StatusCodeValue } from "../../src/protocol/types";
 import { computeDemurrage } from "../../src/server/agent/demurrage";
@@ -27,7 +27,7 @@ function configWith(freeMinutes: number, rateCents: number) {
 
 function build(status: StatusCodeValue, ts: number, seq: number) {
   const raw = encodeFrame({
-    callSign: "DUMP-01", source: SourceCode.TAPANA_QTZ, destination: DestinationCode.CONCRETE_PLANT_1,
+    callSign: "TD-01", source: SourceCode.TAPANA_QTZ, destination: DestinationCode.CONCRETE_PLANT_1,
     status, lat: 10.6, lon: -61.5, timestamp: ts, seq,
   }, new Uint8Array(0));
   const parsed = parseFrame(raw, { mode: "ingest" });

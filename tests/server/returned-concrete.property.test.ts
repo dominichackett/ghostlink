@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { encodeFrame } from "../../src/protocol/frame";
 import { encodePourPayload } from "../../src/protocol/pour-payload";
 import { RETURN_REASON_NAMES } from "../../src/protocol/return-reasons";
@@ -70,7 +70,7 @@ const scenario = fc
 
 function build(f: Fr, seq: number): Uint8Array {
   const h = {
-    callSign: "MIX-01", source: 1, destination: f.kind === "R" ? f.dest : DestinationCode.CONCRETE_PLANT_1,
+    callSign: "TM-01", source: 1, destination: f.kind === "R" ? f.dest : DestinationCode.CONCRETE_PLANT_1,
     lat: 10.5, lon: -61.5, timestamp: f.ts, seq,
   };
   if (f.kind === "C") {
@@ -82,7 +82,7 @@ function build(f: Fr, seq: number): Uint8Array {
 }
 
 const ticket = (ticketId: number, plant: Plant | null): NewTicket => ({
-  ticketId, revision: 1, action: "ISSUE", callSign: "MIX-01", customer: "K", jobSite: "ARIMA", siteLat: 10.6, siteLon: -61.3,
+  ticketId, revision: 1, action: "ISSUE", callSign: "TM-01", customer: "K", jobSite: "ARIMA", siteLat: 10.6, siteLon: -61.3,
   mixDesign: "C25", volumeTenths: 60, batchTime: new Date(T0 * 1000), notes: "", ticketStatus: "SENT",
   deliveryState: "DELIVERED", createdAt: new Date(T0 * 1000), nextRetryAt: new Date(T0 * 1000), batchingPlant: plant,
 });

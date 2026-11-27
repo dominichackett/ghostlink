@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { encodeFrame, parseFrame } from "../../src/protocol/frame";
 import { DestinationCode, SourceCode, StatusCode } from "../../src/protocol/types";
 import { raiseTonnageReview } from "../../src/server/agent/alerts";
@@ -25,7 +25,7 @@ const ID2 = "22222222-2222-4222-8222-222222222222";
 async function seed(): Promise<{ repo: InMemoryRepo; logId: number }> {
   const repo = new InMemoryRepo();
   const raw = encodeFrame({
-    callSign: "DUMP-01", source: SourceCode.TAPANA_QTZ, destination: DestinationCode.CONCRETE_PLANT_1,
+    callSign: "TD-01", source: SourceCode.TAPANA_QTZ, destination: DestinationCode.CONCRETE_PLANT_1,
     status: StatusCode.DUMPED_AT_HOPPER, lat: 10.6, lon: -61.5, timestamp: T0, seq: 1,
   }, new Uint8Array(0));
   const parsed = parseFrame(raw, { mode: "ingest" });
@@ -94,7 +94,7 @@ describe("applyCorrection", () => {
     for (const firstTenths of [235, 200]) {
       const { repo, logId } = await seed();
       const other = await repo.insertTonnageLog({
-        dumpFrameId: "d2", callSign: "DUMP-01", sourceCode: 0x0001, destCode: 0x0020, aggregate: "QUARTZITE",
+        dumpFrameId: "d2", callSign: "TD-01", sourceCode: 0x0001, destCode: 0x0020, aggregate: "QUARTZITE",
         tonnageTenths: 150, tonnageSource: "ESTIMATED", scaleTicket: null, lat: 10.6, lon: -61.5, ts: NOW,
       });
       expect(await run(repo, input(logId, { newTenths: firstTenths }))).toMatchObject({ ok: true });
@@ -133,7 +133,7 @@ describe("applyCorrection", () => {
 
   it("accepts the bounds and a 64-character dispatcher (Req 30.4, 30.9)", async () => {
     const { repo, logId } = await seed();
-    expect(tonnageBoundsTenths(cfg, "DUMP-01")).toEqual({ min: 50, max: 300 });
+    expect(tonnageBoundsTenths(cfg, "TD-01")).toEqual({ min: 50, max: 300 });
     expect(await run(repo, input(logId, { newTenths: 300, dispatcher: "x".repeat(64) }))).toMatchObject({ ok: true });
     expect(await run(repo, input(logId, { correctionId: ID2, newTenths: 50 }))).toMatchObject({ ok: true, outcome: "applied" });
     expect(await repo.getInventory(PLANT, "QUARTZITE")).toBe(50);
@@ -148,7 +148,7 @@ describe("applyCorrection", () => {
   it("re-evaluates low stock and resolves the linked Tonnage Review Alert (Req 30.10, 30.18)", async () => {
     const { repo, logId } = await seed();
     await repo.transaction((r) => raiseTonnageReview(r, {
-      callSign: "DUMP-01", frameId: "DUMP-01:00001:x", reportedTenths: 9000, minTenths: 50, maxTenths: 300, createdAt: NOW,
+      callSign: "TD-01", frameId: "TD-01:00001:x", reportedTenths: 9000, minTenths: 50, maxTenths: 300, createdAt: NOW,
     }, []));
     const [alert] = await repo.findAlerts({ type: "TONNAGE_REVIEW" });
     await repo.updateAlert(alert!.id, { tonnageLogId: logId });

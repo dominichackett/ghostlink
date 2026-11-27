@@ -3,7 +3,7 @@ import mysql from "mysql2/promise";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { systemConfig } from "../../config/system-config";
+import type { SystemConfig } from "../../config/config-schema";
 import { GET as configGet } from "../../src/app/api/config/route";
 import { ConfigProvider } from "../../src/server/config-provider";
 import { initServices, resetServices, type Services } from "../../src/server/container";
@@ -15,7 +15,11 @@ import { DrizzleConfigRepo } from "../../src/server/config/drizzle-config-repo";
 import { connectWithRetry } from "../../src/server/db/pool";
 import { runMigrations } from "../../src/server/db/migrate";
 import { wireDatabase } from "../../src/server/wire-database";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { createScratchDb } from "../server/mysql-scratch";
+
+/** The seed for every provider in this file: the Fixture Configuration, never the live Seed File (Req 14.7). */
+const fixtureLoader = async (): Promise<SystemConfig> => structuredClone(systemConfig);
 
 /**
  * First connect with a real MySQL (ghostlink-admin-maps Req 1.5-1.8, 3.1, 3.2, 3.4, 3.6). Drives the production wiring:
@@ -85,8 +89,8 @@ describe.skipIf(!url)("config first connect against MySQL", () => {
   it("1. an empty database: migrations, seed, marker, activation as DATABASE version 1, snapshot written", async () => {
     const pool = open(mainUrl);
     expect(await tableNames(pool)).toEqual([]);
-    const services = await initServices({ configOptions: { snapshotPath: snapshot("a") } });
-    expect(services.config.source()).toBe("SEED_FILE"); // before MySQL: Seed File, no snapshot yet
+    const services = await initServices({ configOptions: { loader: fixtureLoader, snapshotPath: snapshot("a") } });
+    expect(services.config.source()).toBe("SEED_FILE"); // before MySQL: the seed (here the fixture), no snapshot yet
     wireDatabase(services, pool);
     await connect(services, pool);
 
@@ -102,17 +106,17 @@ describe.skipIf(!url)("config first connect against MySQL", () => {
     expect(services.config.source()).toBe("DATABASE");
     expect(services.config.version()).toBe(1);
     const signs = Object.keys(services.config.get().callSigns);
-    expect(signs).toContain("TEF-5690");
+    expect(signs).toContain("TD-03");
     expect(signs.sort()).toEqual(Object.keys(systemConfig.callSigns).sort());
 
     const snap = await readSnapshot(snapshot("a"));
     expect(snap.ok && snap.version).toBe(1);
-    expect(snap.ok && Object.keys(snap.config.callSigns)).toContain("TEF-5690");
+    expect(snap.ok && Object.keys(snap.config.callSigns)).toContain("TD-03");
   }, 120_000);
 
   it("2. a committed change bumps the version by one, activates it and notifies subscribers once", async () => {
     const pool = open(mainUrl);
-    const services = await initServices({ configOptions: { snapshotPath: snapshot("b") } });
+    const services = await initServices({ configOptions: { loader: fixtureLoader, snapshotPath: snapshot("b") } });
     wireDatabase(services, pool);
     await connect(services, pool);
     expect(services.config.version()).toBe(1);
@@ -138,7 +142,7 @@ describe.skipIf(!url)("config first connect against MySQL", () => {
   it("3. a restart does not reseed and activates the stored version with the change", async () => {
     resetServices();
     const pool = open(mainUrl);
-    const services = await initServices({ configOptions: { snapshotPath: snapshot("c") } });
+    const services = await initServices({ configOptions: { loader: fixtureLoader, snapshotPath: snapshot("c") } });
     // Fresh snapshot path: the Seed File is active until MySQL answers, so the database must supply the change.
     expect(services.config.source()).toBe("SEED_FILE");
     expect(services.config.get().vehicleClasses.DUMP_TRUCK.nominalTons).toBe(BASE_TONS);
@@ -160,7 +164,7 @@ describe.skipIf(!url)("config first connect against MySQL", () => {
   it("4a. MySQL ends after activation: the provider keeps the configuration and /api/config answers", async () => {
     resetServices();
     const pool = open(mainUrl);
-    const services = await initServices({ configOptions: { snapshotPath: snapshot("d") } });
+    const services = await initServices({ configOptions: { loader: fixtureLoader, snapshotPath: snapshot("d") } });
     wireDatabase(services, pool);
     await connect(services, pool);
     expect(services.config.version()).toBe(2);
@@ -170,7 +174,7 @@ describe.skipIf(!url)("config first connect against MySQL", () => {
     expect(res.status).toBe(200);
     const body = await res.json();
     expect(body).toMatchObject({ source: "DATABASE", version: 2 });
-    expect(Object.keys(body.callSigns)).toContain("TEF-5690");
+    expect(Object.keys(body.callSigns)).toContain("TD-03");
     expect(body.vehicleClasses.DUMP_TRUCK.nominalTons).toBe(NEW_TONS);
 
     const outcome = await services.configService!.change(
@@ -189,7 +193,7 @@ describe.skipIf(!url)("config first connect against MySQL", () => {
     // Snapshot "c" was written by scenario 3 at version 2. Point the pool at a closed port.
     const dead = mysql.createPool({ host: "127.0.0.1", port: 1, user: "x", password: "x", database: "x", connectionLimit: 1 });
     pools.push(dead);
-    const services = await initServices({ configOptions: { snapshotPath: snapshot("c") } });
+    const services = await initServices({ configOptions: { loader: fixtureLoader, snapshotPath: snapshot("c") } });
     wireDatabase(services, dead);
     // The migration step fails first, so the first-connect hook rejects and the configuration load never runs.
     await expect(services.notifyPoolConnected()).rejects.toBeTruthy();
@@ -199,7 +203,7 @@ describe.skipIf(!url)("config first connect against MySQL", () => {
     const body = await (await configGet(new Request("http://x/api/config"), undefined)).json();
     expect(body).toMatchObject({ source: "SNAPSHOT", version: 2 });
     expect(body.vehicleClasses.DUMP_TRUCK.nominalTons).toBe(NEW_TONS);
-    expect(Object.keys(body.callSigns)).toContain("TEF-5690");
+    expect(Object.keys(body.callSigns)).toContain("TD-03");
   }, 120_000);
 
   it("5. seeding rolls back completely when it fails partway, and the next attempt seeds", async () => {
@@ -227,7 +231,7 @@ describe.skipIf(!url)("config first connect against MySQL", () => {
           return fn(wrapped);
         }),
     };
-    const seedSource = () => new ConfigProvider({ snapshotPath: null }).loadSeed(); // the Seed File through config-seed
+    const seedSource = () => new ConfigProvider({ snapshotPath: null, loader: fixtureLoader }).loadSeed(); // the Fixture Configuration
     const bootstrap = structuredClone(systemConfig.db);
 
     const first = await new ConfigService({ repo: failing, bootstrap, seedSource }).loadOrSeed();

@@ -21,6 +21,8 @@ export default [
       "ghostlink/no-placeholder-copy": "error",
       "ghostlink/icon-registry-only": "error",
       "ghostlink/no-shadcn-imports": "error",
+      // Seed File imports (ghostlink-admin-maps Req 13.16). The rule has a temporary allowlist that section 11 removes.
+      "ghostlink/no-static-config": "error",
     },
   },
 ];

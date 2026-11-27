@@ -1,15 +1,13 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { seedConfig } from "../../src/server/config/config-seed";
 import { ConfigProvider, type ConfigEvent, type ConfigSource } from "../../src/server/config-provider";
+import { testConfig } from "../fixtures/test-config";
 
 // Feature: ghostlink-admin-maps, Property 2: Invalid candidate never replaces a valid active configuration
 // **Validates: Requirements 3.3**
 
-const seedResult = await seedConfig();
-if (!seedResult.ok) throw new Error("Seed File is invalid");
-const seed: SystemConfig = seedResult.config;
+const seed: SystemConfig = structuredClone(testConfig);
 
 /** Valid configurations: the seed with a few independent valid edits. */
 const validArb: fc.Arbitrary<SystemConfig> = fc

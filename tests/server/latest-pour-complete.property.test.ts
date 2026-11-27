@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { encodeFrame } from "../../src/protocol/frame";
 import { encodePourPayload } from "../../src/protocol/pour-payload";
 import { DestinationCode, StatusCode } from "../../src/protocol/types";
@@ -16,7 +16,7 @@ const config = { get: () => cfgResult.config };
 const T0 = 1_700_000_000;
 const RECV = new Date((T0 + 100_000) * 1000);
 const TICKET = 5;
-const CALL_SIGN = "MIX-01";
+const CALL_SIGN = "TM-01";
 
 interface Spec { offset: number; poured: number; returned: number; reason: number; signee: string }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { encodeFrame } from "../../src/protocol/frame";
 import { encodeLoadedPayload } from "../../src/protocol/loaded-payload";
 import { DestinationCode, SourceCode, StatusCode, type StatusCodeValue } from "../../src/protocol/types";
@@ -18,7 +18,7 @@ const RECV = new Date((T0 + 5) * 1000);
 
 function frame(status: number, o: { callSign?: string; seq?: number; payload?: Uint8Array } = {}): Uint8Array {
   return encodeFrame({
-    callSign: o.callSign ?? "DUMP-01", source: SourceCode.TAPANA_QTZ, destination: DestinationCode.CONCRETE_PLANT_1,
+    callSign: o.callSign ?? "TD-01", source: SourceCode.TAPANA_QTZ, destination: DestinationCode.CONCRETE_PLANT_1,
     status: status as StatusCodeValue, lat: 10.6, lon: -61.5, timestamp: T0, seq: o.seq ?? 1,
   }, o.payload);
 }
@@ -39,8 +39,8 @@ describe("IngestService", () => {
   it("accepts a frame, stores it and publishes events after commit (Req 14.8, 14.9)", async () => {
     const { repo, svc, published } = setup();
     const r = await svc.ingest(loaded(200), "RADIO", RECV);
-    expect(r).toMatchObject({ ok: true, status: 200, outcome: "accepted", frameId: `DUMP-01:00001:${T0}` });
-    expect(await repo.getFrameByFrameId(`DUMP-01:00001:${T0}`)).toMatchObject({ channel: "RADIO", tonnageInBounds: true });
+    expect(r).toMatchObject({ ok: true, status: 200, outcome: "accepted", frameId: `TD-01:00001:${T0}` });
+    expect(await repo.getFrameByFrameId(`TD-01:00001:${T0}`)).toMatchObject({ channel: "RADIO", tonnageInBounds: true });
     expect(published).toHaveLength(1);
     expect(published[0]).toContainEqual(expect.objectContaining({ type: "status", status: StatusCode.LOADED }));
   });
@@ -52,7 +52,7 @@ describe("IngestService", () => {
     const b = await svc.ingest(bytes, "RADIO", new Date(RECV.getTime() + 1000));
     expect(a).toMatchObject({ ok: true, status: 200, outcome: "accepted" });
     expect(b).toMatchObject({ ok: true, status: 200, outcome: "duplicate", events: [] });
-    const row = await repo.getFrameByFrameId(`DUMP-01:00001:${T0}`);
+    const row = await repo.getFrameByFrameId(`TD-01:00001:${T0}`);
     expect(row).toMatchObject({ channel: "INTERNET", dupCount: 1 });
     expect(published).toHaveLength(1);
   });
@@ -62,7 +62,7 @@ describe("IngestService", () => {
     const bytes = loaded(200).slice();
     bytes[bytes.length - 1] ^= 0xff;
     expect(await svc.ingest(bytes, "RADIO", RECV)).toMatchObject({ ok: false, status: 400, field: "crc" });
-    expect(await repo.getFrameByFrameId(`DUMP-01:00001:${T0}`)).toBeUndefined();
+    expect(await repo.getFrameByFrameId(`TD-01:00001:${T0}`)).toBeUndefined();
     expect(published).toHaveLength(0);
   });
 
@@ -79,7 +79,7 @@ describe("IngestService", () => {
     const { repo, svc, published } = setup();
     const r = await svc.ingest(loaded(9000), "RADIO", RECV);
     expect(r).toMatchObject({ ok: true, outcome: "accepted" });
-    expect(await repo.getFrameByFrameId(`DUMP-01:00001:${T0}`)).toMatchObject({ tonnageInBounds: false });
+    expect(await repo.getFrameByFrameId(`TD-01:00001:${T0}`)).toMatchObject({ tonnageInBounds: false });
     const alerts = await repo.findAlerts({ type: "TONNAGE_REVIEW" });
     expect(alerts).toHaveLength(1);
     expect(published[0]).toContainEqual(expect.objectContaining({ type: "alert", alertType: "TONNAGE_REVIEW" }));
@@ -95,7 +95,7 @@ describe("IngestService", () => {
     const r = await svc.ingest(loaded(9000), "RADIO", RECV);
     expect(r).toMatchObject({ ok: false, status: 500 });
     expect(published).toHaveLength(0);
-    expect(await repo.getFrameByFrameId(`DUMP-01:00001:${T0}`)).toBeUndefined();
+    expect(await repo.getFrameByFrameId(`TD-01:00001:${T0}`)).toBeUndefined();
     expect(logged).toHaveLength(1);
     // The same frame is accepted once the fault clears.
     repo.setFailureHook(undefined);

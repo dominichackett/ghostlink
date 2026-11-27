@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import type { AgentEvent } from "../../src/server/agent/crew-agent";
 import { applySiteDemurrage } from "../../src/server/agent/site-demurrage";
 import type { NewTicket } from "../../src/server/db/agent-repo";

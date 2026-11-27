@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { encodeFrame, parseFrame, type ParsedFrame } from "../../src/protocol/frame";
 import { DestinationCode, SourceCode, StatusCode, type SourceCodeValue, type StatusCodeValue } from "../../src/protocol/types";
 import { computeDemurrage } from "../../src/server/agent/demurrage";
@@ -43,10 +43,10 @@ describe("computeDemurrage", () => {
 describe("loading demurrage through the agent", () => {
   it("emits and persists one event when the wait exceeds free time (Req 9.1-9.4, 9.6)", async () => {
     const repo = new InMemoryRepo();
-    await ingest(repo, build("DUMP-01", StatusCode.LOADED, T0, 1));
-    const events = await ingest(repo, build("DUMP-01", StatusCode.EN_ROUTE, T0 + FREE + 90, 2));
+    await ingest(repo, build("TD-01", StatusCode.LOADED, T0, 1));
+    const events = await ingest(repo, build("TD-01", StatusCode.EN_ROUTE, T0 + FREE + 90, 2));
     expect(events).toEqual([{
-      type: "demurrage", callSign: "DUMP-01", loadingSite: cfg.sites.TAPANA_QTZ.name,
+      type: "demurrage", callSign: "TD-01", loadingSite: cfg.sites.TAPANA_QTZ.name,
       freeMinutes: 60, waitSeconds: FREE + 90, excessMinutes: 2, chargeCents: 1000,
     }]);
     const rows = await repo.listDemurrage();
@@ -56,32 +56,32 @@ describe("loading demurrage through the agent", () => {
 
   it("emits nothing within the allowance", async () => {
     const repo = new InMemoryRepo();
-    await ingest(repo, build("DUMP-01", StatusCode.LOADED, T0, 1));
-    expect(await ingest(repo, build("DUMP-01", StatusCode.EN_ROUTE, T0 + FREE, 2))).toEqual([]);
+    await ingest(repo, build("TD-01", StatusCode.LOADED, T0, 1));
+    expect(await ingest(repo, build("TD-01", StatusCode.EN_ROUTE, T0 + FREE, 2))).toEqual([]);
     expect(await repo.listDemurrage()).toHaveLength(0);
   });
 
   it("emits nothing for a repeated EN_ROUTE without a new LOADED", async () => {
     const repo = new InMemoryRepo();
-    await ingest(repo, build("DUMP-01", StatusCode.LOADED, T0, 1));
-    expect(await ingest(repo, build("DUMP-01", StatusCode.EN_ROUTE, T0 + FREE + 600, 2))).toHaveLength(1);
-    expect(await ingest(repo, build("DUMP-01", StatusCode.EN_ROUTE, T0 + FREE + 900, 3))).toEqual([]);
+    await ingest(repo, build("TD-01", StatusCode.LOADED, T0, 1));
+    expect(await ingest(repo, build("TD-01", StatusCode.EN_ROUTE, T0 + FREE + 600, 2))).toHaveLength(1);
+    expect(await ingest(repo, build("TD-01", StatusCode.EN_ROUTE, T0 + FREE + 900, 3))).toEqual([]);
     expect(await repo.listDemurrage()).toHaveLength(1);
   });
 
   it("starts a new wait on a new LOADED", async () => {
     const repo = new InMemoryRepo();
-    await ingest(repo, build("DUMP-01", StatusCode.LOADED, T0, 1));
-    await ingest(repo, build("DUMP-01", StatusCode.EN_ROUTE, T0 + FREE + 60, 2));
-    await ingest(repo, build("DUMP-01", StatusCode.LOADED, T0 + 10_000, 3, SourceCode.MARACAS_LMS));
-    await ingest(repo, build("DUMP-01", StatusCode.EN_ROUTE, T0 + 10_000 + FREE + 60, 4, SourceCode.MARACAS_LMS));
+    await ingest(repo, build("TD-01", StatusCode.LOADED, T0, 1));
+    await ingest(repo, build("TD-01", StatusCode.EN_ROUTE, T0 + FREE + 60, 2));
+    await ingest(repo, build("TD-01", StatusCode.LOADED, T0 + 10_000, 3, SourceCode.MARACAS_LMS));
+    await ingest(repo, build("TD-01", StatusCode.EN_ROUTE, T0 + 10_000 + FREE + 60, 4, SourceCode.MARACAS_LMS));
     const rows = await repo.listDemurrage();
     expect(rows.map((r) => r.loadingSite)).toEqual([cfg.sites.TAPANA_QTZ.name, cfg.sites.MARACAS_LMS.name]);
   });
 
   it("ignores EN_ROUTE without LOADED and ready-mix trucks", async () => {
     const repo = new InMemoryRepo();
-    expect(await ingest(repo, build("DUMP-01", StatusCode.EN_ROUTE, T0 + 99_999, 1))).toEqual([]);
+    expect(await ingest(repo, build("TD-01", StatusCode.EN_ROUTE, T0 + 99_999, 1))).toEqual([]);
     const mixer = Object.entries(cfg.callSigns).find(([, v]) => cfg.vehicleClasses[v.vehicleClass]?.kind !== "DUMP")?.[0];
     if (mixer) {
       await ingest(repo, build(mixer, StatusCode.LOADED, T0, 2));

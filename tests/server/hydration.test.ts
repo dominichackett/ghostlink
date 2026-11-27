@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { encodeFrame, parseFrame, type ParsedFrame } from "../../src/protocol/frame";
 import { DestinationCode, SourceCode, StatusCode, type StatusCodeValue } from "../../src/protocol/types";
 import { applyFrame, type AgentEvent } from "../../src/server/agent/crew-agent";
@@ -17,7 +17,7 @@ const MAX = cfg.hydration.maxConcreteAgeMin * 60;
 const WARN = cfg.hydration.warningThresholdMin * 60;
 const T0 = 1_700_000_000;
 const at = (sec: number) => new Date(sec * 1000);
-const MIX = "MIX-01";
+const MIX = "TM-01";
 
 function build(callSign: string, status: StatusCodeValue, ts: number, seq: number) {
   const raw = encodeFrame({
@@ -88,8 +88,8 @@ describe("hydration start on ready-mix LOADED", () => {
 
   it("does not start timers for dump trucks and ignores a LOADED older than the stored timer", async () => {
     const repo = new InMemoryRepo();
-    await ingest(repo, build("DUMP-01", StatusCode.LOADED, T0, 1), T0);
-    expect(await repo.getHydration("DUMP-01")).toBeUndefined();
+    await ingest(repo, build("TD-01", StatusCode.LOADED, T0, 1), T0);
+    expect(await repo.getHydration("TD-01")).toBeUndefined();
     await ingest(repo, build(MIX, StatusCode.LOADED, T0 + 100, 2), T0 + 100);
     await ingest(repo, build(MIX, StatusCode.LOADED, T0, 1), T0 + 200);
     expect((await repo.getHydration(MIX))!.startedAt).toEqual(at(T0 + 100));

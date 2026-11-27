@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { encodeFrame } from "../../src/protocol/frame";
 import { encodeTicketAckPayload } from "../../src/protocol/ticket-ack-payload";
 import { StatusCode } from "../../src/protocol/types";
@@ -23,7 +23,7 @@ if (!base.valid) throw new Error("default config invalid");
 
 const T0 = new Date("2025-01-01T10:00:00.000Z").getTime();
 const input = (): TicketInput => ({
-  callSign: "MIX-01", customer: "Acme Builders", jobSite: "Chaguanas Site", siteLat: 10.5, siteLon: -61.4,
+  callSign: "TM-01", customer: "Acme Builders", jobSite: "Chaguanas Site", siteLat: 10.5, siteLon: -61.4,
   mixDesign: "M25", volumeM3: 6, batchTime: "2025-01-01T08:30:00Z", notes: "Gate B",
 });
 
@@ -114,7 +114,7 @@ describe("Property 31: Ticket delivery retry and ACK state machine", () => {
           const station = new FakeStation();
           const push = new TicketPushQueue();
           let pushed = 0;
-          push.subscribe("MIX-01", () => void pushed++);
+          push.subscribe("TM-01", () => void pushed++);
           const presence = { on: false };
           const published: AgentEvent[] = [];
           const deferred: Array<() => void> = [];
@@ -262,7 +262,7 @@ describe("Property 31: Ticket delivery retry and ACK state machine", () => {
                 const ticketId = ev.kind === "unknown" ? 99 : 1;
                 const revision = ev.kind === "older" && rev > 1 ? rev - 1 : ev.kind === "older" || ev.kind === "future" ? rev + 1 : rev;
                 bytes = encodeFrame({
-                  callSign: ev.kind === "wrong" ? "MIX-02" : "MIX-01", source: 0, destination: 0, status: StatusCode.TICKET_ACK,
+                  callSign: ev.kind === "wrong" ? "TM-02" : "TM-01", source: 0, destination: 0, status: StatusCode.TICKET_ACK,
                   lat: 10.5, lon: -61.5, timestamp: Math.floor(clock.ms / 1000), seq: ++seq % 65536,
                 }, encodeTicketAckPayload({ ticketId, revision }));
                 frames.push({ bytes, key: `${ticketId}/${revision}/${ev.kind}` });

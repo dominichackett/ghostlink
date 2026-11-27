@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { SITE_CODES, validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { applyChange } from "../../src/server/config/config-changes";
 import { applyDiff, diffRows } from "../../src/server/config/config-repo";
 import { fromRows, toRows } from "../../src/server/config/config-rows";

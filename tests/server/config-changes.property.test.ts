@@ -1,7 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
 import {
   applyChange,
   ChangeError,
@@ -14,8 +13,9 @@ import {
 import { diffRows, isEmptyDiff, SINGLETON_PARTS } from "../../src/server/config/config-repo";
 import { toRows } from "../../src/server/config/config-rows";
 import { MemoryConfigRepo } from "../../src/server/config/memory-config-repo";
+import { testConfig } from "../fixtures/test-config";
 
-const base = systemConfig as SystemConfig;
+const base: SystemConfig = testConfig;
 const RUNS = { numRuns: 200 };
 const AT = new Date(Date.UTC(2025, 0, 1));
 
@@ -99,9 +99,9 @@ describe("Feature: ghostlink-admin-maps, Property 4: A no-op change writes no au
   });
 
   it("restore of an active entry and retire of a retired entry are no-ops", () => {
-    const retiredFirst = applyChange(base, { part: "callSigns", action: "retire", key: "DUMP-01" });
+    const retiredFirst = applyChange(base, { part: "callSigns", action: "retire", key: "TD-01" });
     expect(retiredFirst.changed).toBe(true);
-    const again = applyChange(retiredFirst.candidate, { part: "callSigns", action: "retire", key: "DUMP-01" });
+    const again = applyChange(retiredFirst.candidate, { part: "callSigns", action: "retire", key: "TD-01" });
     expect(again).toMatchObject({ changed: false, audit: [] });
     expect(again.candidate).toBe(retiredFirst.candidate);
     expect(applyChange(base, { part: "returnReasons", action: "restore", key: String(base.pour.returnReasons[0]!.code) }))
@@ -247,7 +247,7 @@ describe("Feature: ghostlink-admin-maps, Property 14: No secret appears in an au
     fc.constantFrom<ChangeOp>(
       { part: "vehicleClasses", action: "create", key: "NEW_CLASS", value: { kind: "READY_MIX", nominalTons: n / 10 } },
       { part: "callSigns", action: "create", key: "NEW-1", value: { vehicleClass: "READY_MIX" } },
-      { part: "callSigns", action: "update", key: "DUMP-01", value: { vehicleClass: "DUMP_TRUCK", nominalTons: 30 + n / 100 } },
+      { part: "callSigns", action: "update", key: "TD-01", value: { vehicleClass: "DUMP_TRUCK", nominalTons: 30 + n / 100 } },
       { part: "sites", action: "create", key: "P_NEW", value: { name: `Pour ${n}`, lat: 10.5, lon: -61.4 } },
       { part: "returnReasons", action: "create", key: "200", value: { name: "NEW", label: `Reason ${n}` } },
       { part: "hydration", action: "update", key: SINGLETON_KEY,
@@ -285,7 +285,7 @@ describe("Feature: ghostlink-admin-maps, Property 14: No secret appears in an au
 describe("config-changes", () => {
   it("refuses ops that cannot be built", () => {
     const code = (op: ChangeOp) => { try { applyChange(base, op); } catch (e) { return (e as ChangeError).code; } return "none"; };
-    expect(code({ part: "callSigns", action: "create", key: "DUMP-01", value: { vehicleClass: "DUMP_TRUCK" } })).toBe("ALREADY_EXISTS");
+    expect(code({ part: "callSigns", action: "create", key: "TD-01", value: { vehicleClass: "DUMP_TRUCK" } })).toBe("ALREADY_EXISTS");
     expect(code({ part: "callSigns", action: "update", key: "NOPE", value: {} })).toBe("NOT_FOUND");
     expect(code({ part: "sites", action: "delete", key: "TAPANA_QTZ" })).toBe("UNSUPPORTED");
     expect(code({ part: "sites", action: "update", key: "TAPANA_QTZ", value: { ...base.sites.TAPANA_QTZ, kind: "PLANT" } })).toBe("UNSUPPORTED");
@@ -296,11 +296,11 @@ describe("config-changes", () => {
 
   it("does not modify the current config and keeps retired through an update", () => {
     const frozen = structuredClone(base);
-    const retired = applyChange(frozen, { part: "callSigns", action: "retire", key: "DUMP-01" });
+    const retired = applyChange(frozen, { part: "callSigns", action: "retire", key: "TD-01" });
     expect(frozen).toEqual(base);
-    expect(retired.candidate.callSigns["DUMP-01"]?.retired).toBe(true);
-    const edited = applyChange(retired.candidate, { part: "callSigns", action: "update", key: "DUMP-01",
+    expect(retired.candidate.callSigns["TD-01"]?.retired).toBe(true);
+    const edited = applyChange(retired.candidate, { part: "callSigns", action: "update", key: "TD-01",
       value: { vehicleClass: "DUMP_TRUCK", nominalTons: 31 } });
-    expect(edited.candidate.callSigns["DUMP-01"]).toEqual({ vehicleClass: "DUMP_TRUCK", nominalTons: 31, retired: true });
+    expect(edited.candidate.callSigns["TD-01"]).toEqual({ vehicleClass: "DUMP_TRUCK", nominalTons: 31, retired: true });
   });
 });

@@ -128,56 +128,56 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
 - [x] 6. Checkpoint - Change pipeline complete
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 7. Config provider rework and snapshot
-  - [-] 7.1 Implement the configuration snapshot module
+- [x] 7. Config provider rework and snapshot
+  - [x] 7.1 Implement the configuration snapshot module
     - Create `src/server/config/config-snapshot.ts`: `readSnapshot(path)` (validates with `validateConfig`), `writeSnapshot(path, {version, config})` (temp file then rename), path from `GHOSTLINK_CONFIG_SNAPSHOT` or `.cache/config-snapshot.json`
     - _Requirements: 3.4, 3.7_
 
-  - [-] 7.2 Rework `src/server/config-provider.ts`
+  - [x] 7.2 Rework `src/server/config-provider.ts`
     - Replace the file-loader/watcher with: `start()` activates the snapshot, falling back to the Seed File (via `config-seed.ts`) if the snapshot is missing or invalid; add `activate(config, version, source)`, `version()`, `source()`, `subscribe(listener)`, `lastFailure()`; keep `get()`, `reload()`, `stop()`; on activation failure keep the previous config and record `CONFIG_RELOAD_FAILED` to `event_log`; on every successful activation write the snapshot and record the Config Source
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 3.11_
 
-  - [-]* 7.3 Write property test for invalid candidates never replacing a valid configuration
+  - [x]* 7.3 Write property test for invalid candidates never replacing a valid configuration
     - **Property 2: Invalid candidate never replaces a valid active configuration**
     - **Validates: Requirements 3.3**
 
-  - [-] 7.4 Wire `ConfigService` and the reworked provider into the service container
+  - [x] 7.4 Wire `ConfigService` and the reworked provider into the service container
     - Update `src/server/container.ts`: `registerConfig(repo)` builds `ConfigService`, subscribes the provider to its commits; the `onFirstConnect` hook order becomes migrations, `configService.loadOrSeed()` then `provider.activate(...)`, then schedulers; `Services` gains `configService?`
     - Update `server.ts` to call `registerConfig` once the pool is built
     - _Requirements: 1.5, 3.1, 3.9_
 
-  - [-] 7.5 Add the Configuration Version to sync messages and the health endpoint
+  - [x] 7.5 Add the Configuration Version to sync messages and the health endpoint
     - Update `src/server/sync/messages.ts`: `BroadcastMessage` gains `{type:"config", version}`, `SnapshotMessage` gains `configVersion`; update `SyncHub` to broadcast on provider `subscribe` callbacks; update `src/app/api/health/route.ts` to add `config: {source, version}`
     - _Requirements: 3.10, 13.3, 13.4_
 
-  - [-]* 7.6 Write unit tests for the reworked config provider and sync/health additions
+  - [x]* 7.6 Write unit tests for the reworked config provider and sync/health additions
     - Snapshot fallback chain (database → snapshot → seed file), activation failure keeps previous config, health endpoint reports source/version, sync broadcasts a config message on activation
     - _Requirements: 3.1, 3.4, 3.6, 3.10, 13.3, 13.4_
 
-- [~] 8. Checkpoint - Config provider and sync complete
+- [x] 8. Checkpoint - Config provider and sync complete
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 9. Test isolation: fixture configuration
-  - [~] 9.1 Create the Fixture Configuration
+  - [x] 9.1 Create the Fixture Configuration
     - Create `tests/fixtures/test-config.ts`: a deeply frozen, typed `SystemConfig` literal with at least one entry per Configuration Part, call sign names different from the Seed File, and does not import `config/system-config`; add `arbConfig`, a fast-check arbitrary for valid configurations, next to it
     - _Requirements: 14.1, 14.2, 14.6_
 
-  - [ ]* 9.2 Write a test asserting the Fixture Configuration passes `validateConfig`
+  - [-]* 9.2 Write a test asserting the Fixture Configuration passes `validateConfig`
     - _Requirements: 14.3_
 
-  - [~] 9.3 Migrate existing tests off the Seed File
+  - [-] 9.3 Migrate existing tests off the Seed File
     - Update every test under `tests/` that imports `config/system-config` (for example `tests/server/crew-agent.test.ts`, `demurrage.test.ts`, `demurrage.property.test.ts`, `completion-once.property.test.ts`, `beacon-ack-state.property.test.ts`, `tests/ui/icons-terms.test.ts`, `tests/ui/map.test.ts`) to import `tests/fixtures/test-config.ts` instead, except the one seed test created in task 9.4
     - _Requirements: 14.7_
 
-  - [~] 9.4 Create the dedicated seed file test
+  - [-] 9.4 Create the dedicated seed file test
     - Create `tests/config/seed.test.ts`: asserts the Seed File passes `validateConfig` and that `seedConfig()` against an empty in-memory repo writes every Configuration Part; this is the only test allowed to import `config/system-config`
     - _Requirements: 14.5_
 
-  - [~] 9.5 Add the static no-live-config scan
+  - [-] 9.5 Add the static no-live-config scan
     - Create `tests/design/no-live-config.test.ts`: fails if any file under `tests/` or any `src/**/*.test.ts` file imports `config/system-config`, except `tests/config/seed.test.ts`
     - _Requirements: 14.4_
 
-  - [~] 9.6 Add the ESLint rule banning the static config import outside the seed module
+  - [-] 9.6 Add the ESLint rule banning the static config import outside the seed module
     - Create `eslint-rules/rules/no-static-config.mjs`: reports an import of a specifier ending in `config/system-config` from any file under `src/` other than `src/server/config/config-seed.ts`; register it in `eslint-rules/index.mjs` and `eslint.config.mjs`
     - _Requirements: 13.16_
 

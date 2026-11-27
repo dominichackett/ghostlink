@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { GET as volumesGet } from "../../src/app/api/reports/volumes/route";
 import { initServices, resetServices } from "../../src/server/container";
 import { InMemoryRepo } from "../../src/server/db/memory-repo";

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import type { AgentEvent } from "../../src/server/agent/crew-agent";
 import type { HydrationTimer } from "../../src/server/db/agent-repo";
 import { InMemoryRepo } from "../../src/server/db/memory-repo";

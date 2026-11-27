@@ -1,5 +1,5 @@
 ﻿import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { GET as fleetGet } from "../../src/app/api/fleet/route";
 import { GET as reportsGet } from "../../src/app/api/reports/route";
 import { GET as inventoryGet } from "../../src/app/api/inventory/route";

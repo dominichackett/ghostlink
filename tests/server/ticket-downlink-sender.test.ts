@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { concatFragments } from "../../src/protocol/fragment";
 import { parseFrame } from "../../src/protocol/frame";
 import { decodeTicketBody } from "../../src/protocol/ticket-body";
@@ -24,7 +24,7 @@ const config = { get: () => ({ ...base.config, tickets: { ...base.config.tickets
 const T0 = new Date("2025-01-01T10:00:00.000Z");
 
 const input = (o: Partial<TicketInput> = {}): TicketInput => ({
-  callSign: "MIX-01", customer: "Acme Builders", jobSite: "Chaguanas Site", siteLat: 10.5, siteLon: -61.4,
+  callSign: "TM-01", customer: "Acme Builders", jobSite: "Chaguanas Site", siteLat: 10.5, siteLon: -61.4,
   mixDesign: "M25", volumeM3: 6, batchTime: "2025-01-01T08:30:00Z", notes: "Gate B", ...o,
 });
 
@@ -62,7 +62,7 @@ function setup() {
   const station = new FakeStation();
   const push = new TicketPushQueue();
   const pushed: TicketRow[] = [];
-  push.subscribe("MIX-01", (t) => void pushed.push(t));
+  push.subscribe("TM-01", (t) => void pushed.push(t));
   const presence = { on: false };
   const events: AgentEvent[] = [];
   const deferred: Array<() => void> = [];
@@ -126,7 +126,7 @@ describe("buildDownlinkFrames (Req 32.6, 32.7)", () => {
   it("fragments the body, takes consecutive sequence numbers and wraps at 65536", async () => {
     const s = setup();
     const t = await create(s);
-    for (let i = 0; i < 65534; i++) await s.repo.nextDownlinkSeq("MIX-01");
+    for (let i = 0; i < 65534; i++) await s.repo.nextDownlinkSeq("TM-01");
     const frames = await buildDownlinkFrames(s.repo, { ...t, notes: "n".repeat(100) }, { fragmentSizeBytes: 32, now: T0 });
     expect(frames.length).toBeGreaterThan(2);
     const parsed = frames.map((f) => {
@@ -135,7 +135,7 @@ describe("buildDownlinkFrames (Req 32.6, 32.7)", () => {
       return p;
     });
     expect(parsed.map((p) => p.header.seq).slice(0, 3)).toEqual([65534, 65535, 0]);
-    expect(parsed.every((p) => p.header.timestamp === T0.getTime() / 1000 && p.header.callSign === "MIX-01")).toBe(true);
+    expect(parsed.every((p) => p.header.timestamp === T0.getTime() / 1000 && p.header.callSign === "TM-01")).toBe(true);
     const body = decodeTicketBody(concatFragments(parsed.map((p) => (p.body.payload as { fragment: Uint8Array }).fragment)));
     expect(body.notes).toBe("n".repeat(100));
     expect(body.volumeTenths).toBe(60);

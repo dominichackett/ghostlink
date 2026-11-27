@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import systemConfig from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import type { TruckView } from "../../src/dashboard/fleet-state";
 import { buildMapViews, hasPosition, truckViews } from "../../src/dashboard/panels/map-model";
 

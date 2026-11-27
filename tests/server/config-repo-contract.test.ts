@@ -3,7 +3,7 @@ import mysql from "mysql2/promise";
 import path from "node:path";
 import { drizzle } from "drizzle-orm/mysql2";
 import type { SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { toRows, type ConfigRows } from "../../src/server/config/config-rows";
 import {
   CALL_SIGN_OPEN_KEYS, CALL_SIGN_REFERENCE_TABLES, RETURN_REASON_REFERENCE_TABLES, VEHICLE_CLASS_REFERENCE_TABLES,
@@ -121,7 +121,7 @@ function contract(getHarness: () => Harness) {
     const next = edited((c) => {
       c.sites.TAPANA_QTZ = { ...c.sites.TAPANA_QTZ, name: "Renamed quarry" };
       c.hydration.maxConcreteAgeMin += 5;
-      delete c.callSigns["DUMP-02"];
+      delete c.callSigns["TD-02"];
     });
     await expect(repo.transaction(async (tx) => {
       const meta = await tx.lockMeta();
@@ -141,14 +141,14 @@ function contract(getHarness: () => Harness) {
     const next = edited((c) => {
       c.sites.TAPANA_QTZ = { ...c.sites.TAPANA_QTZ, name: "Renamed quarry" };
       c.hydration.maxConcreteAgeMin += 5;
-      delete c.callSigns["DUMP-02"];
+      delete c.callSigns["TD-02"];
     });
     const version = await change(repo, next, [
       audit(0, {
         part: "sites", entityKey: "TAPANA_QTZ", action: "UPDATE", actorKind: "ACCOUNT", actorAccountId: 7, actorName: "alice",
         at: at(10), oldValue: { name: base.sites.TAPANA_QTZ.name }, newValue: { name: "Renamed quarry" }, remoteAddr: "10.0.0.5",
       }),
-      audit(0, { part: "call_signs", entityKey: "DUMP-02", action: "DELETE", actorKind: "ACCOUNT", actorAccountId: 7, actorName: "alice", at: at(10), oldValue: base.callSigns["DUMP-02"] }),
+      audit(0, { part: "call_signs", entityKey: "TD-02", action: "DELETE", actorKind: "ACCOUNT", actorAccountId: 7, actorName: "alice", at: at(10), oldValue: base.callSigns["TD-02"] }),
     ]);
     expect(version).toBe(2);
     expect((await repo.readMeta()).version).toBe(2);
@@ -159,14 +159,14 @@ function contract(getHarness: () => Harness) {
       part: "sites", entityKey: "TAPANA_QTZ", action: "UPDATE", actorKind: "ACCOUNT", actorAccountId: 7, actorName: "alice",
       at: at(10), oldValue: { name: base.sites.TAPANA_QTZ.name }, newValue: { name: "Renamed quarry" }, remoteAddr: "10.0.0.5",
     });
-    expect(log[2]).toMatchObject({ action: "DELETE", oldValue: base.callSigns["DUMP-02"], newValue: null, remoteAddr: null });
+    expect(log[2]).toMatchObject({ action: "DELETE", oldValue: base.callSigns["TD-02"], newValue: null, remoteAddr: null });
     expect(log[2]!.id).toBeGreaterThan(log[1]!.id);
   });
 
   it("stamps retiredAt on retire, keeps it on later writes, clears it on restore (Req 5.7, 5.9)", async () => {
     const { repo, clock } = getHarness();
     await seed(repo);
-    const sign = "DUMP-01";
+    const sign = "TD-01";
     const retiredAt = async () => (await repo.readRows())!.callSigns.find((c) => c.callSign === sign)!;
 
     clock.now = at(1);
@@ -223,18 +223,18 @@ function contract(getHarness: () => Harness) {
   it("counts references to a call sign per table, zeros included (Req 5.11, 5.12)", async () => {
     const { repo, addReference } = getHarness();
     await seed(repo);
-    await addReference({ table: "trucks", callSign: "DUMP-01", vehicleClass: "DUMP_TRUCK", open: true });
-    await addReference({ table: "tickets", callSign: "DUMP-01", open: true });
-    await addReference({ table: "tickets", callSign: "DUMP-01", open: false });
-    await addReference({ table: "hydration_timers", callSign: "DUMP-01", open: true });
-    await addReference({ table: "pour_records", callSign: "DUMP-01" });
-    await addReference({ table: "pour_records", callSign: "DUMP-02" });
+    await addReference({ table: "trucks", callSign: "TD-01", vehicleClass: "DUMP_TRUCK", open: true });
+    await addReference({ table: "tickets", callSign: "TD-01", open: true });
+    await addReference({ table: "tickets", callSign: "TD-01", open: false });
+    await addReference({ table: "hydration_timers", callSign: "TD-01", open: true });
+    await addReference({ table: "pour_records", callSign: "TD-01" });
+    await addReference({ table: "pour_records", callSign: "TD-02" });
 
     const { used, unused, open, none } = await repo.transaction(async (tx) => ({
-      used: await tx.countReferences("CALL_SIGN", "DUMP-01"),
-      unused: await tx.countReferences("CALL_SIGN", "TEF-5690"),
-      open: await tx.countReferences("CALL_SIGN_OPEN", "DUMP-01"),
-      none: await tx.countReferences("CALL_SIGN_OPEN", "TEF-5690"),
+      used: await tx.countReferences("CALL_SIGN", "TD-01"),
+      unused: await tx.countReferences("CALL_SIGN", "TD-03"),
+      open: await tx.countReferences("CALL_SIGN_OPEN", "TD-01"),
+      none: await tx.countReferences("CALL_SIGN_OPEN", "TD-03"),
     }));
     expect(Object.keys(used).sort()).toEqual([...CALL_SIGN_REFERENCE_TABLES].sort());
     expect(used).toEqual({
@@ -249,7 +249,7 @@ function contract(getHarness: () => Harness) {
   it("counts references to a return reason code, old or new (Req 7.5)", async () => {
     const { repo, addReference } = getHarness();
     await seed(repo);
-    await addReference({ table: "pour_records", callSign: "DUMP-02", reasonCode: 2 });
+    await addReference({ table: "pour_records", callSign: "TD-02", reasonCode: 2 });
     await addReference({ table: "returned_concrete", reasonCode: 2 });
     await addReference({ table: "returned_concrete", reasonCode: 5 });
     await addReference({ table: "volume_audit", reasonCode: 2 });
@@ -267,7 +267,7 @@ function contract(getHarness: () => Harness) {
   it("counts call signs and trucks that use a vehicle class (Req 7.2)", async () => {
     const { repo, addReference } = getHarness();
     await seed(repo);
-    await addReference({ table: "trucks", callSign: "DUMP-01", vehicleClass: "DUMP_TRUCK" });
+    await addReference({ table: "trucks", callSign: "TD-01", vehicleClass: "DUMP_TRUCK" });
     const dumpSigns = Object.values(base.callSigns).filter((c) => c.vehicleClass === "DUMP_TRUCK").length;
     const counts = await repo.transaction((tx) => tx.countReferences("VEHICLE_CLASS", "DUMP_TRUCK"));
     expect(Object.keys(counts).sort()).toEqual([...VEHICLE_CLASS_REFERENCE_TABLES].sort());
@@ -333,13 +333,13 @@ describe("diffRows and applyDiff", () => {
 
   it("lists only the rows and singletons that changed", () => {
     const next = toRows(edited((c) => {
-      c.callSigns["DUMP-01"] = { ...c.callSigns["DUMP-01"]!, retired: true };
-      delete c.callSigns["DUMP-02"];
+      c.callSigns["TD-01"] = { ...c.callSigns["TD-01"]!, retired: true };
+      delete c.callSigns["TD-02"];
       c.beacon.movingIntervalSec += 1;
     }));
     const diff = diffRows(rows, next);
-    expect(diff.callSigns.upsert.map((c) => c.callSign)).toEqual(["DUMP-01"]);
-    expect(diff.callSigns.remove).toEqual(["DUMP-02"]);
+    expect(diff.callSigns.upsert.map((c) => c.callSign)).toEqual(["TD-01"]);
+    expect(diff.callSigns.remove).toEqual(["TD-02"]);
     expect(diff.beacon).toEqual(next.beacon);
     expect(diff.hydration).toBeUndefined();
     expect(diff.sites).toEqual({ upsert: [], remove: [] });
@@ -348,7 +348,7 @@ describe("diffRows and applyDiff", () => {
   it("applies a diff to give the target rows, and a seed diff to give every row", () => {
     const next = toRows(edited((c) => {
       c.hydration.maxConcreteAgeMin += 1;
-      c.callSigns["DUMP-01"] = { ...c.callSigns["DUMP-01"]!, retired: true };
+      c.callSigns["TD-01"] = { ...c.callSigns["TD-01"]!, retired: true };
     }));
     expect(plain(applyDiff(rows, diffRows(rows, next), at(1)))).toEqual(plain(next));
     expect(plain(applyDiff(undefined, diffRows(undefined, rows), at(1)))).toEqual(plain(rows));

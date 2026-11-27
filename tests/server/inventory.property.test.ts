@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { encodeFrame, parseFrame } from "../../src/protocol/frame";
 import { encodeLoadedPayload } from "../../src/protocol/loaded-payload";
 import { DestinationCode, SourceCode, StatusCode, type StatusCodeValue } from "../../src/protocol/types";
@@ -23,7 +23,7 @@ const ticketChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456
 
 async function send(repo: InMemoryRepo, status: StatusCodeValue, ts: number, seq: number, source: number, payload: Uint8Array<ArrayBuffer> = new Uint8Array(0)) {
   const raw = encodeFrame({
-    callSign: "DUMP-01", source, destination: DestinationCode.CONCRETE_PLANT_1, status,
+    callSign: "TD-01", source, destination: DestinationCode.CONCRETE_PLANT_1, status,
     lat: 10.6, lon: -61.5, timestamp: ts, seq,
   }, payload);
   const parsed = parseFrame(raw, { mode: "ingest" });

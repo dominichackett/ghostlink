@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import type { AgentEvent } from "../../src/server/agent/crew-agent";
 import type { TicketStatus } from "../../src/server/db/agent-repo";
 import { InMemoryRepo } from "../../src/server/db/memory-repo";
@@ -13,7 +13,7 @@ const config = { get: () => cfg.config };
 const NOW = new Date("2025-01-01T10:00:00.000Z");
 
 const input = (o: Partial<TicketInput> = {}): TicketInput => ({
-  callSign: "MIX-01", customer: "Acme Builders", jobSite: "Chaguanas Site", siteLat: 10.5, siteLon: -61.4,
+  callSign: "TM-01", customer: "Acme Builders", jobSite: "Chaguanas Site", siteLat: 10.5, siteLon: -61.4,
   mixDesign: "M25", volumeM3: 6, batchTime: "2025-01-01T08:30:00Z", notes: "Gate B", ...o,
 });
 
@@ -45,7 +45,7 @@ describe("validateTicketInput (Req 31.2)", () => {
 
   it.each([
     [{ ticketId: 0 }, "ticketId"], [{ ticketId: 4294967296 }, "ticketId"], [{ ticketId: 1.5 }, "ticketId"],
-    [{ callSign: "DUMP-01" }, "callSign"], [{ callSign: "NOPE" }, "callSign"],
+    [{ callSign: "TD-01" }, "callSign"], [{ callSign: "NOPE" }, "callSign"],
     [{ customer: "" }, "customer"], [{ customer: "é".repeat(33) }, "customer"],
     [{ jobSite: "  " }, "jobSite"], [{ jobSite: "x".repeat(65) }, "jobSite"],
     [{ siteLat: 90.1 }, "siteLat"], [{ siteLon: -180.1 }, "siteLon"], [{ siteLat: Number.NaN }, "siteLat"],
@@ -137,7 +137,7 @@ describe("TicketService", () => {
       return orig();
     };
     await repo.insertTicket({
-      ticketId: 1, revision: 1, action: "ISSUE", callSign: "MIX-01", customer: "c", jobSite: "j", siteLat: 1, siteLon: 1,
+      ticketId: 1, revision: 1, action: "ISSUE", callSign: "TM-01", customer: "c", jobSite: "j", siteLat: 1, siteLon: 1,
       mixDesign: "M", volumeTenths: 10, batchTime: NOW, ticketStatus: "CREATED", deliveryState: "PENDING", createdAt: NOW,
     });
     expect(ok<{ ticketId: number }>(await svc.create(input())).ticketId).toBe(2);

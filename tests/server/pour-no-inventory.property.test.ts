@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { encodeFrame } from "../../src/protocol/frame";
 import { encodeLoadedPayload } from "../../src/protocol/loaded-payload";
 import { encodePourPayload } from "../../src/protocol/pour-payload";
@@ -23,9 +23,9 @@ const T0 = 1_700_000_000;
 const RECV = new Date((T0 + 100_000) * 1000);
 type Channel = "RADIO" | "INTERNET";
 type PourKind = "ARRIVED_ON_SITE" | "POUR_STARTED" | "POUR_COMPLETE" | "RETURNED_TO_PLANT";
-const DUMPS = ["DUMP-01", "DUMP-02"];
-const MIX = ["MIX-01", "MIX-02"];
-const TICKETS: Record<number, string> = { 5: "MIX-01", 6: "MIX-02", 77: "MIX-01" };
+const DUMPS = ["TD-01", "TD-02"];
+const MIX = ["TM-01", "TM-02"];
+const TICKETS: Record<number, string> = { 5: "TM-01", 6: "TM-02", 77: "TM-01" };
 
 function mk(callSign: string, status: number, seq: number, ts: number, payload?: Uint8Array): Uint8Array {
   return encodeFrame({
@@ -92,16 +92,16 @@ describe("Pour frames leave inventory and tonnage unchanged", () => {
           const repo = new InMemoryRepo();
           const svc = new IngestService({ repo, config, publish: () => {}, sleep: async () => {} });
           for (const id of [5, 6]) await repo.insertTicket(ticket(id));
-          for (const cs of ["MIX-01", "MIX-02"])
+          for (const cs of ["TM-01", "TM-02"])
             await repo.startHydration({
               callSign: cs, startedAt: new Date(T0 * 1000), expiresAt: new Date((T0 + 5400) * 1000),
               warnAt: new Date((T0 + 4000) * 1000), ticketId: null, warningEmitted: false, state: "ACTIVE",
             });
-          // dump-truck trips: DUMP-01 completes, DUMP-02 stays LOADED; tonnage may be out of bounds
+          // dump-truck trips: TD-01 completes, TD-02 stays LOADED; tonnage may be out of bounds
           let n = 1;
           const seed: [string, number, number | undefined][] = [
-            ["DUMP-01", StatusCode.LOADED, tons[0]], ["DUMP-01", StatusCode.EN_ROUTE, undefined],
-            ["DUMP-01", StatusCode.DUMPED_AT_HOPPER, undefined], ["DUMP-02", StatusCode.LOADED, tons[1]],
+            ["TD-01", StatusCode.LOADED, tons[0]], ["TD-01", StatusCode.EN_ROUTE, undefined],
+            ["TD-01", StatusCode.DUMPED_AT_HOPPER, undefined], ["TD-02", StatusCode.LOADED, tons[1]],
           ];
           for (const [cs, st, t] of seed) {
             const pl = t === undefined ? undefined : encodeLoadedPayload({ tonnageTenths: t, scaleTicket: "ST-1" });

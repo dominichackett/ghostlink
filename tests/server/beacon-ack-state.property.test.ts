@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { encodeBeaconPayload } from "../../src/protocol/beacon-payload";
 import { MAX_SEQ } from "../../src/protocol/constants";
 import { encodeFrame } from "../../src/protocol/frame";
@@ -78,7 +78,7 @@ describe("Property 10: Beacons and Ticket ACKs do not change operational state",
         for (const [i, [st, pl]] of ([
           [StatusCode.LOADED, loadedPayload], [StatusCode.EN_ROUTE, undefined], [StatusCode.DUMPED_AT_HOPPER, undefined],
         ] as const).entries()) {
-          const r = await svc.ingest(mk("DUMP-01", st, i + 1, T0 + i, pl), "INTERNET", recv);
+          const r = await svc.ingest(mk("TD-01", st, i + 1, T0 + i, pl), "INTERNET", recv);
           expect(r.ok).toBe(true);
         }
         const before = await snapshot(repo);

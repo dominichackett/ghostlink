@@ -3,6 +3,7 @@ import noEmoji from "./rules/no-emoji.mjs";
 import noPlaceholderCopy from "./rules/no-placeholder-copy.mjs";
 import noRawVisuals from "./rules/no-raw-visuals.mjs";
 import noShadcnImports from "./rules/no-shadcn-imports.mjs";
+import noStaticConfig from "./rules/no-static-config.mjs";
 
 /** Local ESLint plugin "ghostlink" for the UI quality gates (Req 50.6, 50.7). */
 export default {
@@ -13,5 +14,6 @@ export default {
     "no-placeholder-copy": noPlaceholderCopy,
     "icon-registry-only": iconRegistryOnly,
     "no-shadcn-imports": noShadcnImports,
+    "no-static-config": noStaticConfig,
   },
 };

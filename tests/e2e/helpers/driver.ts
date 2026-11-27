@@ -1,8 +1,8 @@
 import { expect, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
 import { parseFrame } from "../../../src/protocol/frame";
 import { DestinationCode, SourceCode, StatusCode, type PourCompletePayload } from "../../../src/protocol/types";
-import { systemConfig } from "../../../config/system-config";
-import { validateConfig } from "../../../config/config-schema";
+import { validateConfig, type SystemConfig } from "../../../config/config-schema";
+import { testConfig } from "../../fixtures/test-config";
 import { toPublicConfig } from "../../../src/server/http/query-handlers";
 import { blockExternalRequests, themeFor } from "./index";
 
@@ -82,8 +82,20 @@ export const TICKET_FIXTURE: TicketFixture = {
 
 /** The public config the server would send: `toPublicConfig` of the validated system config. */
 export function publicConfigFixture(): unknown {
-  const v = validateConfig(structuredClone(systemConfig));
-  if (!v.valid) throw new Error(`system-config is invalid: ${v.errors.join("; ")}`);
+  // The Fixture Configuration with the call signs the driver specs and their screenshots use. The specs name these
+  // call signs in text, so they are fixed here instead of being read from the live Seed File (Req 14.7).
+  const cfg: SystemConfig = {
+    ...structuredClone(testConfig),
+    callSigns: {
+      "DUMP-01": { vehicleClass: "DUMP_TRUCK" },
+      "DUMP-02": { vehicleClass: "DUMP_TRUCK" },
+      "TEF-5690": { vehicleClass: "DUMP_TRUCK" },
+      "MIX-01": { vehicleClass: "READY_MIX" },
+      "MIX-02": { vehicleClass: "READY_MIX" },
+    },
+  };
+  const v = validateConfig(cfg);
+  if (!v.valid) throw new Error(`e2e driver config is invalid: ${v.errors.join("; ")}`);
   return toPublicConfig(v.config);
 }
 

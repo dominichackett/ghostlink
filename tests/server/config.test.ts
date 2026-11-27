@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { ConfigProvider, readMysqlEnv, type ConfigEvent } from "../../src/server/config-provider";
 
 const clone = (): SystemConfig => structuredClone(systemConfig) as SystemConfig;
@@ -82,11 +82,12 @@ describe("ConfigProvider", () => {
     expect(events.at(-1)?.type).toBe("CONFIG_RELOAD_FAILED");
   });
 
-  it("loads the real config file", async () => {
-    const p = new ConfigProvider({ snapshotPath: null }); // the Seed File through config-seed.ts
+  it("starts from a loader seed and activates it as SEED_FILE", async () => {
+    const p = new ConfigProvider({ snapshotPath: null, loader: async () => clone() });
     const cfg = await p.start();
     p.stop();
     expect(cfg.pour.volumeToleranceM3).toBe(0.5);
+    expect(p.source()).toBe("SEED_FILE");
   });
 });
 

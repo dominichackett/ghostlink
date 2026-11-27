@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { BeaconScheduler, type BeaconSettings } from "../../src/driver/beacon-scheduler";
 import { FrameAssembler } from "../../src/driver/frame-assembler";
 import type { GpsFix } from "../../src/driver/geo-service";

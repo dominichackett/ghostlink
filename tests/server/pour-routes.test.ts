@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { GET as pourList } from "../../src/app/api/pours/route";
 import { GET as pourGet } from "../../src/app/api/pours/[ticketId]/route";
 import { GET as auditGet } from "../../src/app/api/pours/[ticketId]/audit/route";

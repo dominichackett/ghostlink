@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { encodeFrame } from "../../src/protocol/frame";
 import { encodePourPayload } from "../../src/protocol/pour-payload";
 import { encodeTicketRefPayload } from "../../src/protocol/ticket-ref-payload";
@@ -26,7 +26,7 @@ function makeConfig(freeMinutes: number, rateCents: number) {
 
 function build(ticketId: number, s: Spec, i: number): Uint8Array {
   const h = {
-    callSign: "MIX-01", source: 1, destination: DestinationCode.CONCRETE_PLANT_1, lat: 10.5, lon: -61.5,
+    callSign: "TM-01", source: 1, destination: DestinationCode.CONCRETE_PLANT_1, lat: 10.5, lon: -61.5,
     timestamp: T0 + s.offset, seq: i + 1, status: StatusCode[s.kind] as StatusCodeValue,
   };
   if (s.kind === "POUR_COMPLETE")
@@ -37,7 +37,7 @@ function build(ticketId: number, s: Spec, i: number): Uint8Array {
 }
 
 const ticket = (ticketId: number): NewTicket => ({
-  ticketId, revision: 1, action: "ISSUE", callSign: "MIX-01", customer: "K", jobSite: "ARIMA", siteLat: 10.6, siteLon: -61.3,
+  ticketId, revision: 1, action: "ISSUE", callSign: "TM-01", customer: "K", jobSite: "ARIMA", siteLat: 10.6, siteLon: -61.3,
   mixDesign: "C25", volumeTenths: 60, batchTime: new Date(T0 * 1000), notes: "", ticketStatus: "SENT",
   deliveryState: "DELIVERED", createdAt: new Date(T0 * 1000), nextRetryAt: new Date(T0 * 1000),
 });

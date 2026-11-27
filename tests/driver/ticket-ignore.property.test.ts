@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import systemConfig from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { FrameAssembler, type AssembledFrame } from "../../src/driver/frame-assembler";
 import type { FixSource } from "../../src/driver/geo-service";
 import { MemoryStorage, Outbox } from "../../src/driver/outbox";

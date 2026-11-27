@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { InMemoryRepo } from "../../src/server/db/memory-repo";
 import { VolumeReportService } from "../../src/server/reports/volume-report";
 import { SyncHub } from "../../src/server/sync/sync-hub";
@@ -17,7 +17,7 @@ const base = validateConfig(structuredClone(systemConfig) as SystemConfig);
 if (!base.valid) throw new Error("default config invalid");
 
 const T0 = new Date("2025-01-01T10:00:00.000Z").getTime();
-const CALLS = ["MIX-01", "DMP-02", "MIX-03"] as const;
+const CALLS = ["TM-01", "DMP-02", "MIX-03"] as const;
 
 /** Oracle from the spec text (Req 32.2, 32.4, 32.5): internet iff presence and previous attempt was not internet. */
 const oracleChoice = (presence: boolean, prev: DeliveryTransport | undefined): DeliveryTransport =>
@@ -108,7 +108,7 @@ describe("Property 32: Ticket transport choice", () => {
         const svc = new TicketService({ repo, config, now: () => new Date(clock.ms) });
         sender.attach(svc);
         const created = await svc.create({
-          callSign: "MIX-01", customer: "Acme Builders", jobSite: "Chaguanas Site", siteLat: 10.5, siteLon: -61.4,
+          callSign: "TM-01", customer: "Acme Builders", jobSite: "Chaguanas Site", siteLat: 10.5, siteLon: -61.4,
           mixDesign: "M25", volumeM3: 6, batchTime: "2025-01-01T08:30:00Z", notes: "Gate B",
         });
         if (!created.ok) throw new Error("create failed");

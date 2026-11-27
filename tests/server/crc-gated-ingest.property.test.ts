@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { systemConfig } from "../../config/system-config";
+import { testConfig as systemConfig } from "../fixtures/test-config";
 import { CRC_LEN, OFFSET, PROTOCOL_VERSION } from "../../src/protocol/constants";
 import { crc16 } from "../../src/protocol/crc16";
 import { encodeFrame } from "../../src/protocol/frame";
