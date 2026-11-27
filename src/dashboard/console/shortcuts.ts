@@ -17,7 +17,11 @@ export interface ShortcutActions {
   toggleTheme: () => void;
   focusFleetFilter: () => void;
   openHelp: () => void;
+  openSettings: () => void;
 }
+
+/** The Settings Area (ghostlink-admin-maps Req 10.1). The header link and the `,` shortcut lead here. */
+export const SETTINGS_PATH = "/dashboard/settings";
 
 export interface ShortcutKeyEvent {
   key: string;
@@ -37,7 +41,7 @@ const POPUP_SELECTOR = '[role="menu"], [role="listbox"], [role="combobox"]';
  */
 export function resolveShortcut(e: ShortcutKeyEvent, dialogOpen = false, enabled = true): ShortcutId | null {
   // WCAG 2.1.4 Character Key Shortcuts (Req 49): with the "Single-key shortcuts" switch off, every character key
-  // shortcut (1-4, N, A, D, / and ?) is ignored. Esc and the grid keys are not character key shortcuts and are not
+  // shortcut (1-4, N, A, D, comma, / and ?) is ignored. Esc and the grid keys are not character key shortcuts and are not
   // handled here, so the switch does not touch them.
   if (!enabled) return null;
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return null;
@@ -59,6 +63,7 @@ export function runShortcut(id: ShortcutId, actions: ShortcutActions): void {
     case "toggle-theme": actions.toggleTheme(); break;
     case "focus-filter": actions.focusFleetFilter(); break;
     case "help": actions.openHelp(); break;
+    case "open-settings": actions.openSettings(); break;
     case "close":
     case "grid":
       break; // owned by the dialog and the grid
@@ -154,6 +159,7 @@ export function useConsoleShortcuts(actions: ShortcutActions): void {
 export function domShortcutActions(own: Pick<ShortcutActions, "newTicket" | "toggleTheme" | "openHelp">): ShortcutActions {
   return {
     ...own,
+    openSettings: () => { window.location.assign(SETTINGS_PATH); },
     focusPanel: (panel) => { focusPanelGrid(panel); },
     acknowledgeSelectedAlert: () => { acknowledgeSelectedAlert(); },
     focusFleetFilter: () => { focusFleetFilter(); },

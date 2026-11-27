@@ -1,0 +1,137 @@
+/* Signed-in Settings Area: a bar of facts and actions above a navigation column and a panel. The panel scrolls inside its
+   frame, so the page does not scroll at 1920x1080 or 1366x768 (Req 10.16). */
+.area {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
+  padding: var(--space-2) var(--space-4);
+  background: var(--color-surface);
+  border-bottom: var(--border-1) solid var(--color-border-subtle);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: var(--text-xs-lh);
+}
+
+.meta > div {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.meta dt {
+  color: var(--color-text-muted);
+  font-weight: var(--weight-medium);
+}
+
+.meta dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums slashed-zero;
+}
+
+.meta-error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.meta-error > svg {
+  flex: none;
+  color: var(--color-severity-critical);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-xs);
+}
+
+/* Header controls are 32 px tall, above the 24 px minimum of WCAG 2.5.8, as in the console header. */
+.actions button {
+  min-height: var(--size-row-max);
+  padding-inline: var(--space-3);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.notice {
+  font-weight: var(--weight-medium);
+}
+
+.action-error {
+  color: var(--color-severity-critical);
+  font-weight: var(--weight-medium);
+}
+
+.body {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+}
+
+.pane-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.pane-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  line-height: var(--text-lg-lh);
+}
+
+.pane-summary {
+  max-width: 80ch;
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm-lh);
+}
+
+/* Message of an entry that has no form in this version: text and icon, not colour alone. */
+.state {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  max-width: 80ch;
+  margin: 0;
+  padding: var(--space-4);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm-lh);
+  border-left: var(--border-3) dashed var(--color-border);
+}
+
+.state > svg {
+  flex: none;
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+}

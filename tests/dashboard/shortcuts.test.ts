@@ -26,6 +26,7 @@ function recorder() {
     toggleTheme: () => { calls.push("toggle-theme"); },
     focusFleetFilter: () => { calls.push("focus-filter"); },
     openHelp: () => { calls.push("help"); },
+    openSettings: () => { calls.push("open-settings"); },
   };
   return { calls, actions };
 }
@@ -34,7 +35,7 @@ describe("key mapping", () => {
   const expected: Record<string, ShortcutId> = {
     "1": "focus-alerts", "2": "focus-fleet", "3": "focus-tickets", "4": "focus-map",
     n: "new-ticket", N: "new-ticket", a: "acknowledge", A: "acknowledge", d: "toggle-theme", D: "toggle-theme",
-    "/": "focus-filter", "?": "help",
+    "/": "focus-filter", "?": "help", ",": "open-settings",
   };
 
   it("maps each key of the task to its shortcut", () => {
@@ -54,7 +55,7 @@ describe("key mapping", () => {
 
   it("runs exactly one action for every shortcut that the console owns", () => {
     const owned = SHORTCUTS.filter((s) => s.owner === "console");
-    expect(owned.map((s) => s.id)).toHaveLength(9);
+    expect(owned.map((s) => s.id)).toHaveLength(10);
     for (const s of owned) {
       const { calls, actions } = recorder();
       runShortcut(s.id, actions);
@@ -114,7 +115,7 @@ describe("one list for the handler and the help table", () => {
   });
 
   it("has an entry for every key of the task", () => {
-    expect(SHORTCUTS.map((s) => s.keys)).toEqual(["1", "2", "3", "4", "N", "A", "D", "/", "?", "Esc", "Arrows, Enter, Home, End"]);
+    expect(SHORTCUTS.map((s) => s.keys)).toEqual(["1", "2", "3", "4", "N", "A", "D", "/", "?", ",", "Esc", "Arrows, Enter, Home, End"]);
   });
 
   it("names a focus target for each focus shortcut", () => {
@@ -160,7 +161,7 @@ describe("single-key shortcuts switch", () => {
     const data = new Map<string, string>();
     return { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => { data.set(k, v); }, data };
   };
-  const CHARACTER_KEYS = ["1", "2", "3", "4", "n", "N", "a", "A", "d", "D", "/", "?"];
+  const CHARACTER_KEYS = ["1", "2", "3", "4", "n", "N", "a", "A", "d", "D", "/", "?", ","];
 
   it("is on by default", () => {
     expect(DEFAULT_SHORTCUTS_ENABLED).toBe(true);
@@ -247,5 +248,34 @@ describe("acknowledge the selected alert", () => {
 
   it("does nothing when there is no active alert", () => {
     expect(acknowledgeSelectedAlert(rootOf([]))).toBeNull();
+  });
+});
+
+// `,` opens the Settings Area and follows the single-key switch like the other character keys (ghostlink-admin-maps Req 10.1; WCAG 2.1.4).
+describe("comma opens Settings", () => {
+  const listenerFor = (on: boolean) => {
+    const { calls, actions } = recorder();
+    const listener = createShortcutListener(() => actions, { querySelector: () => null }, () => on);
+    const press = (target: object) => {
+      let prevented = false;
+      listener({ key: ",", target, defaultPrevented: false, preventDefault: () => { prevented = true; } } as unknown as KeyboardEvent);
+      return prevented;
+    };
+    return { calls, press };
+  };
+
+  it("runs the open-settings action and prevents the default when the switch is on", () => {
+    const { calls, press } = listenerFor(true);
+    expect(press({ tagName: "BODY" })).toBe(true);
+    expect(calls).toEqual(["open-settings"]);
+  });
+
+  it("does nothing when the switch is off, or while a field has focus", () => {
+    const off = listenerFor(false);
+    expect(off.press({ tagName: "BODY" })).toBe(false);
+    expect(off.calls).toEqual([]);
+    const typing = listenerFor(true);
+    expect(typing.press({ tagName: "INPUT" })).toBe(false);
+    expect(typing.calls).toEqual([]);
   });
 });

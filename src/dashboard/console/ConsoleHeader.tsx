@@ -1,14 +1,16 @@
 import { formatClockWithZone } from "../../copy/format";
-import { dashboardLabels } from "../../copy/terms";
+import { dashboardLabels, settingsLabels } from "../../copy/terms";
 import { ConnectionIndicator } from "../../ui/ConnectionIndicator";
 import { StatusLamp } from "../../ui/StatusLamp";
 import { ThemeToggle } from "../../ui/ThemeToggle";
 import { IconButton } from "../../ui/icons/IconButton";
+import { IconLink } from "../../ui/icons/IconLink";
 import type { DashboardTheme } from "../theme-store";
 import type { ListenControlView } from "./header-controls";
 import type { HeaderLamp, TxStationState } from "./header-status";
 import { RadioListenButton } from "./RadioListenButton";
 import { TransmitStationToggle } from "./TransmitStationToggle";
+import { SETTINGS_PATH } from "./shortcuts";
 import styles from "./ConsoleHeader.module.css";
 
 export interface ConsoleHeaderProps {
@@ -62,6 +64,8 @@ export function ConsoleHeader({
           theme={theme}
           onThemeChange={(next) => onThemeChange(next === "dash-light" ? "dash-light" : "dash-dark")}
         />
+        {/* `,` opens it too (shortcut `open-settings`, which the single-key switch turns off) (Req 10.1). */}
+        <IconLink href={SETTINGS_PATH} icon="settings" label={settingsLabels.openSettings} aria-keyshortcuts="," />
         <IconButton icon="keyboard" label={dashboardLabels.shortcutHelp} onClick={(e) => onOpenShortcuts(e.currentTarget)} />
       </div>
     </header>

@@ -3,7 +3,7 @@ import { readdirSync, statSync, existsSync } from "node:fs";
 import { join, sep } from "node:path";
 
 /** Allowed routes: `*` stands for any single or nested segment. */
-export const ROUTE_ALLOWLIST = ["/", "/driver", "/dashboard", "/styleguide", "/api/*"];
+export const ROUTE_ALLOWLIST = ["/", "/driver", "/dashboard", "/dashboard/settings", "/styleguide", "/api/*"];
 
 function walk(dir) {
   const out = [];

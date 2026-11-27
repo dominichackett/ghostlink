@@ -303,66 +303,66 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
 - [x] 14. Checkpoint - Admin account logic complete
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 15. Host Commands and Admin API routes
-  - [-] 15.1 Implement the Host Command prompt helper and `admin:create`
+- [x] 15. Host Commands and Admin API routes
+  - [x] 15.1 Implement the Host Command prompt helper and `admin:create`
     - Create `scripts/lib/host-prompt.ts` (hidden prompt in raw-mode stdin, `--password-stdin`, refusal of a `--password` argument with the reason) and `scripts/admin-create.ts` (reads the `MYSQL_*` variables, builds its own pool and `drizzle-account-repo`, calls `createFirstAccountFromHost`, exits non-zero when an account exists); add `admin:create` to `package.json`
     - _Requirements: 8.13, 8.14, 8.15, 8.16_
 
-  - [-] 15.2 Implement `admin:reset-password`
+  - [x] 15.2 Implement `admin:reset-password`
     - Create `scripts/admin-reset-password.ts` (`--username <name>`, same prompt helper, calls `resetPasswordFromHost`, exits non-zero for an unknown username); add `admin:reset-password` to `package.json`
     - _Requirements: 25.13, 25.14_
 
-  - [-]* 15.3 Write unit tests for the Host Commands
+  - [x]* 15.3 Write unit tests for the Host Commands
     - With injected prompt and in-memory repo: `--password` is refused, `--password-stdin` and prompt paths create or reset, `admin:create` fails when an account exists, reset of an unknown username fails and changes nothing, the audit actor is `host-cli` with the operating system user name
     - _Requirements: 8.13, 8.14, 8.15, 8.16, 25.13, 25.14_
 
-  - [-] 15.4 Implement admin HTTP guards and wire the admin service
+  - [x] 15.4 Implement admin HTTP guards and wire the admin service
     - Create `src/server/http/admin-handlers.ts`: body cap of 64 KB, `requireSession` (401), `requireCsrf` (header `X-GhostLink-CSRF` and `Origin`, 403), `requirePasswordChanged` (403 `PASSWORD_CHANGE_REQUIRED`, allowing status, sign-out and password change), status mapping 400/401/403/409/422/429/503, `Cache-Control: no-store`
     - Update `src/server/container.ts` with `registerAdmin(...)` (builds `AdminService`, starts session cleanup after migrations), and `server.ts` to delete incoming `x-ghostlink-remote-addr` and `x-ghostlink-https` headers and set both from the socket
     - _Requirements: 9.4, 9.13, 9.15, 12.6, 12.7, 12.8, 25.11_
 
-  - [-] 15.5 Implement the auth routes
+  - [x] 15.5 Implement the auth routes
     - Create `src/app/api/admin/status/route.ts`, `session/route.ts` (POST sign-in and DELETE sign-out, cookie flags `HttpOnly`, `SameSite=Strict`, `Path=/`, `Secure` on HTTPS) and `password/route.ts`
     - _Requirements: 9.1, 9.3, 9.4, 9.9, 12.1, 12.2, 25.12_
 
-  - [-] 15.6 Implement the account routes
+  - [x] 15.6 Implement the account routes
     - Create `src/app/api/admin/accounts/route.ts` (GET and POST), `accounts/[username]/route.ts` (PUT enable or disable, DELETE) and `accounts/[username]/reset-password/route.ts`; the Temporary Password appears only in the response of the create and reset requests
     - _Requirements: 12.2, 25.1, 25.3, 25.5, 25.6, 25.7, 25.8_
 
-  - [-] 15.7 Implement the config admin routes
+  - [x] 15.7 Implement the config admin routes
     - Create `src/app/api/admin/config/route.ts` (GET: every part with Bootstrap Settings, retired flags, reference counts) and `config/[part]/route.ts` and `[part]/[key]/route.ts` (POST, PUT, DELETE, retire, restore), delegating to `ConfigService.change` with the Actor from the Admin Session and the base Configuration Version from the body; no Actor field is read from the request
     - _Requirements: 11.9, 12.3, 12.4_
 
-  - [-] 15.8 Implement the audit route
+  - [x] 15.8 Implement the audit route
     - Create `src/app/api/admin/audit/route.ts` (GET, filters part, entity, Actor, date range, pages of at most 200), delegating to `ConfigService.listAudit`
     - _Requirements: 11.5, 12.5_
 
-  - [-]* 15.9 Write integration tests for the admin HTTP routes
+  - [x]* 15.9 Write integration tests for the admin HTTP routes
     - Status codes for each error path (missing session, bad CSRF token, bad origin, required password change, version conflict, validation error, lockout, MySQL unavailable), body size cap, `Cache-Control` header, cookie flags, a request body that carries an `operator` field is ignored, and the flow create first account on the host, sign in, change password, create account, change a setting, read the audit with the right actors
     - _Requirements: 9.3, 9.15, 11.9, 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.7, 12.8, 12.9, 25.11_
 
-- [~] 16. Checkpoint - Admin API complete
+- [x] 16. Checkpoint - Admin API complete
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 17. Settings Area UI
-  - [~] 17.1 Implement the settings descriptor registry and unit conversion
+  - [-] 17.1 Implement the settings descriptor registry and unit conversion
     - Create `src/dashboard/settings/parts.ts` (per-part descriptors: id, kind, fields with unit/input type/min/max/step/hint, identity field) and `src/dashboard/settings/units.ts` (`displayToStored`/`storedToDisplay` per unit)
     - _Requirements: 7.6, 7.7, 7.10_
 
-  - [~] 17.2 Implement the admin API client and primitive additions
+  - [-] 17.2 Implement the admin API client and primitive additions
     - Create `src/dashboard/settings/admin-api.ts` (typed client that sends `X-GhostLink-CSRF` from the status response and `baseVersion`, and maps status codes to messages in `src/copy/terms.ts`)
     - Extend `src/ui/primitives/ToggleGroup.tsx` with `unavailable?: {description}` per option and `size?: "default" | "compact"`; extend `src/ui/primitives/Dialog.tsx` with a `size="map"` variant; add `settings` and the icons the Accounts section needs to `src/ui/icons/registry.ts`
     - _Requirements: 10.6, 10.7, 25.4_
 
-  - [~] 17.3 Implement the sign-in form
+  - [-] 17.3 Implement the sign-in form
     - Create `src/dashboard/settings/SignInForm.tsx`: Admin Username and password fields, the same generic error for every 401, Lockout end time in 24-hour America/Port_of_Spain time, and the no-account notice that names `npm run admin:create`; register screen `SettingsSignIn`
     - _Requirements: 8.17, 9.2, 9.22, 10.10_
 
-  - [~] 17.4 Implement the password change form
+  - [-] 17.4 Implement the password change form
     - Create `src/dashboard/settings/ChangePasswordForm.tsx`: current password, new password twice, policy hints and the 422 message on the field; used for the forced change (only this form and Sign out are shown) and for the voluntary change; register screen `SettingsPassword`
     - _Requirements: 25.11, 25.12_
 
-  - [~] 17.5 Implement `SettingsRoot` and the `SettingsArea` shell
+  - [-] 17.5 Implement `SettingsRoot` and the `SettingsArea` shell
     - Create `src/dashboard/settings/SettingsRoot.tsx` (reads `/api/admin/status`, renders the sign-in form, the password change form or the area, returns to sign-in on 401) and `SettingsArea.tsx` (navigation of the 15 parts plus Accounts and Audit, header with version, source, last change, the signed-in Admin Username, Change password and Sign out); create `src/app/dashboard/settings/page.tsx`; register screen `Settings`; add the console header link and the `,` shortcut in `shortcuts.ts` and `ShortcutHelp`
     - _Requirements: 10.1, 10.2, 10.9, 10.12, 10.17_
 

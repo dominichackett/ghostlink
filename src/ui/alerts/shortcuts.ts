@@ -12,6 +12,7 @@ export type ShortcutId =
   | "toggle-theme"
   | "focus-filter"
   | "help"
+  | "open-settings"
   | "close"
   | "grid";
 
@@ -38,6 +39,8 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { id: "toggle-theme", keys: "D", action: "Toggle dark and light theme", match: ["d"], owner: "console" },
   { id: "focus-filter", keys: "/", action: "Focus the fleet filter", match: ["/"], owner: "console" },
   { id: "help", keys: "?", action: "Open the shortcut help overlay", match: ["?"], owner: "console" },
+  // A single character key, so the "Single-key shortcuts" switch turns it off like the others (WCAG 2.1.4, ghostlink-admin-maps Req 10.1).
+  { id: "open-settings", keys: ",", action: "Open Settings", match: [","], owner: "console" },
   // The Radix Dialog closes itself on Escape, so every overlay of the console closes the same way.
   { id: "close", keys: "Esc", action: "Close the dialog or overlay", match: ["Escape"], owner: "dialog" },
   // Handled by the grid or map that has focus (`DataTable`, the alert rows and MapLibre).

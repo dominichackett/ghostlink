@@ -35,7 +35,7 @@ test("SH-1 to SH-9: shortcut help, the single-key switch and the screen reader n
     await toTop(nvda);
     for (let i = 0; i < 34; i += 1) await nvda.next();
   }, 1000);
-  expectSaid("SH-2 table", table, /table, with 12 rows and 2 columns/);
+  expectSaid("SH-2 table", table, /table, with 13 rows and 2 columns/);
   // The headers are "Key" and "Action" in the markup and drawn in capitals by CSS. Chrome exposes the drawn text, so NVDA
   // says "KEY" and "ACTION".
   expectSaid("SH-2 headers", table, /row 1, column 1, KEY/);

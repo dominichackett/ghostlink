@@ -1,0 +1,93 @@
+/* Card of the sign-in form, the password form and the notices of the Settings Area. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  box-sizing: border-box;
+  width: min(var(--size-dialog-width), 100%);
+  padding: var(--space-6);
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: var(--border-1) solid var(--color-border-subtle);
+  border-radius: var(--radius-1);
+}
+
+/* Inside a dialog the dialog draws the frame. */
+.card[data-embedded="true"] {
+  width: 100%;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+  line-height: var(--text-lg-lh);
+}
+
+.intro {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  line-height: var(--text-sm-lh);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: flex-end;
+}
+
+/* Message of a failed request. It carries an icon and text, so it is not conveyed by colour alone. */
+.error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--text-sm-lh);
+  border-left: var(--border-3) solid var(--color-severity-critical);
+}
+
+.error > svg {
+  flex: none;
+  margin-top: var(--space-1);
+  color: var(--color-severity-critical);
+}
+
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--text-sm-lh);
+}
+
+.notice > svg {
+  flex: none;
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+}
+
+/* The command to run on the server PC. */
+.command {
+  padding: 0 var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  background: var(--color-surface-raised);
+  border: var(--border-1) solid var(--color-border);
+  border-radius: var(--radius-1);
+  overflow-wrap: anywhere;
+}

@@ -67,6 +67,22 @@
   overflow-wrap: anywhere;
 }
 
+/* Compact group for a control cluster on a map: 32 px items, above the 24 px minimum of WCAG 2.5.8. */
+.item[data-size="compact"] {
+  min-height: var(--size-row-max);
+}
+
+/* An unavailable option stays focusable and readable. A dashed border and muted text show it by shape as well as colour. */
+.item[data-unavailable="true"] {
+  color: var(--color-text-muted);
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.item[data-unavailable="true"]:hover {
+  background: transparent;
+}
+
 .group[data-invalid="true"] {
   outline: var(--border-2) solid var(--color-severity-critical);
   outline-offset: var(--space-1);

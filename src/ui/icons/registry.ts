@@ -6,7 +6,7 @@
 import {
   ArrowRight, ArrowUp, Check, X, ChevronUp, ChevronDown, ChevronRight, Menu, Sun, Moon, Navigation,
   MapPin, RadioTower, Wifi, Satellite, Pause, Play, Clock, Search, RefreshCw, Plus, Pencil,
-  Send, Ticket, Keyboard, Crosshair, Minus,
+  Send, Ticket, Keyboard, Crosshair, Minus, Settings, Users, LogOut, KeyRound, Trash2, Copy,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -43,6 +43,13 @@ export const LUCIDE_ICONS = {
   keyboard: Keyboard,
   crosshair: Crosshair,
   minus: Minus,
+  settings: Settings,
+  // Accounts section of Settings: the list, sign out, password reset, delete and copy of a Temporary Password.
+  users: Users,
+  "log-out": LogOut,
+  "key-round": KeyRound,
+  "trash-2": Trash2,
+  copy: Copy,
 } as const satisfies Record<string, LucideIcon>;
 
 export type LucideIconId = keyof typeof LUCIDE_ICONS;

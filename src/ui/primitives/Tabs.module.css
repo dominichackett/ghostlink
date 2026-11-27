@@ -41,3 +41,62 @@
   outline: var(--size-focus-width) solid var(--color-focus);
   outline-offset: var(--size-focus-offset);
 }
+
+/* Vertical tabs (Settings navigation): the list is a column of --layout-nav width and the panel fills the rest and
+   scrolls inside its own frame, so the page does not scroll (Req 10.16). The active edge moves to the inline start. */
+.root[data-orientation="vertical"] {
+  display: grid;
+  grid-template-columns: var(--layout-nav) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+
+.root[data-orientation="vertical"] > .list {
+  flex-direction: column;
+  gap: 0;
+  min-height: 0;
+  overflow-y: auto;
+  border-right: var(--border-1) solid var(--color-border-subtle);
+  border-bottom: 0;
+}
+
+.root[data-orientation="vertical"] .trigger {
+  min-height: var(--size-row-max);
+  padding-block: var(--space-2);
+  text-align: start;
+  border-bottom: 0;
+  border-left: var(--border-3) solid transparent;
+}
+
+.root[data-orientation="vertical"] .trigger[data-state="active"] {
+  font-weight: var(--weight-bold);
+  background: var(--color-surface-raised);
+  border-left-color: var(--color-accent);
+}
+
+.root[data-orientation="vertical"] .trigger:focus-visible {
+  outline-offset: calc(var(--size-focus-width) * -1);
+}
+
+.root[data-orientation="vertical"] > .panel {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+}
+
+.root[data-orientation="vertical"] > .panel[data-state="inactive"] {
+  display: none;
+}
+
+/* Narrow screens (WCAG 1.4.10): the list goes above the panel and the page scrolls. */
+@media (width < 800px) {
+  .root[data-orientation="vertical"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+  }
+
+  .root[data-orientation="vertical"] > .list {
+    border-right: 0;
+    border-bottom: var(--border-1) solid var(--color-border-subtle);
+  }
+}

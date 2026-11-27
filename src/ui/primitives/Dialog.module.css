@@ -23,6 +23,10 @@
   width: min(calc(var(--size-dialog-width) * 2.25), calc(100vw - var(--space-6)));
 }
 
+.content[data-size="map"] {
+  width: min(var(--size-dialog-map-width), calc(100vw - var(--space-6)));
+}
+
 .header {
   display: flex;
   align-items: flex-start;

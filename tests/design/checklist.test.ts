@@ -41,9 +41,10 @@ describe("UI Review Checklist (Req 50.1)", () => {
 });
 
 describe("screen registry and review check", () => {
-  it("registers the 16 screens with unique ids", () => {
-    expect(SCREENS).toHaveLength(16);
-    expect(new Set(SCREENS.map((s) => s.id)).size).toBe(16);
+  it("registers the 19 screens with unique ids", () => {
+    // 16 screens of the radio-kiro spec and SettingsSignIn, SettingsPassword and Settings of ghostlink-admin-maps.
+    expect(SCREENS).toHaveLength(19);
+    expect(new Set(SCREENS.map((s) => s.id)).size).toBe(19);
   });
 
   it("fails for a missing or unticked record and passes for a ticked one", () => {

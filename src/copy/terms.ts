@@ -433,7 +433,7 @@ export const shortcutHelpLabels = {
   stateOn: "ON",
   stateOff: "OFF",
   offNotice:
-    "Single-key shortcuts are off. The keys 1, 2, 3, 4, N, A, D, / and ? do nothing. Turn the switch on to use them. " +
+    "Single-key shortcuts are off. The keys 1, 2, 3, 4, N, A, D, comma, / and ? do nothing. Turn the switch on to use them. " +
     "Esc and the grid keys still work.",
   screenReaderNote:
     "Screen reader users: NVDA keeps these keys for its own navigation in browse mode. Press NVDA+Space to switch to focus mode, " +
@@ -865,4 +865,112 @@ export const referenceMessages = {
     `Return reason ${code} is referenced by ${perTable(used)}. Retire the reason instead of deleting it.`,
   returnReasonCodeFixed: (code: string) =>
     `Code of return reason ${code} is its permanent key. Add a new reason with the new code and retire this one.`,
+} as const;
+
+// Settings Area (ghostlink-admin-maps Req 8.17, 9.2, 9.22, 10.1, 10.9-10.13, 10.17, 25.11, 25.12). Button labels are upper
+// case. Messages follow object, condition, action. `Admin username` is the term for the sign-in name, `administrator` the person.
+export const settingsLabels = {
+  title: "GHOSTLINK SETTINGS",
+  pageTitle: "Settings",
+  /** Name of the console header link and the `,` shortcut action. */
+  openSettings: "Settings",
+  backToConsole: "Console",
+  mainLabel: "Settings",
+  navLabel: "Configuration parts",
+  accountsEntry: "Accounts",
+  auditEntry: "Audit",
+  version: "VERSION",
+  source: "SOURCE",
+  lastChange: "LAST CHANGE",
+  lastChangeNone: "none yet",
+  signedInAs: "SIGNED IN AS",
+  changePassword: "CHANGE PASSWORD",
+  signOut: "SIGN OUT",
+  retry: "RETRY",
+  cancel: "CANCEL",
+  checking: "Settings is checking the administrator session. Wait a moment.",
+  unavailable:
+    "Settings needs the database. MySQL is unavailable, so Settings cannot sign in or save. " +
+    "The Dispatch Dashboard continues with the Config Source in use. Retry when the server has reconnected.",
+  offline: "Settings is offline. The GhostLink server was not reached. Check the network connection, then retry.",
+  /** Content pane of an entry whose form this version of Settings does not include yet. */
+  entryMissing: (label: string) => `${label}: the form is not part of this version of Settings. Update GhostLink to edit it.`,
+  /** Header values while the configuration is loading or could not be read. */
+  metaLoading: "loading",
+  metaError: "not loaded",
+  metaErrorMessage: (message: string) => `Configuration version and source could not be read. ${message}`,
+  lastChangeOlder: "none in the last 1,000 audit entries",
+  accountsSummary: "Administrator accounts. Every enabled administrator can change every part and manage every account.",
+  auditSummary: "Who changed which setting, when, and from which value to which value.",
+  signOutFailed: (message: string) => `Sign-out failed. ${message}`,
+  /** Footer note: every time in Settings is 24-hour in this zone (Req 48.5). */
+  zoneNote: "Times are 24-hour, America/Port_of_Spain.",
+} as const;
+
+export const signInLabels = {
+  title: "ADMINISTRATOR SIGN-IN",
+  intro: "Sign in with your administrator account to change the configuration.",
+  username: "Admin username",
+  password: "Password",
+  submit: "SIGN IN",
+  submitting: "SIGNING IN",
+  usernameEmpty: "Admin username is empty. Enter your admin username.",
+  passwordEmpty: "Password is empty. Enter your password.",
+  noAccountTitle: "NO ADMINISTRATOR EXISTS",
+  noAccount: {
+    before: "No administrator account exists, so nobody can sign in. Run ",
+    command: "npm run admin:create",
+    after: " on the server PC to create the first administrator, then reload this page.",
+  },
+  /** Lockout, with the time at which signing in is possible again (Req 9.22). */
+  lockedUntil: (time: string) =>
+    `Sign-in is locked for this account after repeated failures. Try again at ${time}, or ask another administrator to reset the password.`,
+} as const;
+
+export const passwordLabels = {
+  titleForced: "CHANGE PASSWORD TO CONTINUE",
+  titleVoluntary: "CHANGE PASSWORD",
+  introForced: "An administrator set a temporary password for this account. Choose a new password before anything else. Only this form and Sign out are available.",
+  introVoluntary: "Choose a new password. Every other session of this account ends when you save.",
+  current: "Current password",
+  next: "New password",
+  repeat: "New password again",
+  policy: "10 to 128 characters. Not a common password. Not your admin username. No other rules.",
+  submit: "CHANGE PASSWORD",
+  submitting: "CHANGING PASSWORD",
+  cancel: "CANCEL",
+  signOut: "SIGN OUT",
+  currentEmpty: "Current password is empty. Enter your current password.",
+  nextEmpty: "New password is empty. Enter a new password.",
+  repeatEmpty: "New password again is empty. Enter the new password a second time.",
+  mismatch: "The two new passwords differ. Enter the same new password in both fields.",
+  changed: "Password changed. Other sessions of this account have ended.",
+} as const;
+
+/**
+ * Messages of the Admin API client by HTTP status (Req 8.19, 9.2, 9.13, 9.15, 9.17, 12.6). Status 0 is a request that
+ * got no response. For 400, 404, 422 and most 403 and 409 the server's own message names the field and the rule, so the
+ * client shows it; these are the messages for when it sends none, and the fixed ones that the client must not leave to a
+ * server text (the generic 401 of the sign-in form, Req 9.2).
+ */
+export const adminMessages = {
+  network: "The GhostLink server was not reached. Check the network connection, then retry.",
+  signInFailed:
+    "Sign-in failed. The username or password is not correct. Check both, or ask another administrator to reset the password.",
+  sessionEnded: "The administrator session ended. Sign in again.",
+  csrf: "The request failed the cross-site check. Reload Settings and try again.",
+  passwordChangeRequired: "The password must be changed before anything else. Change the password, then try again.",
+  forbidden: "The request was refused. Reload Settings and try again.",
+  notFound: "The item does not exist. Reload Settings and try again.",
+  badRequest: "The request was not understood. Reload Settings and try again.",
+  invalid: "A value is not accepted. Correct the marked fields and save again.",
+  conflict: "The change conflicts with the current state. Reload the current values and try again.",
+  versionConflict: (actor: string | null, time: string | null) =>
+    `The configuration changed ${actor ? `by ${actor} ` : ""}${time ? `at ${time} ` : ""}after you loaded it. Reload the current values, then make the change again.`,
+  locked: (time: string) =>
+    `Sign-in is locked for this account after repeated failures. Try again at ${time}, or ask another administrator to reset the password.`,
+  lockedNoTime: "Sign-in is locked for this account after repeated failures. Try again in a few minutes.",
+  databaseUnavailable:
+    "The database is unavailable. Settings needs MySQL. The Dispatch Dashboard continues with the Config Source in use. Retry when the server has reconnected.",
+  server: "The server could not complete the request. Retry, then check the server log.",
 } as const;

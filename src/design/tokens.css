@@ -59,6 +59,7 @@
   --size-focus-width: 3px;
   --size-focus-offset: 2px;
   --size-dialog-width: 512px;
+  --size-dialog-map-width: 1080px;
   --size-stack-panel: 320px;
   --size-menu-min: 160px;
   --size-select-min: 128px;
@@ -75,6 +76,7 @@
   --layout-header: 40px;
   --layout-footer: 24px;
   --layout-gap: 8px;
+  --layout-nav: 240px;
   --layout-rows-a: 62fr 38fr;
   --layout-rows-b: 54fr 46fr;
   --layout-rows-c: 56fr 44fr;
@@ -91,6 +93,7 @@
     --layout-header: 40px;
     --layout-footer: 24px;
     --layout-gap: 8px;
+    --layout-nav: 240px;
     --layout-rows-a: 400px 1fr;
     --layout-rows-b: 300px 1fr;
     --layout-rows-c: 400px 1fr;

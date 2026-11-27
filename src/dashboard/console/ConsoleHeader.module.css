@@ -59,7 +59,8 @@
 }
 
 /* Header controls are 32 px tall to fit the 40 px header, above the 24 px minimum of WCAG 2.5.8. */
-.controls button {
+.controls button,
+.controls a {
   flex: none;
   min-width: var(--size-row-max);
   min-height: var(--size-row-max);

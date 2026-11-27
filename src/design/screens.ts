@@ -42,4 +42,8 @@ export const SCREENS: readonly ScreenEntry[] = [
     module: "src/dashboard/panels/TonnageCorrectionDialog.tsx",
   },
   { id: "ShortcutHelp", app: "dashboard", module: "src/ui/alerts/ShortcutHelp.tsx" },
+  // Settings Area (ghostlink-admin-maps tasks 17.3 to 17.5). Reached at /dashboard/settings.
+  { id: "SettingsSignIn", app: "dashboard", module: "src/dashboard/settings/SignInForm.tsx" },
+  { id: "SettingsPassword", app: "dashboard", module: "src/dashboard/settings/ChangePasswordForm.tsx" },
+  { id: "Settings", app: "dashboard", module: "src/dashboard/settings/SettingsArea.tsx" },
 ];

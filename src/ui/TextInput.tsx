@@ -2,7 +2,7 @@
 import styles from "./TextInput.module.css";
 
 export interface TextInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "size" | "type"> {
-  type?: "text" | "search" | "tel" | "email";
+  type?: "text" | "search" | "tel" | "email" | "password";
   /** Unit shown as a suffix inside the field, for example `t` or `m³` (Req 49.3). */
   unit?: string;
 }

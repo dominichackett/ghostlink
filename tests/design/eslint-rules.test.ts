@@ -102,7 +102,7 @@ describe("emoji pattern", () => {
 
 describe("route allowlist", () => {
   it("accepts the allowed routes and rejects others", () => {
-    for (const r of ["/", "/driver", "/dashboard", "/styleguide", "/api/health", "/api/tickets/1"]) {
+    for (const r of ["/", "/driver", "/dashboard", "/dashboard/settings", "/styleguide", "/api/health", "/api/tickets/1"]) {
       expect(isAllowedRoute(r)).toBe(true);
     }
     for (const r of ["/landing", "/welcome", "/about", "/apix"]) expect(isAllowedRoute(r)).toBe(false);

@@ -1,11 +1,19 @@
+import { useId } from "react";
 import * as RadixToggleGroup from "@radix-ui/react-toggle-group";
 import { Icon } from "../icons/Icon";
 import { cx } from "../cx";
+import { VisuallyHidden } from "./VisuallyHidden";
 import styles from "./Toggle.module.css";
 
 export interface ToggleGroupOption {
   value: string;
   label: string;
+  /**
+   * Marks the option as not available now, for example a map type whose tileset is not installed. The button is not
+   * `disabled`: it stays in the roving focus order with `aria-disabled="true"` and the description as its accessible
+   * description, so a keyboard or screen reader user can read why it is off. Choosing it does nothing.
+   */
+  unavailable?: { description: string };
 }
 
 export interface ToggleGroupProps {
@@ -20,19 +28,46 @@ export interface ToggleGroupProps {
   describedBy?: string;
   disabled?: boolean;
   className?: string;
+  /** `compact` items are 32 px high (`--size-row-max`), for a control cluster on a map. Default items are 48 px. */
+  size?: "default" | "compact";
+}
+
+function Item({ option, size }: { option: ToggleGroupOption; size: "default" | "compact" }) {
+  const descriptionId = useId();
+  const off = option.unavailable;
+  return (
+    <RadixToggleGroup.Item
+      value={option.value}
+      className={cx(styles.toggle, styles.choice, styles.item)}
+      data-size={size === "compact" ? "compact" : undefined}
+      data-unavailable={off ? "true" : undefined}
+      aria-disabled={off ? "true" : undefined}
+      aria-describedby={off ? descriptionId : undefined}
+    >
+      <span className={styles.mark} aria-hidden="true">
+        <Icon id="check" size="sm" />
+      </span>
+      <span>{option.label}</span>
+      {off ? <VisuallyHidden id={descriptionId}>{off.description}</VisuallyHidden> : null}
+    </RadixToggleGroup.Item>
+  );
 }
 
 /**
- * Single-choice button group on Radix ToggleGroup (Req 41.4). Each button is at least 48 px high. The checked button has
- * an accent fill and border and a check icon, so it differs from the others by shape as well as colour (Req 49.3).
+ * Single-choice button group on Radix ToggleGroup (Req 41.4). Each button is at least 48 px high, or 32 px with
+ * `size="compact"`. The checked button has an accent fill and border and a check icon, so it differs from the others by
+ * shape as well as colour (Req 49.3). Radix renders it as `role="radiogroup"` with `role="radio"` items.
  */
-export function ToggleGroup({ options, value, onValueChange, label, invalid, describedBy, disabled, className }: ToggleGroupProps) {
+export function ToggleGroup({
+  options, value, onValueChange, label, invalid, describedBy, disabled, className, size = "default",
+}: ToggleGroupProps) {
+  const unavailable = new Set(options.filter((o) => o.unavailable).map((o) => o.value));
   return (
     <RadixToggleGroup.Root
       type="single"
       value={value ?? ""}
       onValueChange={(v) => {
-        if (v) onValueChange(v);
+        if (v && !unavailable.has(v)) onValueChange(v);
       }}
       className={cx(styles.group, className)}
       aria-label={label}
@@ -40,15 +75,11 @@ export function ToggleGroup({ options, value, onValueChange, label, invalid, des
       aria-describedby={describedBy}
       data-invalid={invalid ? "true" : undefined}
       data-severity={invalid ? "critical" : undefined}
+      data-size={size === "compact" ? "compact" : undefined}
       disabled={disabled}
     >
       {options.map((o) => (
-        <RadixToggleGroup.Item key={o.value} value={o.value} className={cx(styles.toggle, styles.choice, styles.item)}>
-          <span className={styles.mark} aria-hidden="true">
-            <Icon id="check" size="sm" />
-          </span>
-          <span>{o.label}</span>
-        </RadixToggleGroup.Item>
+        <Item key={o.value} option={o} size={size} />
       ))}
     </RadixToggleGroup.Root>
   );
