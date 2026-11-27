@@ -222,61 +222,61 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 13. Admin accounts, passwords and sessions: server logic
-  - [-] 13.1 Implement username rules and the common password list
+  - [x] 13.1 Implement username rules and the common password list
     - Create `src/server/admin/username.ts`: `normaliseUsername` (lowercase), `validateUsername` (pattern `^[a-z0-9][a-z0-9._-]{2,31}$`, reserved `system` and `host-cli`)
     - Create `src/server/admin/common-passwords.ts`: a `Set` of at least 200 lowercase entries of 10 or more characters, and `isCommonPassword(p)` (case-insensitive)
     - _Requirements: 8.2, 8.3, 8.4, 8.5, 8.8_
 
-  - [-]* 13.2 Write property test for the username rule
+  - [x]* 13.2 Write property test for the username rule
     - **Property 22: Username validation predicate**
     - **Validates: Requirements 8.2, 8.3, 8.4, 8.21**
 
-  - [-] 13.3 Implement the password module
+  - [x] 13.3 Implement the password module
     - Create `src/server/admin/password.ts`: `normalisePassword` (NFKC), `validatePasswordPolicy(password, username)` (10 to 128 characters, not common, not equal to the username without case), `hashPassword` and `verifyPassword` with `crypto.scrypt` (N=131072, r=8, p=1, 16-byte salt, `maxmem` 256 MiB, stored as `scrypt$N$r$p$salt$hash`), `needsRehash`, `generateTemporaryPassword` (16 characters, `crypto.randomInt`), and a semaphore of 2 concurrent hashes
     - Add a test-only cost override (N=16) as a parameter, not a global
     - _Requirements: 8.6, 8.7, 8.9, 8.10, 8.11, 25.3_
 
-  - [-]* 13.4 Write property test for the password policy predicate
+  - [x]* 13.4 Write property test for the password policy predicate
     - **Property 9: Password policy predicate**
     - **Validates: Requirements 8.6, 8.8, 8.20**
 
-  - [-]* 13.5 Write property test for the password hash round trip
+  - [x]* 13.5 Write property test for the password hash round trip
     - **Property 10: Password hash round trip**
     - **Validates: Requirements 8.9, 8.10, 8.11**
 
-  - [-] 13.6 Implement the per-account lockout state machine
+  - [x] 13.6 Implement the per-account lockout state machine
     - Create `src/server/admin/lockout.ts`: pure `attempt(state, ok, now)` over `{failedCount, lockedUntil}`, five consecutive failures lock for 15 minutes, success resets the count
     - _Requirements: 9.16, 9.17, 9.18, 9.19, 9.20_
 
-  - [-]* 13.7 Write property test for the lockout state machine
+  - [x]* 13.7 Write property test for the lockout state machine
     - **Property 11: Lockout is per account, starts on the fifth consecutive failure and clears on success**
     - **Validates: Requirements 9.16, 9.17, 9.19, 9.20**
 
-  - [-] 13.8 Implement the pure session module
+  - [x] 13.8 Implement the pure session module
     - Create `src/server/admin/session.ts`: `newToken` (32 random bytes, base64url), `hashToken` (SHA-256 hex), `csrfFor(token)` (HMAC-SHA-256), `evaluateSession(row, accountEnabled, now)` returning `valid`, `idle`, `absolute` or `disabled`, with the 15-minute and 8-hour limits and an injected clock
     - _Requirements: 9.5, 9.6, 9.7, 9.14, 9.23_
 
-  - [-]* 13.9 Write property test for session validity
+  - [x]* 13.9 Write property test for session validity
     - **Property 12: Session validity is a pure function of time and account state**
     - **Validates: Requirements 9.6, 9.7, 9.23**
 
-  - [~] 13.10 Implement the account rules
+  - [-] 13.10 Implement the account rules
     - Create `src/server/admin/account-rules.ts`: pure `planAccountChange(accounts, op)` for create, enable, disable and delete, returning the new list or a refusal (`LAST_ENABLED_ADMIN`, `DUPLICATE`, `NOT_FOUND`, `RESERVED`)
     - _Requirements: 8.5, 25.2, 25.8_
 
-  - [ ]* 13.11 Write property test for the last administrator rule
+  - [-]* 13.11 Write property test for the last administrator rule
     - **Property 23: At least one enabled administrator always remains**
     - **Validates: Requirements 25.8, 25.9, 25.18**
 
-  - [~] 13.12 Define `AccountRepo` and the in-memory implementation
+  - [-] 13.12 Define `AccountRepo` and the in-memory implementation
     - Create `src/server/admin/account-repo.ts` (transaction-scoped interface: `lockEnabledAccounts`, `findByUsername`, `list`, `insert`, `update`, `delete`, `insertSession`, `findSessionByHash`, `touchSession`, `deleteSession`, `deleteSessionsOf(accountId, exceptSessionId?)`, `deleteExpired(now)`, `appendAudit`) and `memory-account-repo.ts`
     - _Requirements: 8.1, 9.5, 9.18_
 
-  - [~] 13.13 Implement the Drizzle `AccountRepo`
+  - [-] 13.13 Implement the Drizzle `AccountRepo`
     - Create `src/server/admin/drizzle-account-repo.ts` over the `admin_accounts` and `admin_sessions` tables of task 3.1, with `SELECT ... FOR UPDATE` in `lockEnabledAccounts` and a delete that relies on the cascade for sessions
     - _Requirements: 8.1, 9.5, 9.18, 25.9_
 
-  - [ ]* 13.14 Write MySQL integration test for the Drizzle account repo
+  - [-]* 13.14 Write MySQL integration test for the Drizzle account repo
     - Gated by `MYSQL_TEST_URL`, skipped otherwise: unique username without case, lockout state survives a new connection, session rows hold only a digest, the cascade on delete, `deleteExpired`, and two concurrent disables of the last two administrators
     - _Requirements: 8.1, 9.5, 9.12, 9.18, 25.9_
 
