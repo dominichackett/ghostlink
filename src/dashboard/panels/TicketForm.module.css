@@ -1,23 +1,34 @@
 /* Two columns in the map-size dialog: the fields on the left, the Site select and the Pin Picker on the right. At a
-   viewport of 1366 by 768 everything fits with no scroll in the dialog (`ticketFormBudget`, Req 22.2). Below the height
-   the dialog needs, the dialog scrolls inside itself and the page never scrolls (Req 22.4). */
+   viewport of 1366 by 768 everything fits with no scroll in the dialog, also with one validation message shown
+   (`ticketFormBudget`, Req 22.2). Below the height the dialog needs, the columns scroll inside the dialog, the actions
+   stay in view and the page never scrolls (Req 22.4). */
 .form {
   display: flex;
+  flex: 0 1 auto;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-3);
+  min-height: 0;
 }
 
+/* The columns are the only part that scrolls, and only when the viewport is shorter than the dialog needs (Req 22.4).
+   The actions stay below them and are never clipped. The padding and the equal negative margin keep the focus ring of
+   an edge control inside the scroll box. */
 .columns {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-6);
   align-items: stretch;
+  min-height: 0;
+  margin: calc(-1 * var(--space-1));
+  padding: var(--space-1);
+  overflow-y: auto;
 }
+
 
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3) var(--space-5);
+  gap: var(--space-2) var(--space-5);
   align-content: start;
 }
 

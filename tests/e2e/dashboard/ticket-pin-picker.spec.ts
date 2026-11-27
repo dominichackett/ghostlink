@@ -653,6 +653,44 @@ test.describe("layout", () => {
     }
   });
 
+  test("with a validation message the dialog still fits 1366 by 768 and the actions are not clipped (Req 22.2)", async ({ page }, testInfo) => {
+    await openCreate(page, testInfo);
+    await settled(page);
+    await page.setViewportSize({ width: 1366, height: 768 });
+    const d = dialog(page);
+    await d.getByRole("combobox", { name: "Call sign", exact: true }).click();
+    await page.getByRole("option", { name: "MIX-02", exact: true }).click();
+    await d.getByLabel("Customer", { exact: true }).fill("Maharaj Homes");
+    await d.getByLabel("Job site", { exact: true }).fill("Couva Pour Site");
+    await latField(page).fill("95");
+    await lonField(page).fill("-61.45");
+    await d.getByLabel("Mix design", { exact: true }).fill("C25");
+    await d.getByLabel("Volume", { exact: true }).fill("6.5");
+    await d.getByRole("button", { name: "CREATE TICKET", exact: true }).click();
+    await expect(dialog(page).locator('[data-part="field-error"]')).toHaveCount(1);
+    await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+    await expectNoScroll(page);
+    const m = await dialog(page).evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const actions = Array.from(el.querySelectorAll<HTMLElement>("button")).filter((b) => /CREATE TICKET|CLOSE|CANCEL/i.test(b.textContent ?? ""));
+      const columns = el.querySelector<HTMLElement>("form > div");
+      return {
+        h: box.height, sh: el.scrollHeight, ch: el.clientHeight,
+        columnsScroll: columns ? columns.scrollHeight - columns.clientHeight : -1,
+        clipped: actions.filter((b) => { const r = b.getBoundingClientRect(); return r.bottom > box.bottom + 0.5 || r.top < box.top; }).length,
+        actionCount: actions.length,
+      };
+    });
+    const budget = ticketFormBudget({ width: 1366, height: 768 });
+    expect(budget.fitsWithError).toBe(true);
+    expect(m.actionCount, "the action buttons").toBeGreaterThanOrEqual(2);
+    expect(m.clipped, "clipped actions").toBe(0);
+    expect(m.sh, "dialog scroll height").toBeLessThanOrEqual(m.ch);
+    expect(m.columnsScroll, "the columns do not scroll").toBeLessThanOrEqual(1);
+    expect(m.h, `measured ${m.h} px, budget ${budget.dialogHeightWithError} px`).toBeLessThanOrEqual(720);
+    expect(Math.abs(m.h - budget.dialogHeightWithError)).toBeLessThanOrEqual(2);
+  });
+
   test("the edit form fits the same budget", async ({ page }, testInfo) => {
     await openEdit(page, testInfo);
     await settled(page);
@@ -670,14 +708,22 @@ test.describe("layout", () => {
     await page.setViewportSize({ width: 1366, height: 520 });
     await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
     await expectNoScroll(page);
+    // The columns of the form scroll inside the dialog. The actions stay below them, in view.
     const m = await dialog(page).evaluate((el) => {
-      const before = el.scrollTop;
-      el.scrollTop = el.scrollHeight;
-      return { sh: el.scrollHeight, ch: el.clientHeight, moved: el.scrollTop > before, overflow: getComputedStyle(el).overflowY, h: el.getBoundingClientRect().height };
+      const box = el.getBoundingClientRect();
+      const columns = el.querySelector<HTMLElement>("form > div")!;
+      const before = columns.scrollTop;
+      columns.scrollTop = columns.scrollHeight;
+      const create = Array.from(el.querySelectorAll<HTMLElement>("button")).find((b) => /CREATE TICKET/i.test(b.textContent ?? ""))!.getBoundingClientRect();
+      return {
+        sh: columns.scrollHeight, ch: columns.clientHeight, moved: columns.scrollTop > before, overflow: getComputedStyle(columns).overflowY,
+        h: box.height, actionsInView: create.bottom <= box.bottom + 0.5 && create.top >= box.top && create.bottom <= window.innerHeight,
+      };
     });
-    expect(m.sh, "the dialog has more content than it shows").toBeGreaterThan(m.ch);
-    expect(m.moved, "the dialog scrolls").toBe(true);
+    expect(m.sh, "the form has more content than it shows").toBeGreaterThan(m.ch);
+    expect(m.moved, "the columns scroll").toBe(true);
     expect(["auto", "scroll"]).toContain(m.overflow);
+    expect(m.actionsInView, "the actions stay in view").toBe(true);
     expect(m.h, "the dialog stays inside the viewport").toBeLessThanOrEqual(520);
     await expectNoScroll(page);
   });

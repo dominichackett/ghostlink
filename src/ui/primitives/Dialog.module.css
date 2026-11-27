@@ -26,8 +26,11 @@
 .content[data-size="map"] {
   width: min(var(--size-dialog-map-width), calc(100vw - var(--space-6)));
 
-  /* The overlay margin is on both sides: 720 px at a viewport height of 768 (`ticketFormBudget`). */
+  /* The overlay margin is on both sides: 720 px at a viewport height of 768 (`ticketFormBudget`). The form inside
+     scrolls its own columns and keeps its actions in view, so the dialog itself does not scroll. */
   max-height: calc(100vh - 2 * var(--space-6));
+  gap: var(--space-3);
+  overflow: hidden;
 }
 
 .header {

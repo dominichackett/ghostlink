@@ -84,6 +84,9 @@ export function driverHeightBudget(buttonCount: number, viewport: DriverViewport
   };
 }
 
+/** Lines of text a validation message of the ticket form needs in a half-width column. */
+const ERROR_LINES = 2;
+
 export interface TicketFormBudget {
   viewport: { width: number; height: number };
   /** Width of the dialog: the map-size token, or the viewport less the overlay margin. */
@@ -101,6 +104,12 @@ export interface TicketFormBudget {
   remaining: number;
   /** True when the dialog fits with no scroll inside it (Req 22.2). */
   fits: boolean;
+  /** Height a validation message adds to its field: the gap and `errorLines` lines of message text. */
+  errorHeight: number;
+  /** Dialog height while one field shows a validation message. */
+  dialogHeightWithError: number;
+  /** True when the dialog still fits with one validation message shown (Req 22.2). */
+  fitsWithError: boolean;
   /** Size of the map frame: the right column's width, and the height the left column leaves it. */
   pickerSize: { width: number; height: number };
   /** True when the map frame is at least the picker minimum (Req 22.3). */
@@ -119,7 +128,7 @@ export function ticketFormBudget(viewport: { width: number; height: number }): T
   const pad = space[5];
   const gap = space[4];
   /** Row gap of the field grid (`.grid` in TicketForm.module.css), tighter than `gap` so the dialog fits 768 px. */
-  const rowGap = space[3];
+  const rowGap = space[2];
   const columnGap = space[6];
   const margin = space[6];
   const innerGap = space[3];
@@ -147,7 +156,16 @@ export function ticketFormBudget(viewport: { width: number; height: number }): T
   const description = type.md[1];
   const actions = size.target;
   // The dialog surface has a 1 px border on each side.
-  const dialogHeight = 2 * border[1] + 2 * pad + header + gap + description + gap + bodyHeight + gap + actions;
+  // The dialog and the form both space their parts by `--space-3` (`.content[data-size="map"]` and `.form`).
+  const dialogGap = space[3];
+  const dialogHeight = 2 * border[1] + 2 * pad + header + dialogGap + description + dialogGap + bodyHeight + dialogGap + actions;
+
+  // One validation message sits under one field. A message such as "Site latitude is outside -90 to 90. Enter a latitude
+  // in degrees." wraps to two lines of `type.sm` in a half-width field, with the field gap above it. A longer message
+  // or a form-level message makes the columns scroll while the actions stay in view (Req 22.4).
+  const errorHeight = fieldGap + ERROR_LINES * line;
+  const bodyHeightWithError = Math.max(fieldsHeight + errorHeight, pickerColumnMinHeight);
+  const dialogHeightWithError = dialogHeight - bodyHeight + bodyHeightWithError;
 
   const columnWidth = (dialogWidth - 2 * pad - columnGap) / 2;
   const pickerSize = {
@@ -164,6 +182,9 @@ export function ticketFormBudget(viewport: { width: number; height: number }): T
     dialogHeight,
     remaining: maxHeight - dialogHeight,
     fits: dialogHeight <= maxHeight,
+    errorHeight,
+    dialogHeightWithError,
+    fitsWithError: dialogHeightWithError <= maxHeight,
     pickerSize,
     pickerFits: pickerSize.width >= size.pickerMinWidth && pickerSize.height >= size.pickerMinHeight,
   };

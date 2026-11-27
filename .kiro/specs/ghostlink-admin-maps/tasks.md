@@ -599,15 +599,15 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 33. UI review records, operations guide and final wiring
-  - [-] 33.1 Register the new screens and write UI review records
+  - [x] 33.1 Register the new screens and write UI review records
     - Add `SettingsSignIn`, `SettingsPassword`, `Settings`, `SettingsConfirm` to `src/design/screens.ts`; create `docs/ui-review/SettingsSignIn.md`, `SettingsPassword.md`, `Settings.md`, `SettingsConfirm.md` from `docs/ui-review-checklist.md` with every applicable item ticked; update `docs/ui-review/Console.md` and `docs/ui-review/TicketForm.md` for the Map Type Control and the Pin Picker
     - _Requirements: 23.1, 23.2_
 
-  - [-] 33.2 Write the operations guide
+  - [x] 33.2 Write the operations guide
     - Create `docs/config-in-database.md`: the Requirement 24 change list, the Admin Accounts, `admin:create` and `admin:reset-password`, sessions and lockout, MySQL dependency of Settings, the Last Known Configuration Snapshot
     - _Requirements: 24.8_
 
-  - [~] 33.3 Run the project-wide gates
+  - [x] 33.3 Run the project-wide gates
     - Run `npm run tokens`, `npm run lint`, `npm run check:ui-review`, `npm test`, and the Playwright suites; fix any violation surfaced by the new screens or components
     - _Requirements: 23.5, 23.6, 23.7_
 

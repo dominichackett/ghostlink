@@ -29,6 +29,11 @@ export interface DialogProps {
   size?: "default" | "wide" | "map";
 }
 
+/** True when the target of an Escape key press sits in a control that marks itself `data-owns-escape`. */
+export function ownsEscape(target: EventTarget | null): boolean {
+  return Boolean((target as Element | null)?.closest?.("[data-owns-escape]"));
+}
+
 /** Modal dialog on Radix Dialog. Radius 3, overlay elevation, 120 ms fade (Req 41.4, 42.6, 42.7). */
 export function Dialog({
   open, defaultOpen, onOpenChange, trigger, title, description, closeLabel = "Close", children, footer, returnFocusTo,
@@ -52,8 +57,7 @@ export function Dialog({
           // A control inside the dialog may use Escape itself, such as the Site Pin that returns focus to a field. It
           // marks itself with `data-owns-escape`, and the dialog stays open for that key press.
           onEscapeKeyDown={(event) => {
-            const target = event.target as Element | null;
-            if (target?.closest?.("[data-owns-escape]")) event.preventDefault();
+            if (ownsEscape(event.target)) event.preventDefault();
           }}
           onCloseAutoFocus={(event) => {
             const target = returnFocusTo?.current;

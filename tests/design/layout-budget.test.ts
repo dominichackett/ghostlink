@@ -18,6 +18,16 @@ describe("ticketFormBudget (ghostlink-admin-maps Req 22.2, 22.3)", () => {
     expect(ticketFormBudget(TICKET_FORM_VIEWPORTS.wide).dialogWidth).toBe(1080);
   });
 
+  it("still fits 1366x768 and 1920x1080 while one field shows a validation message", () => {
+    for (const vp of Object.values(TICKET_FORM_VIEWPORTS)) {
+      const b = ticketFormBudget(vp);
+      expect(b.errorHeight).toBe(40);
+      expect(b.dialogHeightWithError, `${vp.width}x${vp.height}`).toBeLessThanOrEqual(vp.height - 48);
+      expect(b.fitsWithError).toBe(true);
+      expect(b.dialogHeightWithError).toBeGreaterThan(b.dialogHeight);
+    }
+  });
+
   it("does not fit a viewport that is too short", () => {
     expect(ticketFormBudget({ width: 1366, height: 520 }).fits).toBe(false);
   });
