@@ -33,7 +33,17 @@ export const CORE_COLOR_TOKENS = [
   ...LOAD_STATUS_COLOR_TOKENS, ...SEVERITY_COLOR_TOKENS, "no-contact", ...DELIVERY_COLOR_TOKENS,
 ] as const;
 /** Colour tokens only the dashboard themes define ("not used" in the Driver themes). */
-export const DASHBOARD_ONLY_COLOR_TOKENS = ["surface-hover", "marker-glyph", "marker-outline", "shadow"] as const;
+export const DASHBOARD_ONLY_COLOR_TOKENS = [
+  "surface-hover", "marker-glyph", "marker-outline", "shadow",
+  "marker-outline-imagery-light", "marker-outline-imagery-dark", "map-label-plate", "map-label-on-imagery",
+] as const;
+
+/**
+ * Relative luminance range of the satellite imagery, the design worst case: dense forest and water at `min`,
+ * bare quarry rock and cloud at `max` (Req 19.2). The Imagery Pipeline warns when a measured 2nd or 98th percentile
+ * falls outside it.
+ */
+export const IMAGERY_LUMINANCE = { min: 0.01, max: 0.65 } as const;
 export const MAP_TOKENS = [
   "map-land", "map-water", "map-park", "map-building", "map-road-minor", "map-road-major",
   "map-road-casing", "map-boundary", "map-label", "map-water-label",
@@ -103,6 +113,8 @@ export const themes: Record<ThemeName, ThemeTokens> = {
       text: n["200"], "text-muted": n["400"], border: n["500"], "border-subtle": n["700"],
       accent: l["300"], "on-accent": "#10150A", focus: l["300"],
       "marker-glyph": n["925"], "marker-outline": n["200"], shadow: "rgb(0 0 0 / 0.55)",
+      "marker-outline-imagery-light": n["200"], "marker-outline-imagery-dark": n["1000"],
+      "map-label-plate": n["950"], "map-label-on-imagery": n["100"],
       "status-loaded": "#3DBA72", "status-en-route": "#4D9DE8", "status-dumped": "#E8C93A",
       "status-returning": "#9AA5AD", "status-arrived": "#F08C32", "status-pour-started": "#A987E8",
       "status-pour-complete": "#2CBFB1", "status-returned": "#B98156",
@@ -122,6 +134,8 @@ export const themes: Record<ThemeName, ThemeTokens> = {
       text: n["875"], "text-muted": n["600"], border: n["500"], "border-subtle": n["300"],
       accent: l["700"], "on-accent": "#FFFFFF", focus: l["900"],
       "marker-glyph": "#FFFFFF", "marker-outline": n["875"], shadow: "rgb(0 0 0 / 0.25)",
+      "marker-outline-imagery-light": n["000"], "marker-outline-imagery-dark": n["950"],
+      "map-label-plate": n["050"], "map-label-on-imagery": n["875"],
       "status-loaded": "#1B7F47", "status-en-route": "#1F63B5", "status-dumped": "#8A6D00",
       "status-returning": "#5C6872", "status-arrived": "#B4560A", "status-pour-started": "#6F45B8",
       "status-pour-complete": "#0B7F76", "status-returned": "#7E5230",
@@ -216,6 +230,13 @@ export function contrastRatio(fg: string, bg: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
+/** Contrast ratio of a colour against a surface given only by its relative luminance, such as imagery. */
+export function contrastAgainstLuminance(fg: string, luminance: number): number {
+  const a = relativeLuminance(fg);
+  const [hi, lo] = a >= luminance ? [a, luminance] : [luminance, a];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
 export interface ContrastPair {
   /** Token key: a ColorToken or a MapToken (`map-*`). */
   fg: string;
@@ -228,7 +249,7 @@ export interface ContrastPair {
 /** Resolves a colour or `map-*` token key to its value in a theme, or undefined when not defined. */
 export function resolveToken(theme: ThemeName, key: string): string | undefined {
   const t = themes[theme];
-  if (key.startsWith("map-")) return t.map?.[key as MapToken];
+  if ((MAP_TOKENS as readonly string[]).includes(key)) return t.map?.[key as MapToken];
   return (t.color as Record<string, string | undefined>)[key];
 }
 
@@ -255,6 +276,8 @@ export const CONTRAST_PAIRS: readonly ContrastPair[] = [
   { fg: "map-label", bg: "map-land", min: 4.5, themes: DASHBOARD_THEMES },
   { fg: "map-water-label", bg: "map-water", min: 4.5, themes: DASHBOARD_THEMES },
   { fg: "map-boundary", bg: "map-land", min: 3.0, themes: DASHBOARD_THEMES },
+  // Labels, controls and attribution on an opaque plate over imagery (Req 19.3, 19.6).
+  { fg: "map-label-on-imagery", bg: "map-label-plate", min: 4.5, themes: DASHBOARD_THEMES },
 ];
 
 // ---------------------------------------------------------------------------

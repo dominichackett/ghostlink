@@ -6,6 +6,8 @@
  * label loses no information: the fleet table lists every truck.
  */
 
+import { scale } from "../../design/tokens";
+
 export type LabelSide = "below" | "above" | "right" | "left";
 export const LABEL_SIDES: readonly LabelSide[] = ["below", "above", "right", "left"];
 
@@ -46,6 +48,18 @@ export interface LabelLayoutOptions {
 }
 
 export const DEFAULT_LABEL_LAYOUT: LabelLayoutOptions = { gap: 2, tick: 8, pad: 2 };
+
+/** Padding of the opaque plate behind a marker label on imagery, on each side (Req 19.3). It is `--space-2`. */
+export const LABEL_PLATE_PADDING = scale.space[2];
+
+/**
+ * Size of a label block that sits on a plate: the text size plus the plate padding on every side, so the layout
+ * avoids overlap between the plates and not only between the text blocks (Req 19.5). With `onPlate` false the size is unchanged.
+ */
+export function plateSize(size: { width: number; height: number }, onPlate: boolean): { width: number; height: number } {
+  if (!onPlate) return size;
+  return { width: size.width + 2 * LABEL_PLATE_PADDING, height: size.height + 2 * LABEL_PLATE_PADDING };
+}
 
 export function overlaps(a: Rect, b: Rect): boolean {
   return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;

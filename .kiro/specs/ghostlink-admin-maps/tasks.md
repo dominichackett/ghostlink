@@ -435,28 +435,28 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
     - Attribution for one year and two years, sensing years from scene dates across a year boundary, size gate at 150 MB, metadata keys complete
     - _Requirements: 16.1, 16.7, 26.16, 26.17_
 
-- [~] 22. Checkpoint - Satellite tileset serving complete
+- [x] 22. Checkpoint - Satellite tileset serving complete
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 23. Map styles and legibility tokens
-  - [~] 23.1 Add the imagery design tokens
+  - [-] 23.1 Add the imagery design tokens
     - Add `marker-outline-imagery-light`, `marker-outline-imagery-dark`, `map-label-plate`, `map-label-on-imagery` to `src/design/tokens.ts` for both Dashboard themes, and `IMAGERY_LUMINANCE = {min: 0.01, max: 0.65}`
     - _Requirements: 19.1, 19.2, 19.3, 19.6_
 
-  - [ ]* 23.2 Extend the token contrast test
+  - [-]* 23.2 Extend the token contrast test
     - Add assertions in `tests/design/contrast.test.ts` for the new imagery token pairs against `IMAGERY_LUMINANCE.min`/`.max` in both Dashboard themes
     - _Requirements: 19.2, 19.8_
 
-  - [~] 23.3 Generate the satellite and hybrid styles
+  - [-] 23.3 Generate the satellite and hybrid styles
     - Update `src/design/map-style.ts`: `styleFile(kind, theme)`, `buildMapStyle(kind, theme)` accepting `"street" | "satellite" | "hybrid"`; satellite style has one raster source/layer at tileSize 256, maxzoom 14, theme background and no `attribution` (the controller sets it at runtime); hybrid style adds road/boundary/place/water label layers from the vector source over imagery with halos/casings from the new tokens
     - Update `scripts/build-map-style.ts` to generate all four style files into `public/map/` (`style-dark.json`, `style-light.json`, `style-satellite.json`, `style-hybrid.json`)
     - _Requirements: 17.2, 17.3, 17.4, 17.5, 17.6, 17.10_
 
-  - [ ]* 23.4 Write unit tests for the generated styles
+  - [-]* 23.4 Write unit tests for the generated styles
     - One example per (type, theme) combination asserting expected sources/layers; CI-style check that regenerating produces no diff
     - _Requirements: 17.2, 17.3, 17.4, 17.10_
 
-  - [~] 23.5 Update `label-layout.ts` for label plates
+  - [-] 23.5 Update `label-layout.ts` for label plates
     - Include the plate padding in `labelSize` so the greedy layout avoids overlap with plates on imagery
     - _Requirements: 19.5_
 

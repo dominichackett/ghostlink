@@ -1,12 +1,13 @@
 /**
- * Writes public/map/style-dark.json, public/map/style-light.json and the SDF glyph ranges in
- * public/map/glyphs/ (Req 44.4, 47.1, 47.2). Everything is generated from the design tokens and the
- * self-hosted fonts, so it runs offline. `--check` fails with exit code 1 when a style file is out of date.
+ * Writes the four style files in public/map/ (style-dark.json, style-light.json, style-satellite.json and
+ * style-hybrid.json) and the SDF glyph ranges in public/map/glyphs/ (Req 17.5, 17.10, 44.4, 47.1, 47.2).
+ * Everything is generated from the design tokens and the self-hosted fonts, so it runs offline.
+ * `--check` fails with exit code 1 when a style file is out of date.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { MAP_STYLE_FILES, MAP_THEMES, serializeMapStyle } from "../src/design/map-style";
+import { MAP_STYLE_BUILDS, serializeMapStyle, styleFile } from "../src/design/map-style";
 import { GLYPH_FONTS, writeGlyphRanges } from "./map-glyphs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -15,9 +16,9 @@ const check = process.argv.includes("--check");
 
 let stale = false;
 mkdirSync(mapDir, { recursive: true });
-for (const theme of MAP_THEMES) {
-  const target = resolve(mapDir, MAP_STYLE_FILES[theme]);
-  const next = serializeMapStyle(theme);
+for (const { kind, theme } of MAP_STYLE_BUILDS) {
+  const target = resolve(mapDir, styleFile(kind, theme));
+  const next = serializeMapStyle(kind, theme);
   if (check) {
     const current = existsSync(target) ? readFileSync(target, "utf8").replace(/\r\n/g, "\n") : "";
     if (current !== next) {

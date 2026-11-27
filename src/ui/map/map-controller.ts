@@ -8,9 +8,9 @@ import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import type { Map as MapLibreMap, Marker as MapLibreMarker, RequestParameters, StyleSpecification } from "maplibre-gl";
 import { mapAttribution } from "../../copy/terms";
-import { MAP_STYLE_FILES, type MapTheme } from "../../design/map-style";
+import { styleFile, type MapTheme } from "../../design/map-style";
 import { scale } from "../../design/tokens";
-import { DEFAULT_LABEL_LAYOUT, layoutLabels, type LabelItem, type LabelSide, type Rect } from "./label-layout";
+import { DEFAULT_LABEL_LAYOUT, layoutLabels, plateSize, type LabelItem, type LabelSide, type Rect } from "./label-layout";
 import { MARKER_VIEWBOX, type SiteMarkerView, type TruckMarkerView } from "./marker-model";
 import { SiteMarker } from "./SiteMarker";
 import { TruckMarker } from "./TruckMarker";
@@ -29,9 +29,10 @@ export type BasemapState = "loading" | "ready" | "error";
 const LABEL_CHAR_PX = scale.type.xs[0] * 0.6;
 const LABEL_LINE_PX = scale.type.xs[1];
 const LABEL_STROKE_PX = 2;
-export function labelSize(lines: readonly string[]): { width: number; height: number } {
+/** `onImagery` adds the plate padding of the satellite and hybrid Map Types to the size (Req 19.5). */
+export function labelSize(lines: readonly string[], onImagery = false): { width: number; height: number } {
   const chars = Math.max(0, ...lines.map((l) => l.length));
-  return { width: chars * LABEL_CHAR_PX + LABEL_STROKE_PX, height: lines.length * LABEL_LINE_PX };
+  return plateSize({ width: chars * LABEL_CHAR_PX + LABEL_STROKE_PX, height: lines.length * LABEL_LINE_PX }, onImagery);
 }
 /** Label priority: a truck with no contact first, then trucks, pour sites, plants and quarries. */
 export const LABEL_PRIORITY = { noContact: 0, truck: 1, pour: 2, plant: 3, quarry: 4 } as const;
@@ -45,7 +46,7 @@ export const FIT_MAX_ZOOM = 14;
 export const BLOCKED_URL = "data:,";
 
 export function styleUrl(theme: MapTheme, origin: string): string {
-  return new URL(`/map/${MAP_STYLE_FILES[theme]}`, origin).href;
+  return new URL(`/map/${styleFile("street", theme)}`, origin).href;
 }
 
 /** Camera options for `easeTo` and `fitBounds`: no animation when reduced motion is requested (Req 49.5). */

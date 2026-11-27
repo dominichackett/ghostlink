@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
-  DEFAULT_LABEL_LAYOUT, labelRect, layoutLabels, markerRect, overlaps, type LabelItem,
+  DEFAULT_LABEL_LAYOUT, LABEL_PLATE_PADDING, labelRect, layoutLabels, markerRect, overlaps, plateSize, type LabelItem,
 } from "../../src/ui/map/label-layout";
 import { LABEL_PRIORITY, labelSize } from "../../src/ui/map/map-controller";
 
@@ -114,5 +114,63 @@ describe("layoutLabels: essential labels, bounds and blocked areas", () => {
     const blocked = [{ left: 0, top: 160, right: 400, bottom: 300 }];
     const sides = layoutLabels([item("C", 200, 150)], { ...DEFAULT_LABEL_LAYOUT, bounds, blocked });
     expect(sides.get("C")).not.toBe("below");
+  });
+});
+
+// **Validates: Requirements 19.3, 19.5**
+describe("label plates on imagery", () => {
+  it("adds the plate padding on every side and leaves the street size unchanged", () => {
+    const text = labelSize(["DUMP-01", "NO CONTACT 14:32"]);
+    expect(labelSize(["DUMP-01", "NO CONTACT 14:32"], false)).toEqual(text);
+    const plate = labelSize(["DUMP-01", "NO CONTACT 14:32"], true);
+    expect(LABEL_PLATE_PADDING).toBeGreaterThan(0);
+    expect(plate.width).toBe(text.width + 2 * LABEL_PLATE_PADDING);
+    expect(plate.height).toBe(text.height + 2 * LABEL_PLATE_PADDING);
+    expect(plateSize(text, false)).toBe(text);
+  });
+
+  it("moves a label that fits beside a neighbour as bare text but not as a plate", () => {
+    // The labels are 60 wide and sit 66 apart, so the text blocks clear each other but the plates would touch.
+    const bare = [item("A", 200, 200, { half: 4 }), item("B", 266, 200, { half: 4 })];
+    const plated = bare.map((i) => ({ ...i, ...plateSize(i, true) }));
+    const bareSides = layoutLabels(bare);
+    const platedSides = layoutLabels(plated);
+    expect([bareSides.get("A"), bareSides.get("B")]).toEqual(["below", "below"]);
+    expect([platedSides.get("A"), platedSides.get("B")]).not.toEqual(["below", "below"]);
+  });
+
+  it("never lets two plates, or a plate and another marker, overlap", () => {
+    const rows = fc.array(
+      fc.record({
+        x: fc.integer({ min: 0, max: 600 }),
+        y: fc.integer({ min: 0, max: 400 }),
+        chars: fc.integer({ min: 4, max: 24 }),
+        lines: fc.constantFrom(1, 2),
+        priority: fc.integer({ min: 0, max: 4 }),
+      }),
+      { minLength: 1, maxLength: 25 },
+    ).map((list) => list.map((r, i): LabelItem => ({
+      key: `P${i}`, half: 14, x: r.x, y: r.y, priority: r.priority,
+      ...labelSize(Array.from({ length: r.lines }, () => "X".repeat(r.chars)), true),
+    })));
+    fc.assert(
+      fc.property(rows, (list) => {
+        const sides = layoutLabels(list);
+        const plates = list.flatMap((i) => {
+          const side = sides.get(i.key);
+          return side ? [{ item: i, rect: labelRect(i, side) }] : [];
+        });
+        for (let a = 0; a < plates.length; a++) {
+          for (let b = a + 1; b < plates.length; b++) {
+            if (overlaps(plates[a].rect, plates[b].rect)) return false;
+          }
+          for (const other of list) {
+            if (other.key !== plates[a].item.key && overlaps(plates[a].rect, markerRect(other))) return false;
+          }
+        }
+        return true;
+      }),
+      { numRuns: 200 },
+    );
   });
 });

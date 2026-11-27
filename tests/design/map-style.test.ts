@@ -2,7 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { mapAttribution } from "../../src/copy/terms";
-import { MAP_STYLE_FILES, MAP_THEMES, buildMapStyle, serializeMapStyle } from "../../src/design/map-style";
+import { MAP_THEMES, buildMapStyle, serializeMapStyle, styleFile } from "../../src/design/map-style";
 import { CONTRAST_PAIRS, contrastRatio, resolveToken, themes } from "../../src/design/tokens";
 import { GLYPH_FONTS } from "../../scripts/map-glyphs";
 
@@ -21,8 +21,8 @@ function colours(style: ReturnType<typeof buildMapStyle>): string[] {
 }
 
 describe.each(MAP_THEMES)("map style %s", (theme) => {
-  const style = buildMapStyle(theme);
-  const text = serializeMapStyle(theme);
+  const style = buildMapStyle("street", theme);
+  const text = serializeMapStyle("street", theme);
   const t = themes[theme];
 
   it("names no http or https host", () => {
@@ -74,7 +74,7 @@ describe.each(MAP_THEMES)("map style %s", (theme) => {
   });
 
   it("matches the generated file in public/map", () => {
-    const file = join(process.cwd(), "public/map", MAP_STYLE_FILES[theme]);
+    const file = join(process.cwd(), "public/map", styleFile("street", theme));
     expect(existsSync(file), "run `npm run map:style`").toBe(true);
     expect(readFileSync(file, "utf8").replace(/\r\n/g, "\n")).toBe(text);
   });
@@ -85,7 +85,7 @@ const PROTOMAPS_LAYERS = ["boundaries", "buildings", "earth", "landcover", "land
 const OPENMAPTILES_LAYERS = ["transportation", "transportation_name", "building", "boundary", "water_name", "place", "poi"];
 
 describe.each(MAP_THEMES)("map style %s source layers", (theme) => {
-  const layers = buildMapStyle(theme).layers as Array<{ id: string; "source-layer"?: string }>;
+  const layers = buildMapStyle("street", theme).layers as Array<{ id: string; "source-layer"?: string }>;
   const used = new Set(layers.flatMap((l) => (l["source-layer"] ? [l["source-layer"]] : [])));
 
   it("reads only layers of the Protomaps schema", () => {
@@ -98,7 +98,7 @@ describe.each(MAP_THEMES)("map style %s source layers", (theme) => {
   });
 
   it("carries the attribution from the copy module", () => {
-    const source = (buildMapStyle(theme).sources as Record<string, { attribution: string }>).basemap;
+    const source = (buildMapStyle("street", theme).sources as Record<string, { attribution: string }>).basemap;
     expect(source.attribution).toBe(mapAttribution);
     expect(mapAttribution).toBe("\u00A9 OpenStreetMap contributors \u00B7 Protomaps");
   });

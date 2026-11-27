@@ -466,6 +466,22 @@
   background: var(--color-marker-outline);
 }
 
+.chip[data-token="marker-outline-imagery-light"] {
+  background: var(--color-marker-outline-imagery-light);
+}
+
+.chip[data-token="marker-outline-imagery-dark"] {
+  background: var(--color-marker-outline-imagery-dark);
+}
+
+.chip[data-token="map-label-plate"] {
+  background: var(--color-map-label-plate);
+}
+
+.chip[data-token="map-label-on-imagery"] {
+  background: var(--color-map-label-on-imagery);
+}
+
 .chip[data-token="shadow"] {
   background: var(--color-shadow);
 }

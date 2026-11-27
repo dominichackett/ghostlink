@@ -1,0 +1,27 @@
+{
+  "version": 8,
+  "name": "ghostlink-satellite",
+  "glyphs": "/map/glyphs/{fontstack}/{range}.pbf",
+  "sources": {
+    "imagery": {
+      "type": "raster",
+      "url": "pmtiles:///tiles/trinidad-imagery.pmtiles",
+      "tileSize": 256,
+      "maxzoom": 14
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "#0F1316"
+      }
+    },
+    {
+      "id": "imagery",
+      "type": "raster",
+      "source": "imagery"
+    }
+  ]
+}

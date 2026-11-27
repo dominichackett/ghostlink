@@ -180,6 +180,10 @@
   --color-marker-glyph: #0F1316;
   --color-marker-outline: #E6EAED;
   --color-shadow: rgb(0 0 0 / 0.55);
+  --color-marker-outline-imagery-light: #E6EAED;
+  --color-marker-outline-imagery-dark: #07090A;
+  --color-map-label-plate: #0B0F12;
+  --color-map-label-on-imagery: #F4F5F6;
   --color-status-loaded: #3DBA72;
   --color-status-en-route: #4D9DE8;
   --color-status-dumped: #E8C93A;
@@ -224,6 +228,10 @@
   --color-marker-glyph: #FFFFFF;
   --color-marker-outline: #14191D;
   --color-shadow: rgb(0 0 0 / 0.25);
+  --color-marker-outline-imagery-light: #FFFFFF;
+  --color-marker-outline-imagery-dark: #0B0F12;
+  --color-map-label-plate: #F7F8F9;
+  --color-map-label-on-imagery: #14191D;
   --color-status-loaded: #1B7F47;
   --color-status-en-route: #1F63B5;
   --color-status-dumped: #8A6D00;
