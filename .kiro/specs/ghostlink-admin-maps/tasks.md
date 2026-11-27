@@ -184,79 +184,79 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
 - [x] 10. Checkpoint - Test isolation complete
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 11. Client configuration consumers move to runtime config
-  - [-] 11.1 Implement the Dashboard config store
+- [x] 11. Client configuration consumers move to runtime config
+  - [x] 11.1 Implement the Dashboard config store
     - Create `src/dashboard/config/config-store.ts`: framework-free store (`getSnapshot`, `subscribe`, `load`, `applyVersion`) that fetches `/api/config`, validates with `isPublicConfig`, swaps once, retries every 5s on failure while keeping the held value, states `loading`/`ready`/`error`
     - Create `src/dashboard/config/ConfigProvider.tsx` and `useConfig()` (React context over the store with `useSyncExternalStore`)
     - _Requirements: 13.5, 13.6, 13.7, 13.13, 13.14_
 
-  - [-]* 11.2 Write property test for the config store version monotonicity
+  - [x]* 11.2 Write property test for the config store version monotonicity
     - **Property 17: Config client version never regresses**
     - **Validates: Requirements 13.5, 13.6**
 
-  - [-] 11.3 Update `fleet-state.ts`, `MapPanel.tsx`, `inventory-model.ts`, `tonnage-model.ts`, `volume-model.ts` to take configuration at runtime
+  - [x] 11.3 Update `fleet-state.ts`, `MapPanel.tsx`, `inventory-model.ts`, `tonnage-model.ts`, `volume-model.ts` to take configuration at runtime
     - `fleet-state.ts`: take `dayOffsetMinutes` from the snapshot message only, remove the Seed File fallback import
     - `MapPanel.tsx`: use `useConfig()` and pass the config into `buildMapViews`
     - `inventory-model.ts`, `tonnage-model.ts`, `volume-model.ts`: change the module-level `const config = systemConfig` into a function parameter (`config` first), update call sites to pass `useConfig()` or the panel's received config
     - _Requirements: 13.15_
 
-  - [-] 11.4 Update `src/copy/terms.ts`, `src/app/layout.tsx`, and theme consumers
+  - [x] 11.4 Update `src/copy/terms.ts`, `src/app/layout.tsx`, and theme consumers
     - `terms.ts`: make the `ui` parameter of `statusLabels`, `statusLabel`, `statusLabelDisplay` required (remove the Seed File default)
     - `layout.tsx`: set `export const dynamic = "force-dynamic"`, build the theme script per request from `getServices().config.get().ui`, falling back to `config-seed.ts`'s bootstrap values only if services are unavailable (for example during `next build`)
     - `theme-store.ts` and the Driver `ThemeController`: subscribe to configuration changes and re-evaluate the theme
     - _Requirements: 13.8, 13.9, 13.15_
 
-  - [-] 11.5 Update the style guide sample data
+  - [x] 11.5 Update the style guide sample data
     - Create `src/ui/styleguide/sample-config.ts` with local sample data; update `src/ui/styleguide/ComponentSections.tsx` to use it instead of `config/system-config`
     - _Requirements: 13.16_
 
-  - [-] 11.6 Update the Driver App public config client
+  - [x] 11.6 Update the Driver App public config client
     - Update `src/driver/ui/public-config.ts` to import `PublicConfig`/`isPublicConfig` from `config/public-config.ts` (if not already done in task 1.6) and add `refreshPublicConfig(deps)` comparing versions; wire the driver controller to call it on start, on reconnect, and on a `config` event from `/api/tickets/stream`
     - _Requirements: 13.10, 13.11, 13.12_
 
-  - [-]* 11.7 Write unit tests for the client config migration
+  - [x]* 11.7 Write unit tests for the client config migration
     - Dashboard panels render their loading/error states with no configuration, re-render with new values after a swap, Driver App keeps its screen and Active Ticket across a config refresh, offline Driver App keeps using its cache
     - _Requirements: 13.11, 13.12, 13.13, 13.14_
 
-- [~] 12. Checkpoint - Client configuration migration complete
+- [x] 12. Checkpoint - Client configuration migration complete
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 13. Admin accounts, passwords and sessions: server logic
-  - [~] 13.1 Implement username rules and the common password list
+  - [-] 13.1 Implement username rules and the common password list
     - Create `src/server/admin/username.ts`: `normaliseUsername` (lowercase), `validateUsername` (pattern `^[a-z0-9][a-z0-9._-]{2,31}$`, reserved `system` and `host-cli`)
     - Create `src/server/admin/common-passwords.ts`: a `Set` of at least 200 lowercase entries of 10 or more characters, and `isCommonPassword(p)` (case-insensitive)
     - _Requirements: 8.2, 8.3, 8.4, 8.5, 8.8_
 
-  - [ ]* 13.2 Write property test for the username rule
+  - [-]* 13.2 Write property test for the username rule
     - **Property 22: Username validation predicate**
     - **Validates: Requirements 8.2, 8.3, 8.4, 8.21**
 
-  - [~] 13.3 Implement the password module
+  - [-] 13.3 Implement the password module
     - Create `src/server/admin/password.ts`: `normalisePassword` (NFKC), `validatePasswordPolicy(password, username)` (10 to 128 characters, not common, not equal to the username without case), `hashPassword` and `verifyPassword` with `crypto.scrypt` (N=131072, r=8, p=1, 16-byte salt, `maxmem` 256 MiB, stored as `scrypt$N$r$p$salt$hash`), `needsRehash`, `generateTemporaryPassword` (16 characters, `crypto.randomInt`), and a semaphore of 2 concurrent hashes
     - Add a test-only cost override (N=16) as a parameter, not a global
     - _Requirements: 8.6, 8.7, 8.9, 8.10, 8.11, 25.3_
 
-  - [ ]* 13.4 Write property test for the password policy predicate
+  - [-]* 13.4 Write property test for the password policy predicate
     - **Property 9: Password policy predicate**
     - **Validates: Requirements 8.6, 8.8, 8.20**
 
-  - [ ]* 13.5 Write property test for the password hash round trip
+  - [-]* 13.5 Write property test for the password hash round trip
     - **Property 10: Password hash round trip**
     - **Validates: Requirements 8.9, 8.10, 8.11**
 
-  - [~] 13.6 Implement the per-account lockout state machine
+  - [-] 13.6 Implement the per-account lockout state machine
     - Create `src/server/admin/lockout.ts`: pure `attempt(state, ok, now)` over `{failedCount, lockedUntil}`, five consecutive failures lock for 15 minutes, success resets the count
     - _Requirements: 9.16, 9.17, 9.18, 9.19, 9.20_
 
-  - [ ]* 13.7 Write property test for the lockout state machine
+  - [-]* 13.7 Write property test for the lockout state machine
     - **Property 11: Lockout is per account, starts on the fifth consecutive failure and clears on success**
     - **Validates: Requirements 9.16, 9.17, 9.19, 9.20**
 
-  - [~] 13.8 Implement the pure session module
+  - [-] 13.8 Implement the pure session module
     - Create `src/server/admin/session.ts`: `newToken` (32 random bytes, base64url), `hashToken` (SHA-256 hex), `csrfFor(token)` (HMAC-SHA-256), `evaluateSession(row, accountEnabled, now)` returning `valid`, `idle`, `absolute` or `disabled`, with the 15-minute and 8-hour limits and an injected clock
     - _Requirements: 9.5, 9.6, 9.7, 9.14, 9.23_
 
-  - [ ]* 13.9 Write property test for session validity
+  - [-]* 13.9 Write property test for session validity
     - **Property 12: Session validity is a pure function of time and account state**
     - **Validates: Requirements 9.6, 9.7, 9.23**
 
