@@ -260,43 +260,43 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
     - **Property 12: Session validity is a pure function of time and account state**
     - **Validates: Requirements 9.6, 9.7, 9.23**
 
-  - [-] 13.10 Implement the account rules
+  - [x] 13.10 Implement the account rules
     - Create `src/server/admin/account-rules.ts`: pure `planAccountChange(accounts, op)` for create, enable, disable and delete, returning the new list or a refusal (`LAST_ENABLED_ADMIN`, `DUPLICATE`, `NOT_FOUND`, `RESERVED`)
     - _Requirements: 8.5, 25.2, 25.8_
 
-  - [-]* 13.11 Write property test for the last administrator rule
+  - [x]* 13.11 Write property test for the last administrator rule
     - **Property 23: At least one enabled administrator always remains**
     - **Validates: Requirements 25.8, 25.9, 25.18**
 
-  - [-] 13.12 Define `AccountRepo` and the in-memory implementation
+  - [x] 13.12 Define `AccountRepo` and the in-memory implementation
     - Create `src/server/admin/account-repo.ts` (transaction-scoped interface: `lockEnabledAccounts`, `findByUsername`, `list`, `insert`, `update`, `delete`, `insertSession`, `findSessionByHash`, `touchSession`, `deleteSession`, `deleteSessionsOf(accountId, exceptSessionId?)`, `deleteExpired(now)`, `appendAudit`) and `memory-account-repo.ts`
     - _Requirements: 8.1, 9.5, 9.18_
 
-  - [-] 13.13 Implement the Drizzle `AccountRepo`
+  - [x] 13.13 Implement the Drizzle `AccountRepo`
     - Create `src/server/admin/drizzle-account-repo.ts` over the `admin_accounts` and `admin_sessions` tables of task 3.1, with `SELECT ... FOR UPDATE` in `lockEnabledAccounts` and a delete that relies on the cascade for sessions
     - _Requirements: 8.1, 9.5, 9.18, 25.9_
 
-  - [-]* 13.14 Write MySQL integration test for the Drizzle account repo
+  - [x]* 13.14 Write MySQL integration test for the Drizzle account repo
     - Gated by `MYSQL_TEST_URL`, skipped otherwise: unique username without case, lockout state survives a new connection, session rows hold only a digest, the cascade on delete, `deleteExpired`, and two concurrent disables of the last two administrators
     - _Requirements: 8.1, 9.5, 9.12, 9.18, 25.9_
 
-  - [~] 13.15 Implement `AdminService` sign-in, sessions and own password change
+  - [x] 13.15 Implement `AdminService` sign-in, sessions and own password change
     - Create `src/server/admin/admin-service.ts`: `status`, `signIn` (dummy-hash path for unknown or disabled accounts, lockout, rehash on success, audit entries with the real account or `unknown`), `signOut`, `authenticate(cookie, now)` (touches `last_seen_at`, returns account, session and CSRF Token), `changeOwnPassword` (current password, policy, differs from current, clears must-change, deletes other sessions of the account)
     - _Requirements: 8.11, 8.19, 9.1, 9.2, 9.8, 9.9, 9.10, 9.13, 9.19, 9.21, 11.9, 25.11, 25.12_
 
-  - [~] 13.16 Implement `AdminService` account management and Host Command methods
+  - [-] 13.16 Implement `AdminService` account management and Host Command methods
     - Extend `admin-service.ts`: `listAccounts`, `createAccount` (Temporary Password, must-change), `setEnabled`, `resetPassword`, `deleteAccount` (each inside one transaction with `lockEnabledAccounts`, `planAccountChange`, session deletion and an `ACCOUNT` audit entry, Configuration Version unchanged), `createFirstAccountFromHost` (refuses when an account exists) and `resetPasswordFromHost` (sets must-change, clears Lockout, deletes sessions, actor `host-cli` and the operating system user name)
     - _Requirements: 8.13, 8.15, 8.16, 9.11, 11.10, 11.11, 25.3, 25.5, 25.6, 25.7, 25.8, 25.9, 25.13, 25.14, 25.16, 25.17_
 
-  - [ ]* 13.17 Write property test for session revocation
+  - [-]* 13.17 Write property test for session revocation
     - **Property 24: Account changes revoke sessions**
     - **Validates: Requirements 9.10, 9.11, 25.5, 25.6, 25.19**
 
-  - [~] 13.18 Implement session cleanup
+  - [-] 13.18 Implement session cleanup
     - Create `src/server/admin/session-cleanup.ts`: `startSessionCleanup(repo, clock)` runs `deleteExpired` at start and every 10 minutes with an `unref`'d timer, and writes no audit entry
     - _Requirements: 9.12_
 
-  - [ ]* 13.19 Write unit tests for `AdminService`
+  - [-]* 13.19 Write unit tests for `AdminService`
     - Unknown, disabled and wrong-password sign-ins return the same 401 and message, lockout then 429 without a password check, a new service instance on the same repo keeps a valid session (restart), idle and absolute expiry, cleanup, the forced-change gate data, first-account creation refused when an account exists, audit entries hold the real account and no secret
     - _Requirements: 8.15, 9.2, 9.8, 9.12, 9.16, 9.17, 9.21, 11.9, 25.11_
 

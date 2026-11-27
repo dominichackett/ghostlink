@@ -63,6 +63,7 @@ export class Scheduler {
   private readonly o: SchedulerOptions;
   private readonly jobs = new Map<string, Job>();
   private readonly startHooks: Array<() => void | Promise<void>> = [];
+  private readonly stopHooks: Array<() => void> = [];
   /** Call signs already announced as NO CONTACT, so the sweep announces each transition once. */
   private readonly flagged = new Set<string>();
   private handle: unknown;
@@ -128,8 +129,20 @@ export class Scheduler {
     this.arm();
   }
 
+  /** Extension point: a hook run by `stop()`, for resources a start hook created (admin session cleanup). */
+  onStop(hook: () => void): void {
+    this.stopHooks.push(hook);
+  }
+
   stop(): void {
     this.running = false;
+    for (const hook of this.stopHooks) {
+      try {
+        hook();
+      } catch (error) {
+        this.o.log?.("Scheduler stop hook failed", error);
+      }
+    }
     if (this.handle !== undefined) (this.o.clearTimer ?? clearTimeout)(this.handle as never);
     this.handle = undefined;
     this.jobs.clear();
