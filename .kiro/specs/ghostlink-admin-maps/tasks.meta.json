@@ -678,6 +678,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795760619157
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795761089355
       }
     ],
     "13.16 Implement `AdminService` account management and Host Command methods": [
@@ -690,6 +695,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795760620718
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795761091608
       }
     ],
     "13.18 Implement session cleanup": [
@@ -702,6 +712,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795760622169
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795761092657
       }
     ],
     "14. Checkpoint - Admin account logic complete": [
@@ -709,6 +724,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795734248744
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795761098184
       }
     ],
     "15.1 Implement the Host Command prompt helper and `admin:create`": [
@@ -716,6 +736,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795734248814
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795761106763
       }
     ],
     "15.2 Implement `admin:reset-password`": [
@@ -723,6 +748,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795734248896
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795761107071
       }
     ],
     "15.4 Implement admin HTTP guards and wire the admin service": [
@@ -730,6 +760,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795734248969
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795761108547
       }
     ],
     "15.5 Implement the auth routes": [
@@ -737,6 +772,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795734249048
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795761109055
       }
     ],
     "15.6 Implement the account routes": [
@@ -744,6 +784,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795734249131
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795761110887
       }
     ],
     "15.7 Implement the config admin routes": [
@@ -751,6 +796,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795734249219
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795761111409
       }
     ],
     "15.8 Implement the audit route": [
@@ -758,6 +808,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795734249286
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795761112875
       }
     ],
     "16. Checkpoint - Admin API complete": [
@@ -1392,6 +1447,11 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795760621417
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795761091831
       }
     ],
     "13.19 Write unit tests for `AdminService`": [
@@ -1399,6 +1459,32 @@
         "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795760623263
+      },
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795761093320
+      }
+    ],
+    "13. Admin accounts, passwords and sessions: server logic": [
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795761092801
+      }
+    ],
+    "15.3 Write unit tests for the Host Commands": [
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795761107687
+      }
+    ],
+    "15.9 Write integration tests for the admin HTTP routes": [
+      {
+        "executionId": "6d482a45-eb56-4059-9f87-4fa18f4b2494",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795761114441
       }
     ]
   }

@@ -221,7 +221,7 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
 - [x] 12. Checkpoint - Client configuration migration complete
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 13. Admin accounts, passwords and sessions: server logic
+- [x] 13. Admin accounts, passwords and sessions: server logic
   - [x] 13.1 Implement username rules and the common password list
     - Create `src/server/admin/username.ts`: `normaliseUsername` (lowercase), `validateUsername` (pattern `^[a-z0-9][a-z0-9._-]{2,31}$`, reserved `system` and `host-cli`)
     - Create `src/server/admin/common-passwords.ts`: a `Set` of at least 200 lowercase entries of 10 or more characters, and `isCommonPassword(p)` (case-insensitive)
@@ -284,60 +284,60 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
     - Create `src/server/admin/admin-service.ts`: `status`, `signIn` (dummy-hash path for unknown or disabled accounts, lockout, rehash on success, audit entries with the real account or `unknown`), `signOut`, `authenticate(cookie, now)` (touches `last_seen_at`, returns account, session and CSRF Token), `changeOwnPassword` (current password, policy, differs from current, clears must-change, deletes other sessions of the account)
     - _Requirements: 8.11, 8.19, 9.1, 9.2, 9.8, 9.9, 9.10, 9.13, 9.19, 9.21, 11.9, 25.11, 25.12_
 
-  - [-] 13.16 Implement `AdminService` account management and Host Command methods
+  - [x] 13.16 Implement `AdminService` account management and Host Command methods
     - Extend `admin-service.ts`: `listAccounts`, `createAccount` (Temporary Password, must-change), `setEnabled`, `resetPassword`, `deleteAccount` (each inside one transaction with `lockEnabledAccounts`, `planAccountChange`, session deletion and an `ACCOUNT` audit entry, Configuration Version unchanged), `createFirstAccountFromHost` (refuses when an account exists) and `resetPasswordFromHost` (sets must-change, clears Lockout, deletes sessions, actor `host-cli` and the operating system user name)
     - _Requirements: 8.13, 8.15, 8.16, 9.11, 11.10, 11.11, 25.3, 25.5, 25.6, 25.7, 25.8, 25.9, 25.13, 25.14, 25.16, 25.17_
 
-  - [-]* 13.17 Write property test for session revocation
+  - [x]* 13.17 Write property test for session revocation
     - **Property 24: Account changes revoke sessions**
     - **Validates: Requirements 9.10, 9.11, 25.5, 25.6, 25.19**
 
-  - [-] 13.18 Implement session cleanup
+  - [x] 13.18 Implement session cleanup
     - Create `src/server/admin/session-cleanup.ts`: `startSessionCleanup(repo, clock)` runs `deleteExpired` at start and every 10 minutes with an `unref`'d timer, and writes no audit entry
     - _Requirements: 9.12_
 
-  - [-]* 13.19 Write unit tests for `AdminService`
+  - [x]* 13.19 Write unit tests for `AdminService`
     - Unknown, disabled and wrong-password sign-ins return the same 401 and message, lockout then 429 without a password check, a new service instance on the same repo keeps a valid session (restart), idle and absolute expiry, cleanup, the forced-change gate data, first-account creation refused when an account exists, audit entries hold the real account and no secret
     - _Requirements: 8.15, 9.2, 9.8, 9.12, 9.16, 9.17, 9.21, 11.9, 25.11_
 
-- [~] 14. Checkpoint - Admin account logic complete
+- [x] 14. Checkpoint - Admin account logic complete
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 15. Host Commands and Admin API routes
-  - [~] 15.1 Implement the Host Command prompt helper and `admin:create`
+  - [-] 15.1 Implement the Host Command prompt helper and `admin:create`
     - Create `scripts/lib/host-prompt.ts` (hidden prompt in raw-mode stdin, `--password-stdin`, refusal of a `--password` argument with the reason) and `scripts/admin-create.ts` (reads the `MYSQL_*` variables, builds its own pool and `drizzle-account-repo`, calls `createFirstAccountFromHost`, exits non-zero when an account exists); add `admin:create` to `package.json`
     - _Requirements: 8.13, 8.14, 8.15, 8.16_
 
-  - [~] 15.2 Implement `admin:reset-password`
+  - [-] 15.2 Implement `admin:reset-password`
     - Create `scripts/admin-reset-password.ts` (`--username <name>`, same prompt helper, calls `resetPasswordFromHost`, exits non-zero for an unknown username); add `admin:reset-password` to `package.json`
     - _Requirements: 25.13, 25.14_
 
-  - [ ]* 15.3 Write unit tests for the Host Commands
+  - [-]* 15.3 Write unit tests for the Host Commands
     - With injected prompt and in-memory repo: `--password` is refused, `--password-stdin` and prompt paths create or reset, `admin:create` fails when an account exists, reset of an unknown username fails and changes nothing, the audit actor is `host-cli` with the operating system user name
     - _Requirements: 8.13, 8.14, 8.15, 8.16, 25.13, 25.14_
 
-  - [~] 15.4 Implement admin HTTP guards and wire the admin service
+  - [-] 15.4 Implement admin HTTP guards and wire the admin service
     - Create `src/server/http/admin-handlers.ts`: body cap of 64 KB, `requireSession` (401), `requireCsrf` (header `X-GhostLink-CSRF` and `Origin`, 403), `requirePasswordChanged` (403 `PASSWORD_CHANGE_REQUIRED`, allowing status, sign-out and password change), status mapping 400/401/403/409/422/429/503, `Cache-Control: no-store`
     - Update `src/server/container.ts` with `registerAdmin(...)` (builds `AdminService`, starts session cleanup after migrations), and `server.ts` to delete incoming `x-ghostlink-remote-addr` and `x-ghostlink-https` headers and set both from the socket
     - _Requirements: 9.4, 9.13, 9.15, 12.6, 12.7, 12.8, 25.11_
 
-  - [~] 15.5 Implement the auth routes
+  - [-] 15.5 Implement the auth routes
     - Create `src/app/api/admin/status/route.ts`, `session/route.ts` (POST sign-in and DELETE sign-out, cookie flags `HttpOnly`, `SameSite=Strict`, `Path=/`, `Secure` on HTTPS) and `password/route.ts`
     - _Requirements: 9.1, 9.3, 9.4, 9.9, 12.1, 12.2, 25.12_
 
-  - [~] 15.6 Implement the account routes
+  - [-] 15.6 Implement the account routes
     - Create `src/app/api/admin/accounts/route.ts` (GET and POST), `accounts/[username]/route.ts` (PUT enable or disable, DELETE) and `accounts/[username]/reset-password/route.ts`; the Temporary Password appears only in the response of the create and reset requests
     - _Requirements: 12.2, 25.1, 25.3, 25.5, 25.6, 25.7, 25.8_
 
-  - [~] 15.7 Implement the config admin routes
+  - [-] 15.7 Implement the config admin routes
     - Create `src/app/api/admin/config/route.ts` (GET: every part with Bootstrap Settings, retired flags, reference counts) and `config/[part]/route.ts` and `[part]/[key]/route.ts` (POST, PUT, DELETE, retire, restore), delegating to `ConfigService.change` with the Actor from the Admin Session and the base Configuration Version from the body; no Actor field is read from the request
     - _Requirements: 11.9, 12.3, 12.4_
 
-  - [~] 15.8 Implement the audit route
+  - [-] 15.8 Implement the audit route
     - Create `src/app/api/admin/audit/route.ts` (GET, filters part, entity, Actor, date range, pages of at most 200), delegating to `ConfigService.listAudit`
     - _Requirements: 11.5, 12.5_
 
-  - [ ]* 15.9 Write integration tests for the admin HTTP routes
+  - [-]* 15.9 Write integration tests for the admin HTTP routes
     - Status codes for each error path (missing session, bad CSRF token, bad origin, required password change, version conflict, validation error, lockout, MySQL unavailable), body size cap, `Cache-Control` header, cookie flags, a request body that carries an `operator` field is ignored, and the flow create first account on the host, sign in, change password, create account, change a setting, read the audit with the right actors
     - _Requirements: 9.3, 9.15, 11.9, 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 12.7, 12.8, 12.9, 25.11_
 

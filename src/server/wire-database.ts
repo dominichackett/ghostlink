@@ -4,7 +4,6 @@ import { DrizzleConfigRepo } from "./config/drizzle-config-repo";
 import { DrizzleRepo } from "./db/drizzle-repo";
 import { runMigrations } from "./db/migrate";
 import { DrizzleAccountRepo } from "./admin/drizzle-account-repo";
-import { startSessionCleanup, type SessionCleanup } from "./admin/session-cleanup";
 import { Scheduler } from "./scheduler";
 
 /**
@@ -27,17 +26,9 @@ export function wireDatabase(services: Services, pool: Pool): void {
     radioBuffer: services.radioBuffer,
     log: (m, e) => console.error(m, e ?? ""),
   });
-  // Expired admin sessions are deleted at scheduler start and every 10 minutes (ghostlink-admin-maps Req 9.12).
-  const accountRepo = DrizzleAccountRepo.fromPool(pool);
-  let cleanup: SessionCleanup | undefined;
-  scheduler.onStart(() => {
-    cleanup?.stop();
-    cleanup = startSessionCleanup(accountRepo, undefined, { log: (m, e) => console.error(m, e ?? "") });
-  });
-  scheduler.onStop(() => {
-    cleanup?.stop();
-    cleanup = undefined;
-  });
+  // Admin accounts and sessions. Expired sessions are deleted after the migrations and every 10 minutes
+  // (ghostlink-admin-maps Req 9.12); `registerAdmin` owns the cleanup.
+  services.registerAdmin(DrizzleAccountRepo.fromPool(pool));
   services.registerScheduler(scheduler);
   services.registerSync();
   services.registerTicketDelivery(); // ticket delivery and retry (Req 32), restores retries on scheduler start

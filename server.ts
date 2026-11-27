@@ -1,4 +1,5 @@
 import { createServer } from "node:http";
+import { stampTrustedHeaders } from "./src/server/http/trusted-headers";
 import { parse } from "node:url";
 import next from "next";
 import { WebSocketServer, type WebSocket } from "ws";
@@ -13,6 +14,7 @@ const dev = process.env.NODE_ENV !== "production";
 const port = Number(process.env.PORT ?? 3000);
 const hostname = process.env.HOST ?? "0.0.0.0";
 const WS_PING_MS = 30_000;
+
 let stopping = false;
 
 /**
@@ -72,6 +74,9 @@ async function main(): Promise<void> {
   const tilesPath = defaultTilesPath();
   const workletDir = defaultWorkletDir();
   const server = createServer((req, res) => {
+    // The Admin API trusts these two headers for the audit address and the cookie `Secure` flag, so a client value is
+    // never passed on. Both come from the socket (ghostlink-admin-maps Req 9.4, 9.21).
+    stampTrustedHeaders(req);
     // Tileset and production /styleguide 404 are answered before Next.js (Req 47.1, 47.2, 50.11).
     if (handleStaticRoutes(req, res, { production: !dev, tilesPath })) return;
     // AFSK worklet bundles from .cache/worklets (npm run worklets).

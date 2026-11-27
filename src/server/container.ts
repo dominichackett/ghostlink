@@ -1,6 +1,10 @@
 import { ConfigProvider, type ConfigProviderOptions } from "./config-provider";
 import { ConfigService } from "./config/config-service";
 import type { ConfigRepo } from "./config/config-repo";
+import type { AccountRepo } from "./admin/account-repo";
+import { AdminService } from "./admin/admin-service";
+import type { ScryptParams } from "./admin/password";
+import { startSessionCleanup, type SessionCleanup } from "./admin/session-cleanup";
 import type { Scheduler } from "./scheduler";
 import type { Pool } from "mysql2/promise";
 import type { AgentEvent } from "./agent/crew-agent";
@@ -38,6 +42,14 @@ export interface Services {
    * activates it. Each committed change activates the new configuration. Call after `registerIngest`.
    */
   registerConfig(repo: ConfigRepo): void;
+  /** Admin accounts and sessions, set by `registerAdmin` (ghostlink-admin-maps Req 9, 12, 25). */
+  admin?: AdminService;
+  /**
+   * Builds the `AdminService` over `repo`, stamping audit entries with the active Configuration Version. After the
+   * migrations of the first connect it deletes expired sessions and repeats every 10 minutes (Req 9.12). Shutdown stops
+   * the cleanup.
+   */
+  registerAdmin(repo: AccountRepo, opts?: RegisterAdminOptions): void;
   /** Called by the pool (task 7.2) on each successful connect. Hooks fire on the first call only. */
   notifyPoolConnected(): Promise<void>;
   /** Scheduler registered with `registerScheduler`, if any. */
@@ -87,6 +99,13 @@ export interface RegisterIngestOptions {
   log?: (message: string, error?: unknown) => void;
   /** Passed through to `IngestService` (backoff, sleep, rules). */
   ingestOptions?: Partial<Pick<IngestServiceOptions, "backoff" | "sleep" | "rules" | "isConnectionError">>;
+}
+
+export interface RegisterAdminOptions {
+  /** Scrypt cost. Tests pass a weak cost; production uses the default (Req 8.9). */
+  scryptParams?: ScryptParams;
+  now?: () => Date;
+  log?: (message: string, error?: unknown) => void;
 }
 
 export interface RegisterSyncOptions {
@@ -154,6 +173,7 @@ function build(opts: InitOptions): Services {
   });
   let fired = false;
   let offAck: (() => void) | undefined;
+  let cleanup: SessionCleanup | undefined;
   const listeners = new Set<(event: AgentEvent) => void>();
 
   const services: Services = {
@@ -199,6 +219,18 @@ function build(opts: InitOptions): Services {
         }
       };
       configHook = load;
+    },
+    registerAdmin(repo, o = {}) {
+      cleanup?.stop();
+      cleanup = undefined;
+      services.admin = new AdminService({
+        repo, now: o.now, scryptParams: o.scryptParams, configVersion: () => config.version(),
+      });
+      hooks.push(() => {
+        // Runs after the migrations, so the admin tables exist (Req 9.12).
+        cleanup?.stop();
+        cleanup = startSessionCleanup(repo, undefined, { log: o.log ?? ((m, e) => console.error(m, e ?? "")) });
+      });
     },
     registerScheduler(scheduler) {
       services.scheduler = scheduler;
@@ -297,6 +329,7 @@ function build(opts: InitOptions): Services {
       stopped = true;
       if (configRetry) clearTimeout(configRetry);
       offAck?.();
+      cleanup?.stop();
       services.downlink?.dispose();
       services.scheduler?.stop();
       services.radioBuffer?.stop();

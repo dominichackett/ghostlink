@@ -18,6 +18,7 @@ import {
 import {
   diffRows, isEmptyDiff, SINGLETON_PARTS,
   type ConfigAuditEntry, type ConfigAuditRow, type ConfigRepo, type ConfigRepoTransaction, type ReferenceCounts,
+  type ReferenceKind,
 } from "./config-repo";
 import { isConnectionFailure } from "../ingest/radio-buffer";
 import { ConfigRowsError, fromRows, toRows } from "./config-rows";
@@ -392,6 +393,18 @@ export class ConfigService {
     const all = await this.repo.readAudit();
     const config = all.filter((r) => r.part !== "ACCOUNT" && r.part !== "AUTH");
     return [...config].reverse().find((r) => r.version === version) ?? config[config.length - 1];
+  }
+
+  /**
+   * Reference counts for the Settings Area, one result per item, read in one transaction (Req 12.3). A connection
+   * failure rejects; the caller maps it to 503.
+   */
+  async referenceCounts(items: ReadonlyArray<{ kind: ReferenceKind; key: string }>): Promise<ReferenceCounts[]> {
+    return this.repo.transaction(async (tx) => {
+      const out: ReferenceCounts[] = [];
+      for (const item of items) out.push(await tx.countReferences(item.kind, item.key));
+      return out;
+    });
   }
 
   /** The audit view with filters and paging, newest first (Req 11.5). */

@@ -24,7 +24,9 @@
     "check:ui-review": "tsx scripts/check-ui-review.ts",
     "verify": "npm run tokens:check && npm run lint && vitest --run && npm run build && npm run test:e2e && npm run check:ui-review",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "admin:create": "tsx --env-file-if-exists=.env.local scripts/admin-create.ts",
+    "admin:reset-password": "tsx --env-file-if-exists=.env.local scripts/admin-reset-password.ts"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.3.1",
