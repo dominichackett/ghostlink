@@ -3,11 +3,8 @@ import { parse } from "node:url";
 import next from "next";
 import { WebSocketServer, type WebSocket } from "ws";
 import { initServices, type Services } from "./src/server/container";
-import { DrizzleConfigRepo } from "./src/server/config/drizzle-config-repo";
-import { DrizzleRepo } from "./src/server/db/drizzle-repo";
-import { runMigrations } from "./src/server/db/migrate";
 import { connectWithRetry, createPool } from "./src/server/db/pool";
-import { Scheduler } from "./src/server/scheduler";
+import { wireDatabase } from "./src/server/wire-database";
 import { defaultTilesPath, handleStaticRoutes } from "./src/server/static-tiles";
 import { defaultWorkletDir, handleWorkletRoute } from "./src/server/static-worklets";
 import { bindSocket, MAX_CLIENT_MESSAGE_BYTES } from "./src/server/sync/transport";
@@ -24,7 +21,7 @@ let stopping = false;
  * 14.12, 14.15, 14.17). The server listens whether or not MySQL is reachable. Returns a function that stops
  * the retry loop and closes the pool.
  */
-function wireDatabase(services: Services): () => void {
+function startDatabase(services: Services): () => void {
   const config = services.config.get();
   let pool: ReturnType<typeof createPool> | undefined;
   try {
@@ -35,24 +32,9 @@ function wireDatabase(services: Services): () => void {
   }
   if (pool) {
     const p = pool;
-    services.registerPool(p);
-    const repo = DrizzleRepo.fromPool(p);
-    services.registerIngest({ repo });
     // First connect: migrations, then the database configuration (seeded from the Seed File on an empty database) is
     // loaded and activated, then the schedulers start (ghostlink-admin-maps Req 1.5, 3.1).
-    services.registerMigrations(() => runMigrations(p));
-    services.registerConfig(DrizzleConfigRepo.fromPool(p));
-    services.registerScheduler(
-      new Scheduler({
-        repo,
-        config: services.config,
-        publish: (events) => services.publishEvents(events),
-        radioBuffer: services.radioBuffer,
-        log: (m, e) => console.error(m, e ?? ""),
-      }),
-    );
-    services.registerSync();
-    services.registerTicketDelivery(); // ticket delivery and retry (Req 32), restores retries on scheduler start
+    wireDatabase(services, p);
     void (async () => {
       while (!stopping) {
         try {
@@ -85,7 +67,7 @@ async function main(): Promise<void> {
   // The pool calls notifyPoolConnected() on first connect, which runs migrations, activates the database
   // configuration and starts schedulers (Req 14.15, 14.17).
   const services = await initServices();
-  const stopDb = wireDatabase(services);
+  const stopDb = startDatabase(services);
 
   const tilesPath = defaultTilesPath();
   const workletDir = defaultWorkletDir();

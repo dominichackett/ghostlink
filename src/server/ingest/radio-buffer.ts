@@ -35,13 +35,34 @@ const CONNECTION_CODES = new Set([
   "PROTOCOL_CONNECTION_LOST",
   "PROTOCOL_ENQUEUE_AFTER_FATAL_ERROR",
   "ER_CON_COUNT_ERROR",
+  "ER_SERVER_SHUTDOWN",
+  "POOL_CLOSED",
+  "POOL_ENQUEUELIMIT",
 ]);
+
+/** mysql2 rejects with a plain `Error('Pool is closed.')` that has no `code` once `pool.end()` has run. */
+const POOL_CLOSED_MESSAGE = /^Pool is closed\.?$/i;
+
+/**
+ * True for a connection-level MySQL failure (Req 14.15), including one that drizzle wraps in `cause`.
+ * The single place connection errors are classified. A closed pool counts: it has no code, so it matches by message.
+ */
+export function isConnectionFailure(error: unknown): boolean {
+  let err: unknown = error;
+  for (let i = 0; i < 5 && err && typeof err === "object"; i += 1) {
+    const e = err as { code?: unknown; message?: unknown; cause?: unknown };
+    if (typeof e.code === "string" && CONNECTION_CODES.has(e.code)) return true;
+    if (typeof e.message === "string" && POOL_CLOSED_MESSAGE.test(e.message)) return true;
+    err = e.cause;
+  }
+  return false;
+}
 
 /** True for MySQL connection failures and for errors that carry HTTP status 503. */
 export function defaultIsConnectionError(error: unknown): boolean {
   if (!error || typeof error !== "object") return false;
   const e = error as { code?: unknown; status?: unknown; fatal?: unknown; cause?: unknown };
-  if (typeof e.code === "string" && CONNECTION_CODES.has(e.code)) return true;
+  if (isConnectionFailure(error)) return true;
   if (e.status === 503) return true;
   if (e.fatal === true) return true;
   return e.cause !== undefined && e.cause !== error ? defaultIsConnectionError(e.cause) : false;

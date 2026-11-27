@@ -19,6 +19,7 @@ import {
   diffRows, isEmptyDiff, SINGLETON_PARTS,
   type ConfigAuditEntry, type ConfigAuditRow, type ConfigRepo, type ConfigRepoTransaction, type ReferenceCounts,
 } from "./config-repo";
+import { isConnectionFailure } from "../ingest/radio-buffer";
 import { ConfigRowsError, fromRows, toRows } from "./config-rows";
 import {
   checkReferences, checkSavedSiteUnique, referenceKindFor,
@@ -104,20 +105,8 @@ export interface ConfigServiceOptions {
   now?: () => Date;
 }
 
-const UNAVAILABLE_CODES = new Set([
-  "ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "ENOTFOUND", "EPIPE", "EHOSTUNREACH", "PROTOCOL_CONNECTION_LOST",
-  "ER_CON_COUNT_ERROR", "ER_SERVER_SHUTDOWN", "POOL_CLOSED", "POOL_ENQUEUELIMIT",
-]);
-
-/** True for a connection-level MySQL failure, including one that drizzle wraps in `cause`. */
-export function isDatabaseUnavailable(e: unknown): boolean {
-  let err: unknown = e;
-  for (let i = 0; i < 5 && isObj(err); i += 1) {
-    if (typeof err.code === "string" && UNAVAILABLE_CODES.has(err.code)) return true;
-    err = err.cause;
-  }
-  return false;
-}
+/** True for a connection-level MySQL failure, including a closed pool. Classified in `isConnectionFailure`. */
+export const isDatabaseUnavailable = isConnectionFailure;
 
 const DB_DOWN_MESSAGE = "Configuration database is unavailable. Retry when MySQL is reachable.";
 const NOT_SEEDED_MESSAGE = "Configuration database is not seeded yet. Retry when the server has finished starting.";

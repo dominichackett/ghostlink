@@ -208,6 +208,18 @@ describe("ConfigService.change", () => {
     expectFail(await svc.change(hydration(120), alice, 1), "DATABASE_UNAVAILABLE");
   });
 
+  it("reports a closed mysql2 pool (plain Error, no code) as 503 DATABASE_UNAVAILABLE", async () => {
+    const closed = new Error("Pool is closed.");
+    for (const thrown of [closed, new Error("Failed query: begin", { cause: closed })]) {
+      const stub = { transaction: () => Promise.reject(thrown) } as unknown as MemoryConfigRepo;
+      const { svc } = setup({}, stub);
+      const outcome = await svc.change(hydration(120), alice, 1);
+      expect(outcome).toMatchObject({ ok: false, status: 503, kind: "DATABASE_UNAVAILABLE" });
+    }
+    expect(isDatabaseUnavailable(new Error("Pool is closed."))).toBe(true);
+    expect(isDatabaseUnavailable(new Error("disk full"))).toBe(false);
+  });
+
   it("refuses a change on an unseeded database and a bad base version", async () => {
     const { svc } = setup();
     expectFail(await svc.change(hydration(120), alice, 0), "NOT_SEEDED");
