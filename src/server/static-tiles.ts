@@ -13,6 +13,21 @@ export function defaultTilesPath(env: NodeJS.ProcessEnv = process.env): string {
     : path.resolve(process.cwd(), "public", "tiles", "trinidad.pmtiles");
 }
 
+/** URL path of the self-hosted Satellite Tileset (ghostlink-admin-maps Req 15.7). */
+export const IMAGERY_URL_PATH = "/tiles/trinidad-imagery.pmtiles";
+
+/** Default location of the Satellite Tileset. Override with `IMAGERY_TILES_PATH` (Req 15.8). */
+export function defaultImageryPath(env: NodeJS.ProcessEnv = process.env): string {
+  return env.IMAGERY_TILES_PATH && env.IMAGERY_TILES_PATH.length > 0
+    ? path.resolve(env.IMAGERY_TILES_PATH)
+    : path.resolve(process.cwd(), "public", "tiles", "trinidad-imagery.pmtiles");
+}
+
+/** The route table of both tilesets: URL path to file path. */
+export function defaultTileRoutes(env: NodeJS.ProcessEnv = process.env): Record<string, string> {
+  return { [TILES_URL_PATH]: defaultTilesPath(env), [IMAGERY_URL_PATH]: defaultImageryPath(env) };
+}
+
 export type ByteRange = { start: number; end: number };
 
 /**
@@ -52,7 +67,12 @@ function plain(res: ServerResponse, status: number, body: string, headers: Recor
  * Serve the PMTiles file with `Accept-Ranges: bytes`, 206 for Range requests,
  * 416 for an unsatisfiable range and 404 when the file is missing (Req 47.1, 47.2).
  */
-export async function serveTiles(req: IncomingMessage, res: ServerResponse, filePath: string): Promise<void> {
+export async function serveTiles(
+  req: IncomingMessage,
+  res: ServerResponse,
+  filePath: string,
+  urlPath: string = TILES_URL_PATH,
+): Promise<void> {
   if (req.method !== "GET" && req.method !== "HEAD") {
     plain(res, 405, "Tiles accept GET and HEAD only.", { Allow: "GET, HEAD" });
     return;
@@ -63,7 +83,9 @@ export async function serveTiles(req: IncomingMessage, res: ServerResponse, file
     if (!s.isFile()) throw new Error("not a file");
     size = s.size;
   } catch {
-    plain(res, 404, `Tileset ${TILES_URL_PATH} is missing on the server. Build it with scripts/fetch-tiles.ts.`);
+    const hint =
+      urlPath === IMAGERY_URL_PATH ? "Build it with npm run map:imagery." : "Build it with scripts/fetch-tiles.ts.";
+    plain(res, 404, `Tileset ${urlPath} is missing on the server. ${hint}`);
     return;
   }
 
@@ -103,11 +125,20 @@ export async function serveTiles(req: IncomingMessage, res: ServerResponse, file
 export function handleStaticRoutes(
   req: IncomingMessage,
   res: ServerResponse,
-  opts: { production: boolean; tilesPath: string },
+  opts: {
+    production: boolean;
+    /** URL path to file path for each tileset. */
+    routes?: Record<string, string>;
+    /** Shorthand for the Vector Basemap entry of `routes`. */
+    tilesPath?: string;
+  },
 ): boolean {
   const pathname = (req.url ?? "/").split("?")[0] ?? "/";
-  if (pathname === TILES_URL_PATH) {
-    void serveTiles(req, res, opts.tilesPath).catch(() => {
+  const routes: Record<string, string> = { ...(opts.routes ?? {}) };
+  if (opts.tilesPath !== undefined && routes[TILES_URL_PATH] === undefined) routes[TILES_URL_PATH] = opts.tilesPath;
+  const filePath = Object.hasOwn(routes, pathname) ? routes[pathname] : undefined;
+  if (filePath !== undefined) {
+    void serveTiles(req, res, filePath, pathname).catch(() => {
       if (!res.headersSent) plain(res, 500, "Tileset could not be read. Check the server log.");
       else res.destroy();
     });

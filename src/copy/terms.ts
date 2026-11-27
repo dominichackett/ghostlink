@@ -28,6 +28,16 @@ export const terms = {
 
 export type TermKey = keyof typeof terms;
 
+/**
+ * Imagery Attribution: one sensing year, or the first and last year joined by a hyphen (Req 16.1).
+ * `years` must not be empty.
+ */
+export function imageryAttribution(years: readonly number[]): string {
+  const lo = Math.min(...years);
+  const hi = Math.max(...years);
+  return `Contains modified Copernicus Sentinel data ${lo === hi ? lo : `${lo}-${hi}`}`;
+}
+
 /** Status labels come from `ui.statusLabels` of the System Configuration (Req 48.3). */
 export function statusLabels(
   ui: Pick<UiConfig, "statusLabels">,

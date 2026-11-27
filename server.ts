@@ -6,7 +6,7 @@ import { WebSocketServer, type WebSocket } from "ws";
 import { initServices, type Services } from "./src/server/container";
 import { connectWithRetry, createPool } from "./src/server/db/pool";
 import { wireDatabase } from "./src/server/wire-database";
-import { defaultTilesPath, handleStaticRoutes } from "./src/server/static-tiles";
+import { defaultTileRoutes, handleStaticRoutes } from "./src/server/static-tiles";
 import { defaultWorkletDir, handleWorkletRoute } from "./src/server/static-worklets";
 import { bindSocket, MAX_CLIENT_MESSAGE_BYTES } from "./src/server/sync/transport";
 
@@ -71,14 +71,14 @@ async function main(): Promise<void> {
   const services = await initServices();
   const stopDb = startDatabase(services);
 
-  const tilesPath = defaultTilesPath();
+  const tileRoutes = defaultTileRoutes();
   const workletDir = defaultWorkletDir();
   const server = createServer((req, res) => {
     // The Admin API trusts these two headers for the audit address and the cookie `Secure` flag, so a client value is
     // never passed on. Both come from the socket (ghostlink-admin-maps Req 9.4, 9.21).
     stampTrustedHeaders(req);
     // Tileset and production /styleguide 404 are answered before Next.js (Req 47.1, 47.2, 50.11).
-    if (handleStaticRoutes(req, res, { production: !dev, tilesPath })) return;
+    if (handleStaticRoutes(req, res, { production: !dev, routes: tileRoutes })) return;
     // AFSK worklet bundles from .cache/worklets (npm run worklets).
     if (handleWorkletRoute(req, res, workletDir)) return;
     void handle(req, res, parse(req.url ?? "/", true));

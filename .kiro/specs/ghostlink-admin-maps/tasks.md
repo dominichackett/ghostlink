@@ -389,49 +389,49 @@ Property-based tests use fast-check with Vitest (`npm test` runs `vitest --run`)
 - [x] 18. Checkpoint - Settings Area complete
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 19. Ticket Service and Dashboard: Map Bounds validation
-  - [-] 19.1 Apply the Map Bounds rule to ticket validation
+- [x] 19. Ticket Service and Dashboard: Map Bounds validation
+  - [x] 19.1 Apply the Map Bounds rule to ticket validation
     - Update `src/server/tickets/ticket-validation.ts`: after the existing -90/90, -180/180 range check, check `inBounds` against the active Map Bounds, skipping the check when `siteLat`/`siteLon` equal the previous revision's values exactly; update the ticket form's client-side validation in `ticket-form-model.ts` to use the same rule via the config passed in
     - _Requirements: 20.1, 20.2, 20.3, 20.6_
 
-  - [-]* 19.2 Write property test for combined coordinate bounds acceptance
+  - [x]* 19.2 Write property test for combined coordinate bounds acceptance
     - **Property 15: Coordinate acceptance equals the combined bounds rule**
     - **Validates: Requirements 20.1, 20.7, 24.4**
 
-  - [-]* 19.3 Write property test for unchanged-coordinate updates skipping the bounds check
+  - [x]* 19.3 Write property test for unchanged-coordinate updates skipping the bounds check
     - **Property 16: Unchanged coordinates on an update skip the bounds check**
     - **Validates: Requirements 20.2**
 
-  - [-]* 19.4 Write unit tests for the Map Bounds field messages
+  - [x]* 19.4 Write unit tests for the Map Bounds field messages
     - Message names the field, the allowed range, and the action; 6-decimal acceptance in the form
     - _Requirements: 20.1, 20.4, 20.5_
 
-- [~] 20. Checkpoint - Map Bounds validation complete
+- [x] 20. Checkpoint - Map Bounds validation complete
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 21. Satellite tileset reading and serving
-  - [~] 21.1 Implement the PMTiles raster header and metadata reader
+- [x] 21. Satellite tileset reading and serving
+  - [x] 21.1 Implement the PMTiles raster header and metadata reader
     - Create `src/server/map/pmtiles-header.ts`: pure `parsePmtilesHeader(buf)` (magic, version, internal compression, tile_type, min and max zoom, bounds from the 127-byte v3 header, metadata offset and length), `readSatelliteInfo(path)` (reads the header, then the metadata block and gunzips it when the internal compression says gzip, returns `{available, bytes, minZoom, maxZoom, bounds, attribution, period, luminance}`, and `{available: false, reason}` for a missing, short or non-raster file)
     - _Requirements: 15.9, 18.8_
 
-  - [ ]* 21.2 Write unit tests for the PMTiles header and metadata reader
+  - [x]* 21.2 Write unit tests for the PMTiles header and metadata reader
     - Valid v3 raster header with gzip and uncompressed metadata, non-PMTiles file, truncated file, non-raster tile type, metadata without an attribution
     - _Requirements: 15.9_
 
-  - [~] 21.3 Implement the imagery metadata helpers
+  - [x] 21.3 Implement the imagery metadata helpers
     - Add `imageryAttribution(years)` to `src/copy/terms.ts` (`Contains modified Copernicus Sentinel data 2025`, or `2024-2025` for two years); create `src/server/map/imagery-metadata.ts`: `sensingYears(sceneDates)`, `buildTilesetMetadata(report, build)` (keys of the design Metadata table), `checkTilesetSize(bytes)` (fails above 150 MB)
     - _Requirements: 15.3, 16.1, 16.3, 16.7, 26.16, 26.17_
 
-  - [~] 21.4 Serve the satellite tileset
+  - [x] 21.4 Serve the satellite tileset
     - Update `src/server/static-tiles.ts`: `handleStaticRoutes` takes a route table for both tilesets (`/tiles/trinidad.pmtiles`, `/tiles/trinidad-imagery.pmtiles`); add `defaultImageryPath(env)` reading `IMAGERY_TILES_PATH`; the 404 text names `npm run map:imagery`
     - Create `src/app/api/map/types/route.ts`: `GET /api/map/types` using `readSatelliteInfo`, 5-second cache, returns the attribution text and the luminance percentiles from the metadata
     - _Requirements: 15.7, 15.8, 15.9, 15.10, 16.3_
 
-  - [ ]* 21.5 Write unit tests for tile serving and the map types endpoint
+  - [x]* 21.5 Write unit tests for tile serving and the map types endpoint
     - Range, 206, 416 and 404 behaviour for the imagery path, `IMAGERY_TILES_PATH` override, `available: false` when the file is missing, `available: true` with the attribution for a valid fixture file
     - _Requirements: 15.7, 15.8, 15.9_
 
-  - [ ]* 21.6 Write unit tests for the imagery metadata helpers
+  - [x]* 21.6 Write unit tests for the imagery metadata helpers
     - Attribution for one year and two years, sensing years from scene dates across a year boundary, size gate at 150 MB, metadata keys complete
     - _Requirements: 16.1, 16.7, 26.16, 26.17_
 

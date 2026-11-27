@@ -4,7 +4,13 @@ import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { handleStaticRoutes, parseRange, TILES_URL_PATH } from "../../src/server/static-tiles";
+import {
+  defaultImageryPath,
+  handleStaticRoutes,
+  IMAGERY_URL_PATH,
+  parseRange,
+  TILES_URL_PATH,
+} from "../../src/server/static-tiles";
 
 const dir = mkdtempSync(path.join(tmpdir(), "tiles-"));
 const file = path.join(dir, "trinidad.pmtiles");
@@ -16,6 +22,12 @@ function start(production: boolean, tilesPath: string): Promise<Server> {
     if (!handleStaticRoutes(req, res, { production, tilesPath })) {
       res.writeHead(200).end("next");
     }
+  });
+  return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(server)));
+}
+function startRoutes(routes: Record<string, string>): Promise<Server> {
+  const server = createServer((req, res) => {
+    if (!handleStaticRoutes(req, res, { production: true, routes })) res.writeHead(200).end("next");
   });
   return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(server)));
 }
@@ -65,6 +77,55 @@ describe("static tiles (Req 47.1, 47.2, 50.11)", () => {
   it("answers /styleguide with 404 in production only", async () => {
     expect((await fetch(url(prod, "/styleguide"))).status).toBe(404);
     expect((await fetch(url(dev, "/styleguide"))).status).toBe(200);
+  });
+
+  it("serves the imagery path with range, 416 and 404 naming npm run map:imagery (Req 15.7, 15.8)", async () => {
+    const imageryFile = path.join(dir, "img.pmtiles");
+    writeFileSync(imageryFile, data);
+    const routes = { [IMAGERY_URL_PATH]: imageryFile };
+    const ok = await startRoutes(routes);
+    const gone = await startRoutes({ [IMAGERY_URL_PATH]: path.join(dir, "none.pmtiles") });
+    try {
+      const full = await fetch(url(ok, IMAGERY_URL_PATH));
+      expect(full.status).toBe(200);
+      expect(full.headers.get("accept-ranges")).toBe("bytes");
+      const part = await fetch(url(ok, IMAGERY_URL_PATH), { headers: { Range: "bytes=10-19" } });
+      expect(part.status).toBe(206);
+      expect(part.headers.get("content-range")).toBe("bytes 10-19/1000");
+      expect((await fetch(url(ok, IMAGERY_URL_PATH), { headers: { Range: "bytes=5000-6000" } })).status).toBe(416);
+      const miss = await fetch(url(gone, IMAGERY_URL_PATH));
+      expect(miss.status).toBe(404);
+      expect(await miss.text()).toContain("npm run map:imagery");
+      // The vector path is not served when the table has no entry for it.
+      expect((await fetch(url(ok, TILES_URL_PATH))).status).toBe(200 /* falls through to next */);
+    } finally {
+      ok.close();
+      gone.close();
+    }
+  });
+
+  it("serves both tilesets from one route table", async () => {
+    const imageryFile = path.join(dir, "img2.pmtiles");
+    writeFileSync(imageryFile, Buffer.from("imagery"));
+    const both = await startRoutes({ [TILES_URL_PATH]: file, [IMAGERY_URL_PATH]: imageryFile });
+    try {
+      expect((await (await fetch(url(both, IMAGERY_URL_PATH))).text())).toBe("imagery");
+      expect((await (await fetch(url(both, TILES_URL_PATH))).arrayBuffer()).byteLength).toBe(1000);
+    } finally {
+      both.close();
+    }
+  });
+
+  it("reads IMAGERY_TILES_PATH with a public/tiles default (Req 15.8)", () => {
+    expect(defaultImageryPath(({ IMAGERY_TILES_PATH: "D:\\x\\img.pmtiles" } as unknown as NodeJS.ProcessEnv))).toBe(
+      path.resolve("D:\\x\\img.pmtiles"),
+    );
+    expect(defaultImageryPath({} as NodeJS.ProcessEnv)).toBe(
+      path.resolve(process.cwd(), "public", "tiles", "trinidad-imagery.pmtiles"),
+    );
+    expect(defaultImageryPath(({ IMAGERY_TILES_PATH: "" } as unknown as NodeJS.ProcessEnv))).toBe(
+      path.resolve(process.cwd(), "public", "tiles", "trinidad-imagery.pmtiles"),
+    );
   });
 
   it("parses open-ended and suffix ranges", () => {
