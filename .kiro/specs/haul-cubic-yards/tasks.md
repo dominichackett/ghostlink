@@ -335,7 +335,7 @@ Rules that apply to every task:
     - Run `npm test` and `npx tsc --noEmit`
     - _Requirements: 14.5, 14.7, 14.8_
 
-  - [ ]* 14.2 Write the copy scan test
+  - [x]* 14.2 Write the copy scan test
     - In `tests/ui/` add a static scan, in the style of `tests/design/no-live-config.test.ts`, that fails when user-facing copy for a dump haul or a stockpile contains the unit `t`, "tonnage", "tonnes" or "scale"
     - Extend `tests/ui/screen-reader-copy.test.ts` so `yd³` is spoken as "cubic yards"
     - _Requirements: 10.7, 13.8_
