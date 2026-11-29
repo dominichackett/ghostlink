@@ -9,10 +9,10 @@ describe("Feature: radio-kiro, Property 63: Operational formatting", () => {
     fc.assert(
       fc.property(
         fc.integer({ min: -1_000_000, max: 1_000_000 }),
-        fc.constantFrom("t" as const, "m³" as const),
+        fc.constantFrom("yd³" as const, "m³" as const),
         (tenths, unit) => {
           const s = formatQuantity(tenths, unit);
-          const m = /^(-?)(\d+)\.(\d)\u00A0(t|m³)$/.exec(s);
+          const m = /^(-?)(\d+)\.(\d)\u00A0(yd³|m³)$/.exec(s);
           expect(m).not.toBeNull();
           expect(m![4]).toBe(unit);
           const parsed = Number(`${m![1]}${m![2]}${m![3]}`);
@@ -24,7 +24,7 @@ describe("Feature: radio-kiro, Property 63: Operational formatting", () => {
   });
 
   it("formatQuantity matches examples", () => {
-    expect(formatQuantity(185, "t")).toBe("18.5\u00A0t");
+    expect(formatQuantity(185, "yd³")).toBe("18.5\u00A0yd³");
     expect(formatQuantity(60, "m³")).toBe("6.0\u00A0m³");
   });
 

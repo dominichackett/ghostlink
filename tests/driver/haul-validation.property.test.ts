@@ -12,7 +12,7 @@ import { MAX_SCALE_TICKET_LEN } from "../../src/protocol/constants";
 import { encodeLoadedPayload, decodeLoadedPayload } from "../../src/protocol/loaded-payload";
 
 // Independent oracle: tenths are accepted iff 1..65535 and within inclusive bounds.
-const fmt = (tenths: number) => `${Math.floor(tenths / 10)}.${tenths % 10}\u00a0t`; // formatQuantity uses a no-break space
+const fmt = (tenths: number) => `${Math.floor(tenths / 10)}.${tenths % 10}\u00a0yd³`; // formatQuantity uses a no-break space
 const oracle = (t: number, min: number | null, max: number | null) =>
   Number.isInteger(t) && t >= 1 && t <= 65535 && (min === null || t >= min) && (max === null || t <= max);
 

@@ -29,11 +29,11 @@ const SOURCES = [
 
 const SOURCE_OPTIONS: SelectOption[] = SOURCES.map((s) => ({ value: String(s.code), label: s.material }));
 
-/** Shows each quantity in a message (`99.9 t`) in the tabular monospace face (Req 43.4). */
+/** Shows each quantity in a message (`99.9 yd³`) in the tabular monospace face (Req 43.4). */
 function withNumerals(message: string) {
-  return message.split(/(\d+(?:\.\d+)?[\s\u00A0]t\b)/).map((part, i) => {
-    const m = /^(\d+(?:\.\d+)?)[\s\u00A0]t$/.exec(part);
-    return m ? <Num key={i} value={m[1]} unit="t" /> : part;
+  return message.split(/(\d+(?:\.\d+)?[\s\u00A0]yd³)/).map((part, i) => {
+    const m = /^(\d+(?:\.\d+)?)[\s\u00A0]yd³$/.exec(part);
+    return m ? <Num key={i} value={m[1]} unit="yd³" /> : part;
   });
 }
 
@@ -120,7 +120,7 @@ export function HaulEntry({ controller, view, onClose }: DriverScreenProps) {
             data-invalid={tonnageInvalid}
             data-prefilled={prefilled}
           >
-            <Num value={entry === "" ? "0.0" : entry} unit="t" />
+            <Num value={entry === "" ? "0.0" : entry} unit="yd³" />
           </output>
         </div>
         {errors.length > 0 ? (

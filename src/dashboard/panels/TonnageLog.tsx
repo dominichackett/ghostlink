@@ -28,7 +28,7 @@ export interface TonnageLogProps extends PanelSlotProps {
 }
 
 const tonnes = (tenths: number) => {
-  const p = quantityParts(tenths, "t");
+  const p = quantityParts(tenths, "yd³");
   return <Num value={p.value} unit={p.unit} />;
 };
 

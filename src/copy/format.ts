@@ -5,12 +5,25 @@ export const TIME_ZONE = "America/Port_of_Spain";
 export const TIME_ZONE_LABEL = "AST (UTC-4)";
 const NBSP = "\u00A0";
 
-/** Tonnage and volume are integer tenths: 185 -> `18.5 t`, 60 -> `6.0 m³` (Req 48.4). */
-export function formatQuantity(tenths: number, unit: "t" | "m³"): string {
+/** Units of a quantity: cubic yards for a dump truck haul or a stockpile, cubic metres for ready-mix. */
+export type QuantityUnit = "yd³" | "m³";
+
+/** Haul volume and ready-mix volume are integer tenths: 185 -> `18.5 yd³`, 60 -> `6.0 m³` (haul-cubic-yards Req 1.1, 1.3). */
+export function formatQuantity(tenths: number, unit: QuantityUnit): string {
   const n = Math.round(tenths);
   const sign = n < 0 ? "-" : "";
   const abs = Math.abs(n);
   return `${sign}${Math.floor(abs / 10)}.${abs % 10}${NBSP}${unit}`;
+}
+
+const QUANTITY_TEXT = /^(-?)(\d+)\.(\d)[\s\u00A0](yd³|m³)$/;
+
+/** Reads the text of `formatQuantity` back into integer tenths and its unit, or `null` when it is not that text. */
+export function parseHaulVolume(text: string): { tenths: number; unit: QuantityUnit } | null {
+  const m = QUANTITY_TEXT.exec(text);
+  if (!m) return null;
+  const tenths = Number(m[2]) * 10 + Number(m[3]);
+  return { tenths: m[1] === "-" ? -tenths : tenths, unit: m[4] as QuantityUnit };
 }
 
 const timeParts = new Intl.DateTimeFormat("en-GB", {

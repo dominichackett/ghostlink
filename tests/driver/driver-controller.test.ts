@@ -655,11 +655,11 @@ describe("DriverController Haul Entry flow (task 18.2; Req 29.1-29.15)", () => {
 
     const high = await h.c.confirmHaulEntry({ tenths: 999, scaleTicket: "", source: TAPANA });
     expect(high.kind).toBe("invalid");
-    expect(high.kind === "invalid" && high.tonnage).toMatch(/99\.9\s*t/);
-    expect(high.kind === "invalid" && high.tonnage).toMatch(/above the 30\.0\s*t maximum/);
+    expect(high.kind === "invalid" && high.tonnage).toMatch(/99\.9\s*yd³/);
+    expect(high.kind === "invalid" && high.tonnage).toMatch(/above the 30\.0\s*yd³ maximum/);
 
     const empty = await h.c.confirmHaulEntry({ tenths: null, scaleTicket: "", source: TAPANA });
-    expect(empty.kind === "invalid" && empty.tonnage).toMatch(/0\.0\s*t/);
+    expect(empty.kind === "invalid" && empty.tonnage).toMatch(/0\.0\s*yd³/);
 
     const badTicket = await h.c.confirmHaulEntry({ tenths: 185, scaleTicket: "A B", source: TAPANA });
     expect(badTicket.kind === "invalid" && badTicket.scaleTicket).toContain("16");

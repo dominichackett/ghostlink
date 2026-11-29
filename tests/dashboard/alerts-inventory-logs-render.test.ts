@@ -124,7 +124,7 @@ describe("AlertsPanel markup (Req 8.4, 8.5, 11.6, 30.18, 31.13, 36.7, 46.5-46.7)
 
   it("shows the Tonnage Review and Volume Review facts and the UNDELIVERED message", () => {
     expect(flat).toContain("DUMP-01");
-    expect(flat).toContain("Reported 35.0 t is outside the vehicle class bounds. Bounds are 5.0 t to 30.0 t.");
+    expect(flat).toContain("Reported 35.0 yd³ is outside the vehicle class bounds. Bounds are 5.0 yd³ to 30.0 yd³.");
     expect(flat).toContain("Ticket 10482: ordered 6.0 m³, poured 5.0 m³, returned 2.0 m³, tolerance 0.5 m³.");
     expect(flat).toContain("Ticket 10470 is undelivered after 5 attempts. Resend the ticket or call the driver.");
     expect(flat).toContain("BLOCK_PLANT");
@@ -157,8 +157,8 @@ describe("InventoryPanel markup (Req 8.2, 8.3, 8.4)", () => {
     const flat = text(out);
     expect(out).toContain('aria-label="Inventory"');
     expect(flat).toContain("Block Plant");
-    expect(flat).toContain("80.0 t");
-    expect(flat).toContain("150.0 t");
+    expect(flat).toContain("80.0 yd³");
+    expect(flat).toContain("150.0 yd³");
     expect(flat).toContain("LOW");
   });
 
@@ -240,7 +240,7 @@ describe("TonnageLog markup (Req 10.3, 10.5, 10.6, 30.4)", () => {
   const flat = text(out);
 
   it("shows tonnage, source, Scale Ticket Number, the corrected indicator and a CORRECT control per entry", () => {
-    for (const part of ["18.5 t", "20.0 t", "ENTERED", "ESTIMATED", "ST-0042", "CORRECTED", "DUMP-01", "DUMP-02"]) expect(flat).toContain(part);
+    for (const part of ["18.5 yd³", "20.0 yd³", "ENTERED", "ESTIMATED", "ST-0042", "CORRECTED", "DUMP-01", "DUMP-02"]) expect(flat).toContain(part);
     expect(out.match(/>CORRECT</g)).toHaveLength(2);
     expect(out).toContain('aria-label="CORRECT entry 7 of DUMP-01"');
   });
@@ -248,7 +248,7 @@ describe("TonnageLog markup (Req 10.3, 10.5, 10.6, 30.4)", () => {
   it("shows the cumulative tonnage per source-destination pair with the ESTIMATED portion", () => {
     expect(out).toContain('aria-label="Cumulative tonnage"');
     expect(flat).toContain("Tapana Quarry > Block Plant");
-    expect(flat).toContain("38.5 t"); // 18.5 t + 20.0 t
+    expect(flat).toContain("38.5 yd³"); // 18.5 yd³ + 20.0 yd³
     expect(out.indexOf('aria-label="Cumulative tonnage"')).toBeLessThan(out.indexOf('aria-label="Tonnage entries"'));
   });
 
@@ -279,7 +279,7 @@ describe("TonnageCorrectionForm markup (Req 30.4, 30.7)", () => {
     expect(session.correctionId).toMatch(UUID_V4);
     expect(flat).toContain("NEW TONNAGE");
     expect(flat).toContain("DISPATCHER NAME");
-    expect(flat).toContain("5.0 t to 30.0 t in steps of 0.1 t.");
+    expect(flat).toContain("5.0 yd³ to 30.0 yd³ in steps of 0.1 t.");
     expect(out).toContain('value="18.5"');
     expect(out).toMatch(/<label[^>]*for="[^"]+">NEW TONNAGE<\/label>/);
     expect(out).toContain(">APPLY<");

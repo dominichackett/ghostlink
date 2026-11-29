@@ -10,14 +10,14 @@ export const VOLUME_CONDITION_TEXT: Readonly<Record<string, string>> = {
   REASON_INVALID: "The return reason is missing or not in the configured list",
 };
 
-const qty = (tenths: number | null | undefined, unit: "t" | "m³"): string =>
+const qty = (tenths: number | null | undefined, unit: "yd³" | "m³"): string =>
   typeof tenths === "number" && Number.isFinite(tenths) ? formatQuantity(tenths, unit) : `? ${unit}`;
 
 /** Reported tonnage and the bounds of the Vehicle Class. The call sign is the row subject (Req 30.18). */
 export function tonnageReviewDetail(reported: number | null, min: number | null, max: number | null): string {
   if (reported === null) return "Reported tonnage is outside the bounds of the vehicle class. Correct the tonnage entry.";
-  const bounds = min !== null && max !== null ? ` Bounds are ${qty(min, "t")} to ${qty(max, "t")}.` : "";
-  return `Reported ${qty(reported, "t")} is outside the vehicle class bounds.${bounds} Correct the tonnage entry.`;
+  const bounds = min !== null && max !== null ? ` Bounds are ${qty(min, "yd³")} to ${qty(max, "yd³")}.` : "";
+  return `Reported ${qty(reported, "yd³")} is outside the vehicle class bounds.${bounds} Correct the tonnage entry.`;
 }
 
 export interface VolumeReviewFacts {

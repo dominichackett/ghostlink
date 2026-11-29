@@ -117,7 +117,7 @@ describe("fleet rows: NO CONTACT, age and load (Req 28.8, 28.9, 48.4)", () => {
       },
     );
     const rows = new Map(buildFleetRows(s.getSnapshot(), T0).map((r) => [r.callSign, r]));
-    expect(loadParts(rows.get("DT-01")!)).toEqual({ value: "18.5", unit: "t" });
+    expect(loadParts(rows.get("DT-01")!)).toEqual({ value: "18.5", unit: "yd³" });
     expect(loadParts(rows.get("RM-07")!)).toEqual({ value: "6.0", unit: "m³" });
     expect(loadParts(rows.get("DT-02")!)).toBeNull();
   });

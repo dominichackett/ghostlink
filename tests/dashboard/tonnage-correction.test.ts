@@ -147,9 +147,9 @@ describe("tonnage input validation (Req 30.4, 30.9)", () => {
       return r.ok ? null : r.errors.tonnage;
     };
     expect(msg("19.0")).toBeNull();
-    expect(msg("18.55")).toBe("Net tonnage 18.55\u00A0t has more than one decimal place. Enter it to 0.1\u00A0t.");
-    expect(msg("31.0")).toBe("Net tonnage 31.0\u00A0t is above the 30.0\u00A0t maximum. Enter 30.0\u00A0t or less.");
-    expect(msg("2.0")).toBe("Net tonnage 2.0\u00A0t is below the 5.0\u00A0t minimum. Enter 5.0\u00A0t or more.");
+    expect(msg("18.55")).toBe("Net tonnage 18.55\u00A0yd³ has more than one decimal place. Enter it to 0.1\u00A0t.");
+    expect(msg("31.0")).toBe("Net tonnage 31.0\u00A0yd³ is above the 30.0\u00A0yd³ maximum. Enter 30.0\u00A0yd³ or less.");
+    expect(msg("2.0")).toBe("Net tonnage 2.0\u00A0yd³ is below the 5.0\u00A0yd³ minimum. Enter 5.0\u00A0yd³ or more.");
     expect(msg("x")).toBe("Net tonnage is not a number. Enter the net tonnage from the scale ticket.");
   });
 

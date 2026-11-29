@@ -25,16 +25,16 @@ describe("validateEntry (Req 29.5, 29.10)", () => {
     const nb = "\u00A0";
     const msg = (t: number) => validateEntry(t, b).message;
     it("OUT_OF_RANGE above max", () => {
-      expect(msg(999)).toBe(`Net tonnage 99.9${nb}t is above the 30.0${nb}t maximum. Enter 30.0${nb}t or less.`);
+      expect(msg(999)).toBe(`Net tonnage 99.9${nb}yd³ is above the 30.0${nb}yd³ maximum. Enter 30.0${nb}yd³ or less.`);
     });
     it("OUT_OF_RANGE below min", () => {
-      expect(msg(20)).toBe(`Net tonnage 2.0${nb}t is below the 5.0${nb}t minimum. Enter 5.0${nb}t or more.`);
+      expect(msg(20)).toBe(`Net tonnage 2.0${nb}yd³ is below the 5.0${nb}yd³ minimum. Enter 5.0${nb}yd³ or more.`);
     });
     it("NOT_TENTHS", () => {
-      expect(msg(18.5)).toBe(`Net tonnage 1.85${nb}t has more than one decimal place. Enter it to 0.1${nb}t.`);
+      expect(msg(18.5)).toBe(`Net tonnage 1.85${nb}yd³ has more than one decimal place. Enter it to 0.1${nb}t.`);
     });
     it("NOT_POSITIVE", () => {
-      expect(msg(0)).toBe(`Net tonnage 0.0${nb}t must be more than 0${nb}t. Enter a net tonnage above 0${nb}t.`);
+      expect(msg(0)).toBe(`Net tonnage 0.0${nb}yd³ must be more than 0${nb}t. Enter a net tonnage above 0${nb}t.`);
     });
     it("NOT_A_NUMBER", () => {
       expect(msg(Number.NaN)).toBe("Net tonnage is not a number. Enter the net tonnage from the scale ticket.");

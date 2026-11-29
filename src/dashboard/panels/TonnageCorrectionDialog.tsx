@@ -70,15 +70,15 @@ export function TonnageCorrectionForm({ session, onApplied, onCancel, initialDis
   const focused = firstInvalid(["tonnage", "dispatcher"] as const, errors);
   const { minTenths, maxTenths } = target.bounds;
   const hint = tonnageDialogHint(
-    minTenths == null ? null : formatQuantity(minTenths, "t"),
-    maxTenths == null ? null : formatQuantity(maxTenths, "t"),
+    minTenths == null ? null : formatQuantity(minTenths, "yd³"),
+    maxTenths == null ? null : formatQuantity(maxTenths, "yd³"),
   );
 
   return (
     <form ref={formRef} className={styles.form} onSubmit={submit} noValidate data-correction-id={session.correctionId}>
       {/* The focused field reads its error as its description, so it is not also a live alert (UI-49.1, Req 49). */}
       <Field label={tonnageDialogLabels.newTonnage} hint={hint} error={errors.tonnage} errorLive={focused !== "tonnage"}>
-        {(c) => <NumberInput {...c} unit="t" value={text} onChange={(e) => setText(e.target.value)} />}
+        {(c) => <NumberInput {...c} unit="yd³" value={text} onChange={(e) => setText(e.target.value)} />}
       </Field>
       <Field label={tonnageDialogLabels.dispatcher} error={errors.dispatcher} errorLive={focused !== "dispatcher"}>
         {(c) => <TextInput {...c} value={dispatcher} onChange={(e) => setDispatcher(e.target.value)} autoComplete="name" />}
@@ -121,7 +121,7 @@ export function TonnageCorrectionDialog({ target, api, onApplied, onClose, retur
       onOpenChange={(open) => { if (!open) onClose(); }}
       title={tonnageDialogLabels.title}
       description={target ? tonnageDialogDescription(
-        target.id, target.callSign, target.currentTenths === null ? null : formatQuantity(target.currentTenths, "t"),
+        target.id, target.callSign, target.currentTenths === null ? null : formatQuantity(target.currentTenths, "yd³"),
       ) : undefined}
       returnFocusTo={returnFocusTo}
     >

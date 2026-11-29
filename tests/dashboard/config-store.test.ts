@@ -254,6 +254,6 @@ describe("Dashboard panels follow a configuration swap without a reload (Req 13.
   });
 
   it("a ready store with the fixture renders the inventory rows", () => {
-    expect(render(inventory, slotProps({ panel: "inventory" }), readyConfigStore())).toContain("80.0 t");
+    expect(render(inventory, slotProps({ panel: "inventory" }), readyConfigStore())).toContain("80.0 yd³");
   });
 });

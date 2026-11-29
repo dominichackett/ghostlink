@@ -40,7 +40,7 @@ export interface FleetRow {
   ageMin: number | null;
   /** Latest hauled tonnage of today, else the volume of the open ticket, in integer tenths. */
   loadTenths: number | null;
-  loadUnit: "t" | "m³" | null;
+  loadUnit: "yd³" | "m³" | null;
 }
 
 const str = (w: Wire, k: string): string | null => (typeof w[k] === "string" ? (w[k] as string) : null);
@@ -89,7 +89,7 @@ function rowOf(t: TruckView, nowMs: number, tonnage: Map<string, number>, volume
     lastSeenMs: t.lastSeenMs,
     ageMin: t.lastSeenMs === null ? null : Math.max(0, Math.floor((nowMs - t.lastSeenMs) / 60_000)),
     loadTenths: tons ?? vol ?? null,
-    loadUnit: tons !== undefined ? "t" : vol !== undefined ? "m³" : null,
+    loadUnit: tons !== undefined ? "yd³" : vol !== undefined ? "m³" : null,
   };
 }
 

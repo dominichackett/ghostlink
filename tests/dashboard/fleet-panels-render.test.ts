@@ -75,7 +75,7 @@ describe("FleetPanel markup (Req 6.3, 28.8, 44.2, 46.4)", () => {
     expect(out).toContain("14:31:57"); // DT-03: received time of its latest frame
     expect(out).toContain("14:12:07"); // DT-11: 20 minutes earlier, the snapshot value
     expect(out).toContain("18.5");
-    expect(out).toContain("\u00A0t</span>");
+    expect(out).toContain("\u00A0yd³</span>");
     expect(out).toContain("min");
     expect(out).not.toMatch(/\b(AM|PM)\b/);
     expect(out).toContain("UPDATED 14:32:07");

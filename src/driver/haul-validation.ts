@@ -51,13 +51,13 @@ export function tonnageEntryMessage(tenths: number, bounds: TonnageBoundsTenths)
   const error = tonnageErrorOf(tenths, bounds);
   if (error === "NOT_A_NUMBER") return tonnageMessages.notANumber();
   if (error === "NOT_TENTHS") {
-    return tonnageMessages.notTenths(`${parseFloat((tenths / 10).toFixed(4))}\u00A0t`);
+    return tonnageMessages.notTenths(`${parseFloat((tenths / 10).toFixed(4))}\u00A0yd³`);
   }
-  const entered = formatQuantity(tenths, "t");
+  const entered = formatQuantity(tenths, "yd³");
   if (error === "NOT_POSITIVE") return tonnageMessages.notPositive(entered);
   const max = bounds.maxTenths ?? MAX_TENTHS;
-  if (tenths > max) return tonnageMessages.aboveMax(entered, formatQuantity(max, "t"));
-  return tonnageMessages.belowMin(entered, formatQuantity(bounds.minTenths ?? 1, "t"));
+  if (tenths > max) return tonnageMessages.aboveMax(entered, formatQuantity(max, "yd³"));
+  return tonnageMessages.belowMin(entered, formatQuantity(bounds.minTenths ?? 1, "yd³"));
 }
 const MAX_TENTHS = 0xffff;
 /** First failing rule, in the order `validateEntry` checks them. */

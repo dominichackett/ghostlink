@@ -22,7 +22,7 @@ export interface InventoryPanelProps {
 
 function Level({ cell }: { cell: StockCell | null }) {
   if (cell === null) return <span className={styles.none}>{inventoryLabels.noLevel}</span>;
-  const p = quantityParts(cell.levelTenths, "t");
+  const p = quantityParts(cell.levelTenths, "yd³");
   // A low level is marked by an icon and the word LOW as well as by colour (Req 44.1, 8.4).
   return (
     <span className={styles.level} data-low={cell.low || undefined}>

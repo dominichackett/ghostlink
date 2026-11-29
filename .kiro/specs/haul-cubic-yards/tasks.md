@@ -39,14 +39,14 @@ Rules that apply to every task:
     - **Validates: Requirements 2.4**
 
 - [ ] 2. Copy and unit helpers
-  - [~] 2.1 Add the `yd³` unit to `formatQuantity` and the spoken units
+  - [-] 2.1 Add the `yd³` unit to `formatQuantity` and the spoken units
     - In `src/copy/format.ts` change `formatQuantity(tenths, unit)` to accept `"yd³" | "m³"` (drop `"t"`), format with one decimal and a non-breaking space, so 185 gives `18.5 yd³`
     - Add a parser for the formatted text that accepts both units, for the round trip test
     - Add `"yd³": "cubic yards"` to `SPOKEN_UNITS` in `src/copy/terms.ts`
     - Change every `formatQuantity`/`quantityParts` call that passes `"t"` to `"yd³"` (`src/dashboard/panels/tonnage-model.ts`, `TonnageLog.tsx`, `TonnageCorrectionDialog.tsx`, `InventoryPanel.tsx`, `inventory-model.ts`, `quantity.ts`, `fleet-model.ts`, `src/driver/ui/HaulEntry.tsx`) so the type check finds any missed call
     - _Requirements: 1.1, 1.3, 1.4, 1.6, 13.8_
 
-  - [ ]* 2.2 Write property test for the haul volume quantity round trip
+  - [-]* 2.2 Write property test for the haul volume quantity round trip
     - Create `tests/copy/format.property.test.ts`
     - **Property 1: Haul volume quantity round trip**
     - **Validates: Requirements 1.3, 14.1**

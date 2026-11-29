@@ -81,8 +81,8 @@ describe("Alert Area contents (Req 8.4, 11.6, 30.18, 31.13, 36.7, 46.6)", () => 
   it("shows a Tonnage Review Alert with call sign, reported tonnage, bounds and the entry to correct", () => {
     const a = loaded().alerts.get("alert-2")!;
     expect(a.subject).toBe("DUMP-01");
-    expect(a.detail).toContain("35.0\u00A0t");
-    expect(a.detail).toContain("5.0\u00A0t to 30.0\u00A0t");
+    expect(a.detail).toContain("35.0\u00A0yd³");
+    expect(a.detail).toContain("5.0\u00A0yd³ to 30.0\u00A0yd³");
     expect(a.ref).toMatchObject({ serverId: 2, tonnageLogId: 7, callSign: "DUMP-01" });
   });
 

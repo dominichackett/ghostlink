@@ -417,7 +417,7 @@ export const channelLabels = {
 } as const;
 
 // Units as a screen reader should say them. The visible suffix stays `t`, `m³` or `deg` (Req 48.4, 49.1).
-const SPOKEN_UNITS: Readonly<Record<string, string>> = { t: "tonnes", "m³": "cubic metres", deg: "degrees" };
+const SPOKEN_UNITS: Readonly<Record<string, string>> = { t: "tonnes", "yd³": "cubic yards", "m³": "cubic metres", deg: "degrees" };
 
 /** Description of an input whose unit is drawn as a suffix, for example `Unit: tonnes`. Read after the field name. */
 export function unitDescription(unit: string): string {
