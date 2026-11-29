@@ -13,7 +13,7 @@ function errorsOf(mutate: (c: SystemConfig) => void): string[] {
 }
 
 describe("validateConfig: seed file", () => {
-  it("accepts the Seed File, including TEF-5690 and every tonnage and rate in it", () => {
+  it("accepts the Seed File, including TEF-5690 and every haul volume and rate in it", () => {
     expect(validateConfig(base()).valid).toBe(true);
   });
 });
@@ -114,14 +114,14 @@ describe("validateConfig: credential key names (Req 13.9)", () => {
   });
 });
 
-describe("validateConfig: tonnage, volume and rate granularity", () => {
+describe("validateConfig: haul volume, volume and rate granularity", () => {
   it("accepts multiples of 0.1 including floating-point noise", () => {
     expect(errorsOf((c) => { c.vehicleClasses.DUMP_TRUCK.nominalTons = 0.1 + 0.2 + 19.7; })).toEqual([]);
     expect(errorsOf((c) => { c.callSigns["DUMP-01"] = { vehicleClass: "DUMP_TRUCK", nominalTons: 20.1 }; })).toEqual([]);
     expect(errorsOf((c) => { c.tickets.maxVolumeM3 = 0.30000000000000004; })).toEqual([]);
     expect(errorsOf((c) => { c.pour.volumeToleranceM3 = 0.7; })).toEqual([]);
   });
-  it("rejects tonnage and volume that are not multiples of 0.1", () => {
+  it("rejects haul volume and volume that are not multiples of 0.1", () => {
     expect(errorsOf((c) => { c.vehicleClasses.DUMP_TRUCK.nominalTons = 20.05; }).join("\n")).toContain("multiple of 0.1");
     expect(errorsOf((c) => { c.callSigns["DUMP-01"] = { vehicleClass: "DUMP_TRUCK", nominalTons: 20.25 }; }).join("\n")).toContain("multiple of 0.1");
     expect(errorsOf((c) => { c.tickets.maxVolumeM3 = 12.05; }).join("\n")).toContain("multiple of 0.1");

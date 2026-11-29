@@ -106,7 +106,7 @@ describe("CRC check vector", () => {
 });
 
 describe("malformed payloads", () => {
-  it("accepts LOADED with an empty payload and with tonnage and scale ticket", () => {
+  it("accepts LOADED with an empty payload and with haul volume and load ticket", () => {
     expect(parseFrame(frame(StatusCode.LOADED), { mode: "ingest" }).ok).toBe(true);
     const r = parseFrame(frame(StatusCode.LOADED, encodeLoadedPayload({ volumeTenths: 185, loadTicket: "ST-0042" })), { mode: "ingest" });
     expect(r).toMatchObject({ ok: true, body: { payload: { volumeTenths: 185, loadTicket: "ST-0042" } } });

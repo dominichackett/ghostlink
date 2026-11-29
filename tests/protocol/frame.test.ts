@@ -86,7 +86,7 @@ describe("encodeFrame / parseFrame", () => {
     expect(parseFrame(withCrc(b), { mode: "ingest" })).toMatchObject({ reason: "payload_length" });
   });
 
-  it("parses LOADED with and without tonnage payload", () => {
+  it("parses LOADED with and without haul volume payload", () => {
     const withT = encodeFrame(
       { ...base, status: StatusCode.LOADED },
       encodeLoadedPayload({ volumeTenths: 185, loadTicket: "AB-12" }),

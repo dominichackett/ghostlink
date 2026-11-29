@@ -145,7 +145,7 @@ describe("applyCorrection", () => {
     expect(await run(repo, input(999))).toMatchObject({ ok: false, kind: "not_found" });
   });
 
-  it("re-evaluates low stock and resolves the linked Tonnage Review Alert (Req 30.10, 30.18)", async () => {
+  it("re-evaluates low stock and resolves the linked Haul Review Alert (Req 30.10, 30.18)", async () => {
     const { repo, logId } = await seed();
     await repo.transaction((r) => raiseTonnageReview(r, {
       callSign: "TD-01", frameId: "TD-01:00001:x", reportedTenths: 9000, minTenths: 80, maxTenths: 240, createdAt: NOW,

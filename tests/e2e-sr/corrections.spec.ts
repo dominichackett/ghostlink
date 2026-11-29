@@ -99,66 +99,66 @@ test("VC-1 to VC-8: volume correction from the Volume Review alert", async ({ pa
   expect.soft(said(behind), "VC-8: console landmarks are not reachable").not.toMatch(/FLEET, region|Dispatch console, main landmark/);
 });
 
-test("TC-1 to TC-7: tonnage correction from the alert and from the TONNAGE tab", async ({ page, nvda }, testInfo) => {
+test("TC-1 to TC-7: haul volume correction from the alert and from the HAULS tab", async ({ page, nvda }, testInfo) => {
   const dash = await openDash(page, testInfo, nvda);
   await focusMode(page, nvda);
 
   // TC-1
   const row = await heardPage(nvda, "TC-1 row", () => alertRow(page, "alert-2").focus());
-  expectSaid("TC-1 name", row, /Warning alert, \d+ min\. TONNAGE REVIEW DUMP-01\. Reported 35\.0 t is outside the vehicle class bounds\. Bounds are 5\.0 t to 30\.0 t\. Correct the tonnage entry\./);
+  expectSaid("TC-1 name", row, /Warning alert, \d+ min\. HAUL REVIEW DUMP-01\. Reported 35\.0 yd\S{0,3} is outside the vehicle class bounds\. Bounds are 5\.0 yd\S{0,3} to 30\.0 yd\S{0,3}\. Correct the haul entry\./);
   const open = await key(nvda, "TC-1 Tab 1", "Tab");
-  expectItem("TC-1 open", open, /Open: Tonnage review DUMP-01, button/);
+  expectItem("TC-1 open", open, /Open: Haul review DUMP-01, button/);
   const ack = await key(nvda, "TC-1 Tab 2", "Tab");
-  expectItem("TC-1 ack", ack, /Acknowledge: Tonnage review DUMP-01, button/);
+  expectItem("TC-1 ack", ack, /Acknowledge: Haul review DUMP-01, button/);
   await nvda.press("Shift+Tab");
 
   // TC-2
   const opened = await key(nvda, "TC-2 Enter", "Enter", 2000);
-  expectItem("TC-2 dialog", opened, /CORRECT TONNAGE, dialog/);
-  expectSaid("TC-2 description", opened, /Entry 2 of DUMP-01\. It is now 20\.0 t\. The inventory of the plant changes by the difference\./);
+  expectItem("TC-2 dialog", opened, /CORRECT HAUL VOLUME, dialog/);
+  expectSaid("TC-2 description", opened, /Entry 2 of DUMP-01\. It is now 20\.0 yd\S{0,3}\. The stockpile of the plant changes by the difference\./);
   expectSaid("TC-2 focus", opened, /Close, button/);
   const d = dialogOf(page);
 
   // TC-3
   const fields = await tabUntil(nvda, "TC-3", /APPLY, button/, 8);
-  expectItem("TC-3 tonnage", fields, /NEW TONNAGE, edit/, /Unit: tonnes/, /5\.0 t to 30\.0 t in steps of 0\.1 t\./, /20\.0/);
+  expectItem("TC-3 haul volume", fields, /NEW HAUL VOLUME, edit/, /Unit: cubic yards/, /5\.0 yd\S{0,3} to 30\.0 yd\S{0,3} in steps of 0\.1 yd\S{0,3}\./, /20\.0/);
   expectItem("TC-3 dispatcher", fields, /DISPATCHER NAME, edit/);
   expectItem("TC-3 cancel", fields, /CANCEL, button/);
   expectItem("TC-3 apply", fields, /APPLY, button/);
 
   // TC-4: 18.55 and no name.
-  await d.getByLabel("NEW TONNAGE").fill("18.55");
+  await d.getByLabel("NEW HAUL VOLUME").fill("18.55");
   await d.getByLabel("DISPATCHER NAME").fill("");
   await heardPage(nvda, "TC-4 focus apply", () => d.getByRole("button", { name: "APPLY", exact: true }).focus());
   const invalid = await key(nvda, "TC-4", "Enter", 2000);
-  expectItem("TC-4 focus", invalid, /NEW TONNAGE, edit/, /invalid entry/);
-  expectSaid("TC-4 tonnage", invalid, /0\.1/);
+  expectItem("TC-4 focus", invalid, /NEW HAUL VOLUME, edit/, /invalid entry/);
+  expectSaid("TC-4 haul volume", invalid, /0\.1/);
   expectSaid("TC-4 name", invalid, /Dispatcher name is empty\./);
-  await expect.soft(d.getByLabel("NEW TONNAGE")).toBeFocused();
-  const tonnageMessage = (await d.getByLabel("NEW TONNAGE").getAttribute("aria-describedby"))?.split(" ").pop();
-  const messageText = tonnageMessage ? await page.locator(`[id="${tonnageMessage}"]`).innerText() : "";
+  await expect.soft(d.getByLabel("NEW HAUL VOLUME")).toBeFocused();
+  const volumeMessage = (await d.getByLabel("NEW HAUL VOLUME").getAttribute("aria-describedby"))?.split(" ").pop();
+  const messageText = volumeMessage ? await page.locator(`[id="${volumeMessage}"]`).innerText() : "";
   const head = messageText.replace(/\u00A0/g, " ").trim().slice(0, 25);
   const times = head ? said(invalid).split(head).length - 1 : 0;
-  console.log(`[TC-4] tonnage message "${messageText.trim()}" was spoken ${times} time(s)`);
+  console.log(`[TC-4] haul volume message "${messageText.trim()}" was spoken ${times} time(s)`);
   expect.soft(times, "TC-4: the message of the focused field is spoken once").toBe(1);
 
   // TC-5: 18.5, name, first POST fails.
-  await d.getByLabel("NEW TONNAGE").fill("18.5");
+  await d.getByLabel("NEW HAUL VOLUME").fill("18.5");
   await d.getByLabel("DISPATCHER NAME").fill("A. Ramdeen");
   await heardPage(nvda, "TC-5 focus apply", () => d.getByRole("button", { name: "APPLY", exact: true }).focus());
   const failed = await key(nvda, "TC-5", "Enter", 2500);
-  expectSaid("TC-5 alert", failed, /Tonnage entry 2 was not corrected\. The database is unavailable\. Press APPLY to retry\./);
+  expectSaid("TC-5 alert", failed, /Haul entry 2 was not corrected\. The database is unavailable\. Press APPLY to retry\./);
   await expect.soft(d.getByRole("button", { name: "APPLY", exact: true }), "TC-5: focus stays on APPLY").toBeFocused();
 
   // TC-6: retry succeeds, focus returns to OPEN.
   await heardPage(nvda, "TC-6 focus apply", () => d.getByRole("button", { name: "APPLY", exact: true }).focus());
   const applied = await key(nvda, "TC-6", "Enter", 2500);
   await expect.soft(dialogOf(page)).toHaveCount(0);
-  expectSaid("TC-6 focus back", applied, /Open: Tonnage review DUMP-01/);
+  expectSaid("TC-6 focus back", applied, /Open: Haul review DUMP-01/);
   expect.soft(dash.posts.tonnage, "TC-6: two POSTs").toBe(2);
 
-  // TC-7: from the TONNAGE tab, CANCEL returns to the row's CORRECT button.
-  await heardPage(nvda, "TC-7 tab", () => page.getByRole("tab", { name: "TONNAGE", exact: true }).focus());
+  // TC-7: from the HAULS tab, CANCEL returns to the row's CORRECT button.
+  await heardPage(nvda, "TC-7 tab", () => page.getByRole("tab", { name: "HAULS", exact: true }).focus());
   await key(nvda, "TC-7 select tab", "Enter");
   const correct = await heardPage(nvda, "TC-7 focus correct", () => page.getByRole("button", { name: "CORRECT entry 2 of DUMP-01", exact: true }).focus());
   expectItem("TC-7 button", correct, /CORRECT entry 2 of DUMP-01, button/);

@@ -165,7 +165,7 @@ describe("HaulEntry markup (Req 29.3, 29.6, 29.10)", () => {
     expect(out).toContain("DUMP-01");
   });
 
-  it("starts at 0.0 t, not marked as prefilled, when there is no prefill, and shows no error before a confirm", () => {
+  it("starts at 0.0 yd³, not marked as prefilled, when there is no prefill, and shows no error before a confirm", () => {
     const out = render({ ...defaults, tenths: null, source: null });
     expect(out).toContain('data-prefilled="false"');
     expect(out).toMatch(/<output[^>]*>[\s\S]*0\.0[\s\S]*<\/output>/);

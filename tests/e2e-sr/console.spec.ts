@@ -187,7 +187,7 @@ test("CO-12 to CO-16: fleet grid, filter, tickets grid, actions menu, map", asyn
   await nvda.press("ArrowDown");
   await nvda.press("ArrowDown");
   const dump01 = await heard(nvda, "CO-12 DUMP-01 row", () => nvda.press("ArrowDown"));
-  expectItem("CO-12 DUMP-01", dump01, /DUMP-01 LOADED \d\d:\d\d:\d\d \d+ min 18\.5 t/, /row/i);
+  expectItem("CO-12 DUMP-01", dump01, /DUMP-01 LOADED \d\d:\d\d:\d\d \d+ min 18\.5 yd\S{0,3}/, /row/i);
 
   // CO-13: the filter. NVDA says "slash" for the key in its name, so match the word.
   // Guidepup's `press` cannot send "/" (no key code), so the characters are typed; the page sees a real "/" keydown.
@@ -268,10 +268,10 @@ test("CO-17 to CO-19: inventory and volumes tabs, logs tabs, footer", async ({ p
     for (let i = 0; i < 6; i += 1) await nvda.nextLandmark(); // INVENTORY
     for (let i = 0; i < 16; i += 1) await nvda.next();
   }, 1000);
-  // The grid shows the plant's display name ("Block Plant"), not its code, and the cell reads "LOW 80.0 t".
+  // The grid shows the plant's display name ("Block Plant"), not its code, and the cell reads "LOW 80.0 yd³".
   expectSaid("CO-17 grid", inv, /table, with 4 rows and 3 columns, Inventory/);
   expectSaid("CO-17 plant", inv, /PLANT, column 1, Block Plant/);
-  expectSaid("CO-17 low", inv, /QUARTZITE, column 2, LOW 80\.0 t/);
+  expectSaid("CO-17 low", inv, /QUARTZITE, column 2, LOW 80\.0 yd\S{0,3}/);
 
   // CO-18
   const logs = await heardPage(nvda, "CO-18 focus", () => page.getByRole("tab", { name: "FRAMES", exact: true }).focus());
@@ -279,7 +279,7 @@ test("CO-17 to CO-19: inventory and volumes tabs, logs tabs, footer", async ({ p
   expectSaid("CO-18", logs, /Logs/);
   const billing = await heard(nvda, "CO-18 ArrowRight", () => nvda.press("ArrowRight"), 1000);
   expectItem("CO-18 billing", billing, /BILLING/, /tab/i, /selected/i);
-  for (const name of ["TONNAGE", "RETURNED", "HYDRATION"]) {
+  for (const name of ["HAULS", "RETURNED", "HYDRATION"]) {
     const t = await heard(nvda, `CO-18 ${name}`, () => nvda.press("ArrowRight"), 800);
     expectItem(`CO-18 ${name}`, t, new RegExp(name), /tab/i, /selected/i);
   }
@@ -321,7 +321,7 @@ test("CO-20 and CO-21: live alerts at two severities", async ({ page, nvda }, te
   const warning = await heardPage(nvda, "CO-21", async () => {
     handle.send({ type: "alert", alert: { id: 7, type: "LOW_STOCK", status: "ACTIVE", plantCode: "CONCRETE_PLANT_2", aggregate: "LIMESTONE", levelTenths: 900, thresholdTenths: 1000, createdAt: "2025-03-12T18:32:00.000Z" } });
   }, 6000);
-  expectSaid("CO-21", warning, /Warning: LOW STOCK CONCRETE.PLANT.2\. CONCRETE.PLANT.2 LIMESTONE stock is 90\.0 t, below 100\.0 t\. Order aggregate\./);
+  expectSaid("CO-21", warning, /Warning: LOW STOCK CONCRETE.PLANT.2\. CONCRETE.PLANT.2 LIMESTONE stock is 90\.0 yd\S{0,3}, below 100\.0 yd\S{0,3}\. Order aggregate\./);
   expect.soft(warning.filter((p) => /Warning: LOW STOCK/.test(p)).length, "CO-21: announced once, not duplicated").toBe(1);
   expect.soft(said(warning), "CO-21: the earlier critical message is not read again").not.toMatch(/HYDRATION EXPIRY MIX-04/);
   await expect.soft(polite).toContainText("Warning: LOW STOCK CONCRETE_PLANT_2");

@@ -16,7 +16,7 @@ const rows: Row[] = [
 ];
 const columns: DataTableColumn<Row>[] = [
   { id: "call", header: "CALL SIGN", kind: "code", value: (r) => r.call },
-  { id: "tons", header: "NET (t)", kind: "number", value: (r) => r.tons },
+  { id: "tons", header: "HAUL (yd³)", kind: "number", value: (r) => r.tons },
   { id: "seen", header: "SEEN", kind: "time", value: (r) => formatLocalTime(r.seen), sortable: false },
 ];
 

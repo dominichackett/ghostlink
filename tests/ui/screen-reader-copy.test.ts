@@ -33,7 +33,7 @@ describe("screen reader copy", () => {
     expect(alertRowLabels.acknowledge("UNDELIVERED", "10482")).toBe("Acknowledge: Undelivered 10482");
     expect(alertRowLabels.open("VOLUME REVIEW", "MIX-01")).toBe("Open: Volume review MIX-01");
     expect(alertRowLabels.acknowledge("NO CONTACT", "DUMP-05").toLowerCase()).toContain("ack");
-    expect(alertRowLabels.open("TONNAGE REVIEW", "DUMP-01").toLowerCase()).toContain("open");
+    expect(alertRowLabels.open("HAUL REVIEW", "DUMP-01").toLowerCase()).toContain("open");
   });
 
   it("speaks the units of the number inputs", () => {

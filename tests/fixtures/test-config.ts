@@ -156,7 +156,7 @@ const lon = fc.double({ min: DEFAULT_MAP_BOUNDS.west + 0.01, max: DEFAULT_MAP_BO
 const callSign = fc.stringMatching(/^[A-Z0-9-]{1,8}$/);
 const SAVED_CODE = fc.stringMatching(/^[A-Z0-9_]{1,12}$/).map((c) => `P_${c}`);
 
-/** Valid vehicle class sets: 1 to 4 dump classes and 1 to 3 ready-mix classes, in whole tenths of a tonne. */
+/** Valid vehicle class sets: 1 to 4 dump classes and 1 to 3 ready-mix classes, in whole tenths of a cubic yard. */
 const classesArb = fc
   .record({
     dumps: fc.array(

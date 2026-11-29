@@ -1,4 +1,4 @@
-﻿import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "vitest";
 import { createElement as h } from "react";
 import { renderToStaticMarkup as render } from "react-dom/server";
 import { Button } from "../../src/ui/Button";
@@ -18,8 +18,8 @@ describe("core components (Req 41.3, 43.4, 43.5, 44.2, 44.3, 49.3, 49.4)", () =>
     }
   });
   it("Num shows value and unit with a non-breaking space", () => {
-    expect(render(h(Num, { value: "18.5", unit: "t" }))).toContain("18.5");
-    expect(render(h(Num, { value: "18.5", unit: "t" }))).toContain("\u00A0t");
+    expect(render(h(Num, { value: "18.5", unit: "yd³" }))).toContain("18.5");
+    expect(render(h(Num, { value: "18.5", unit: "yd³" }))).toContain("\u00A0yd³");
     expect(render(h(Num, { value: 7 }))).not.toContain("\u00A0");
   });
   it("CallSign and Code upper-case their text", () => {

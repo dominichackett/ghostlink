@@ -294,43 +294,43 @@ Rules that apply to every task:
 - [x] 12. Checkpoint - Driver App
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 13. Dispatch Dashboard
-  - [-] 13.1 Show haul volumes and stockpiles in `yd³`
+- [x] 13. Dispatch Dashboard
+  - [x] 13.1 Show haul volumes and stockpiles in `yd³`
     - In `src/dashboard/panels/` (`tonnage-model.ts`, `TonnageLog.tsx`, `TonnageCorrectionDialog.tsx`, `InventoryPanel.tsx`, `inventory-model.ts`, `quantity.ts`) and `fleet-model.ts` use the renamed copy and show the Haul Volume, Load Ticket Number, source, corrected indicator, cumulative and `ESTIMATED` portion, stockpile and low-stock threshold in `yd³`. Keep file names and internal identifiers
     - The dialog title is "CORRECT HAUL VOLUME"
     - _Requirements: 1.1, 5.6, 6.3, 6.4, 7.1, 7.7, 10.2, 10.4_
 
-  - [-] 13.2 Rename the log tab label and keep its id
+  - [x] 13.2 Rename the log tab label and keep its id
     - In `src/dashboard/console/layout.ts` and `Console.tsx` show the label "HAULS" from the copy module while the tab id and slot key `logs:TONNAGE` stay
     - _Requirements: 10.2, 10.5_
 
-  - [-] 13.3 Add the Unrouted Dump and Haul Review alert display
+  - [x] 13.3 Add the Unrouted Dump and Haul Review alert display
     - In `src/ui/alerts/severity.ts` add `DUMP_UNROUTED` to `ALERT_TYPE_NAMES` and `SEVERITY_BY_TYPE` at `"warning"` (same as `TONNAGE_REVIEW`), and add the label override map so `TONNAGE_REVIEW` shows "HAUL REVIEW" and `DUMP_UNROUTED` shows "UNROUTED DUMP". The ready-mix "VOLUME REVIEW" stays
     - In `src/dashboard/fleet-state.ts` make `alertDetail` branch on `detail.preCutover === true` for `TONNAGE_REVIEW` and add the `DUMP_UNROUTED` case using `dumpUnroutedDetail`
     - Make `hasOpenAction` return false for `DUMP_UNROUTED`, and keep the Acknowledge control. Show the out-of-bounds alert with call sign, reported volume, bounds and a link to the correction control
     - _Requirements: 4.6, 4.7, 10.3, 12.5, 12.6_
 
-  - [-] 13.4 Check the Settings Area for the unit change
+  - [x] 13.4 Check the Settings Area for the unit change
     - Confirm the vehicle class, call sign and low-stock forms show `yd³` next to each dump field, a range hint and the Admin API message on the named field, the ready-mix nominal field shows `m³`, and the audit view shows old and new values in `yd³`
     - Fix any remaining `t` label in `src/dashboard/settings/` and `src/copy/`
     - _Requirements: 8.7, 8.8, 8.9, 8.10, 9.5_
 
-  - [-] 13.5 Update the Dashboard UI review records
+  - [x] 13.5 Update the Dashboard UI review records
     - Update `docs/ui-review/Console.md` and `docs/ui-review/TonnageCorrectionDialog.md` for the unit and label changes
     - Run `npm run check:ui-review`
     - _Requirements: 13.2_
 
-  - [-] 13.6 Update the Dashboard Playwright specs
+  - [x] 13.6 Update the Dashboard Playwright specs
     - Update `tests/e2e/dashboard/alerts-inventory-logs.spec.ts` with a `DUMP_UNROUTED` alert row, a pre-cutover Haul Review alert, the HAULS tab name and axe-core checks in `dash-dark` and `dash-light`. Update `console-layout.spec.ts`, `console-shell.spec.ts`, `settings.spec.ts`, `screen-reader.spec.ts` and `fleet-map-frames.spec.ts` where they show tonnes or the old labels
     - Servers use `BLANK_DB_ENV`. Check no scrolling at 1920x1080. Do not update baselines in this task
     - _Requirements: 13.3, 13.5, 13.6_
 
-  - [-]* 13.7 Update the Dashboard unit tests
+  - [x]* 13.7 Update the Dashboard unit tests
     - Update `tests/dashboard/settings-entities.test.ts`, `dashboard-units.test.ts`, `tonnage-correction.test.ts`, `alerts-inventory-logs.test.ts`, `alerts-inventory-logs-render.test.ts` and `fleet-state.test.ts` for `yd³`, the HAULS label, and the `DUMP_UNROUTED` row and severity
     - _Requirements: 10.2, 10.3, 12.5, 14.7_
 
 - [ ] 14. Sweep of existing tests and copy scan
-  - [~] 14.1 Update every remaining test that mentions tonnes
+  - [x] 14.1 Update every remaining test that mentions tonnes
     - Run `rg -i "tonne|tonnage|\bt\b|scale ticket" tests` and update each hit in `tests/server`, `tests/driver`, `tests/dashboard`, `tests/protocol`, `tests/modem`, `tests/ui`, `tests/design` and `tests/e2e` that concerns a dump haul or stockpile. Keep identifiers that stay (Req 10.5)
     - Run `npm test` and `npx tsc --noEmit`
     - _Requirements: 14.5, 14.7, 14.8_
