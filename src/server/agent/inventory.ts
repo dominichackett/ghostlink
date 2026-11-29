@@ -1,12 +1,14 @@
 /**
- * Inventory and tonnage rules (task 9.2, Req 8, 10, 30.17). Runs inside the ingest transaction.
- * Tonnage and inventory are integer tenths of a tonne.
+ * Inventory and haul volume rules (task 9.2, Req 8, 10, 30.17; haul-cubic-yards Req 2.5, 4, 5, 6, 12). Runs inside the
+ * ingest transaction. Haul volume and stockpile levels are integer tenths of a cubic yard.
  */
 import type { ResolvedConfig } from "../../../config/config-schema";
 import type { ParsedFrame } from "../../protocol/frame";
 import { DestinationCode, SourceCode } from "../../protocol/types";
 import type { AgentRepo, Aggregate, FrameRow, PlantCode, TonnageLogRow } from "../db/agent-repo";
-import { evaluateLowStock, hasTonnageReview, linkTonnageReview } from "./alerts";
+import {
+  evaluateLowStock, hasPreCutoverReview, hasTonnageReview, linkTonnageReview, raiseDumpUnrouted,
+} from "./alerts";
 import type { AgentEvent } from "./crew-agent";
 import { operationalDayBounds } from "../reports/operational-day";
 
@@ -40,27 +42,36 @@ export function nominalTenths(cfg: ResolvedConfig, callSign: string): number {
   return Math.round((tons ?? 0) * 10);
 }
 
-export interface TonnageDecision {
-  tonnageTenths: number;
-  source: TonnageSource;
-  scaleTicket: string | null;
+/** `PRE_CUTOVER` is a decision only: no Haul Log row ever stores it (haul-cubic-yards design, Haul volume decision). */
+export type HaulVolumeSource = TonnageSource | "PRE_CUTOVER";
+
+export interface HaulVolumeDecision {
+  /** 0 when `source` is `PRE_CUTOVER`: the caller must not use the value. */
+  volumeTenths: number;
+  source: HaulVolumeSource;
+  loadTicket: string | null;
 }
 
 /**
- * The tonnage and source for a dump. A linked `LOADED` frame supplies its Net Tonnage with `ENTERED` only when it
- * carries a tonnage, is not out of bounds, and has no Tonnage Review Alert. Every other case uses the nominal
- * tonnage with `ESTIMATED` (Req 8.1, 10.1, 30.17).
+ * The haul volume and source for a dump (haul-cubic-yards Req 2.5, 4.4, 4.5, 5.1, 5.2).
+ * `PRE_CUTOVER` when the linked `LOADED` frame carries the pre-cutover Haul Review Alert that ingest wrote. The agent
+ * reads that alert and never the cutover time. A linked frame supplies its Haul Volume with `ENTERED` only when it
+ * carries one, is not out of bounds, and has no Haul Review Alert. Every other case uses the Nominal Load with
+ * `ESTIMATED` (Req 8.1, 10.1, 30.17).
  */
-export async function decideTonnage(
+export async function decideHaulVolume(
   repo: AgentRepo, cfg: ResolvedConfig, callSign: string, linked: FrameRow | undefined,
-): Promise<TonnageDecision> {
+): Promise<HaulVolumeDecision> {
+  if (linked && (await hasPreCutoverReview(repo, linked.frameId))) {
+    return { volumeTenths: 0, source: "PRE_CUTOVER", loadTicket: null };
+  }
   if (
     linked && linked.netVolumeTenths != null && linked.volumeInBounds !== false &&
     !(await hasTonnageReview(repo, linked.frameId))
   ) {
-    return { tonnageTenths: linked.netVolumeTenths, source: "ENTERED", scaleTicket: linked.loadTicket };
+    return { volumeTenths: linked.netVolumeTenths, source: "ENTERED", loadTicket: linked.loadTicket };
   }
-  return { tonnageTenths: nominalTenths(cfg, callSign), source: "ESTIMATED", scaleTicket: null };
+  return { volumeTenths: nominalTenths(cfg, callSign), source: "ESTIMATED", loadTicket: null };
 }
 
 /**
@@ -79,10 +90,10 @@ export async function onDumpLoaded(
 }
 
 /**
- * Dump truck `DUMPED_AT_HOPPER` (Req 8.1, 8.2, 8.3, 10.1, 10.2, 10.7, 30.17). Consumes the open `LOADED` frame,
- * writes the tonnage log entry and the inventory increment with the same tonnage and source, links a Tonnage Review
- * Alert, and evaluates low stock. Does nothing when the source is not a quarry or the destination is not a plant,
- * because the aggregate or the inventory counter cannot be determined.
+ * Dump truck `DUMPED_AT_HOPPER` (Req 8.1, 8.2, 8.3, 10.1, 10.2, 10.7, 30.17; haul-cubic-yards Req 2.5, 12). Consumes
+ * the open `LOADED` frame, writes the Haul Log entry and the stockpile increment with the same volume and source,
+ * links a Haul Review Alert, and evaluates low stock. When the source is not a quarry or the destination is not a plant
+ * it raises an Unrouted Dump Alert and books nothing. A linked pre-cutover `LOADED` frame books nothing either.
  */
 export async function onDumpedAtHopper(
   f: ParsedFrame, repo: AgentRepo, cfg: ResolvedConfig, frameId: string, frameTs: Date, events: AgentEvent[],
@@ -95,18 +106,27 @@ export async function onDumpedAtHopper(
 
   const aggregate = aggregateForSource(linked ? linked.sourceCode : h.source) ?? aggregateForSource(h.source);
   const plant = plantForDestination(h.destination);
-  if (!aggregate || !plant) return;
+  if (!aggregate || !plant) {
+    // No quarry or no plant: the haul cannot be booked. Raise one alert in this transaction and write nothing else
+    // (haul-cubic-yards Req 12.1-12.3). The frame row and load status are already stored and the LOADED frame is consumed.
+    await raiseDumpUnrouted(repo, {
+      callSign: h.callSign, frameId, sourceCode: linked ? linked.sourceCode : h.source, destCode: h.destination,
+      createdAt: frameTs,
+    }, events);
+    return;
+  }
 
-  const d = await decideTonnage(repo, cfg, h.callSign, linked);
+  const d = await decideHaulVolume(repo, cfg, h.callSign, linked);
+  if (d.source === "PRE_CUTOVER") return; // no Haul Log entry, no stockpile change, alert stays unresolved (Req 2.5, 4.5)
   const logId = await repo.insertTonnageLog({
     dumpFrameId: frameId, loadedFrameId: linked?.frameId ?? null, callSign: h.callSign,
-    sourceCode: h.source, destCode: h.destination, aggregate, volumeTenths: d.tonnageTenths,
-    volumeSource: d.source, loadTicket: d.scaleTicket, lat: h.lat, lon: h.lon, ts: frameTs,
+    sourceCode: h.source, destCode: h.destination, aggregate, volumeTenths: d.volumeTenths,
+    volumeSource: d.source, loadTicket: d.loadTicket, lat: h.lat, lon: h.lon, ts: frameTs,
   });
-  const level = await repo.addInventory(plant, aggregate, d.tonnageTenths, frameTs);
+  const level = await repo.addInventory(plant, aggregate, d.volumeTenths, frameTs);
   if (linked) await linkTonnageReview(repo, linked.frameId, logId);
 
-  events.push({ type: "tonnage", callSign: h.callSign, tonnageLogId: logId, tonnageTenths: d.tonnageTenths, source: d.source });
+  events.push({ type: "tonnage", callSign: h.callSign, tonnageLogId: logId, tonnageTenths: d.volumeTenths, source: d.source });
   events.push({ type: "inventory", plantCode: plant, aggregate, levelTenths: level });
   await evaluateLowStock(repo, cfg, plant, aggregate, level, frameTs, events);
 }

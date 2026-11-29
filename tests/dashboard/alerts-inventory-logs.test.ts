@@ -86,6 +86,34 @@ describe("Alert Area contents (Req 8.4, 11.6, 30.18, 31.13, 36.7, 46.6)", () => 
     expect(a.ref).toMatchObject({ serverId: 2, tonnageLogId: 7, callSign: "DUMP-01" });
   });
 
+  it("shows a pre-cutover Haul Review Alert with the frame number and the cutover text (haul-cubic-yards Req 4.8)", () => {
+    const preCutover: Wire = {
+      id: 5, type: "TONNAGE_REVIEW", status: "ACTIVE", callSign: "DUMP-01", frameId: "DUMP-01:10482:1741804327",
+      detail: { preCutover: true }, createdAt: iso(T0),
+    };
+    const s = new FleetState({ now: () => T0 });
+    s.applySnapshot(snapshot({ alerts: [preCutover] }));
+    expect(s.alerts.get("alert-5")!.detail).toBe(
+      "Frame 10482 from DUMP-01 was sent before the haul volume cutover and adds nothing to any stockpile. Book the load by hand if it was delivered.",
+    );
+  });
+
+  it("shows an Unrouted Dump Alert at warning level, acknowledge only (haul-cubic-yards Req 12.5, 12.6)", () => {
+    const unrouted: Wire = {
+      id: 6, type: "DUMP_UNROUTED", status: "ACTIVE", callSign: "DUMP-01", frameId: "DUMP-01:00009:1741804327",
+      detail: { sourceCode: 1, destCode: 0 }, createdAt: iso(T0),
+    };
+    const s = new FleetState({ now: () => T0 });
+    s.applySnapshot(snapshot({ alerts: [unrouted] }));
+    const a = s.alerts.get("alert-6")!;
+    expect(a.type).toBe("DUMP_UNROUTED");
+    expect(a.subject).toBe("DUMP-01");
+    expect(a.detail).toBe("Dump from DUMP-01 at 14:32 has no destination plant. Call the driver and book the load by hand.");
+    expect(severityOf(a.type)).toBe(severityOf("TONNAGE_REVIEW"));
+    s.alerts.acknowledge("alert-6", T0);
+    expect(s.alerts.getSnapshot().acknowledged.map((x) => x.id)).toEqual(["alert-6"]);
+  });
+
   it("shows a Volume Review Alert with Ticket ID, volumes, tolerance and the raising condition", () => {
     const a = loaded().alerts.get("alert-3")!;
     expect(a.subject).toBe("MIX-01");

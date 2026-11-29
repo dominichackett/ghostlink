@@ -7,10 +7,10 @@ import { SHORTCUTS, shouldIgnoreShortcut } from "../../src/ui/alerts/shortcuts";
 describe("severityOf (Req 46.6)", () => {
   it("maps the types of design.md", () => {
     for (const t of ["UNDELIVERED", "NO_CONTACT", "HYDRATION_EXPIRY"] as const) expect(severityOf(t)).toBe("critical");
-    for (const t of ["HYDRATION_WARNING", "LOW_STOCK", "TONNAGE_REVIEW", "VOLUME_REVIEW", "NO_TX_STATION"] as const) {
+    for (const t of ["HYDRATION_WARNING", "LOW_STOCK", "TONNAGE_REVIEW", "VOLUME_REVIEW", "NO_TX_STATION", "DUMP_UNROUTED"] as const) {
       expect(severityOf(t)).toBe("warning");
     }
-    expect(ALERT_TYPE_NAMES).toHaveLength(8);
+    expect(ALERT_TYPE_NAMES).toHaveLength(9);
   });
 
   it("offers OPEN only for Tonnage Review and Volume Review", () => {

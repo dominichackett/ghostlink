@@ -32,29 +32,73 @@ export async function evaluateLowStock(
   return alertId;
 }
 
-export interface TonnageReviewInput {
+interface HaulReviewBase {
   callSign: string;
-  /** Frame ID of the out-of-bounds `LOADED` frame. At most one alert per frame (unique key). */
+  /** Frame ID of the flagged `LOADED` frame. At most one alert per frame (unique key). */
   frameId: string;
-  reportedTenths: number;
-  minTenths: number;
-  maxTenths: number;
   createdAt: Date;
 }
 
-/** Records a Tonnage Review Alert for an out-of-bounds `LOADED` frame (Req 30.2, 30.18). Used by ingest (task 9.6). */
+/**
+ * A Haul Review Alert is either for an out-of-bounds haul volume (reported value and bounds) or for a `LOADED` frame
+ * sent before the Haul Unit Cutover Time (`preCutover: true`, no volume fields) (haul-cubic-yards Req 2.5, 4.1).
+ */
+export type TonnageReviewInput = HaulReviewBase & (
+  | { reportedTenths: number; minTenths: number; maxTenths: number; preCutover?: undefined }
+  | { preCutover: true; reportedTenths?: undefined; minTenths?: undefined; maxTenths?: undefined }
+);
+
+/** Records a Haul Review Alert for an out-of-bounds or pre-cutover `LOADED` frame (Req 30.2, 30.18; haul-cubic-yards Req 2.5, 4.1). Used by ingest. */
 export async function raiseTonnageReview(repo: AgentRepo, a: TonnageReviewInput, events: AgentEvent[]): Promise<number> {
+  const detail = a.preCutover === true
+    ? { preCutover: true }
+    : { reportedTenths: a.reportedTenths, minTenths: a.minTenths, maxTenths: a.maxTenths };
   const alertId = await repo.insertAlert({
-    type: "TONNAGE_REVIEW", callSign: a.callSign, frameId: a.frameId, createdAt: a.createdAt,
-    detail: { reportedTenths: a.reportedTenths, minTenths: a.minTenths, maxTenths: a.maxTenths },
+    type: "TONNAGE_REVIEW", callSign: a.callSign, frameId: a.frameId, createdAt: a.createdAt, detail,
   });
   events.push({ type: "alert", alertType: "TONNAGE_REVIEW", alertId, callSign: a.callSign });
   return alertId;
 }
 
-/** True when the `LOADED` frame carries a Tonnage Review Alert (Req 30.17). */
+/** True when the `LOADED` frame carries a Haul Review Alert (Req 30.17). */
 export async function hasTonnageReview(repo: AgentRepo, loadedFrameId: string): Promise<boolean> {
   return (await repo.findAlerts({ type: "TONNAGE_REVIEW", frameId: loadedFrameId })).length > 0;
+}
+
+/**
+ * True when the `LOADED` frame carries a Haul Review Alert that ingest raised for a frame sent before the Haul Unit
+ * Cutover Time (`detail.preCutover === true`). The agent reads this instead of the cutover time (haul-cubic-yards
+ * Req 2.5, 4.5).
+ */
+export async function hasPreCutoverReview(repo: AgentRepo, loadedFrameId: string): Promise<boolean> {
+  const alerts = await repo.findAlerts({ type: "TONNAGE_REVIEW", frameId: loadedFrameId });
+  return alerts.some((a) => (a.detail as { preCutover?: unknown } | null)?.preCutover === true);
+}
+
+export interface DumpUnroutedInput {
+  callSign: string;
+  /** Frame ID of the `DUMPED_AT_HOPPER` frame. At most one alert per frame (unique key `uq_alerts_type_frame`). */
+  frameId: string;
+  sourceCode: number;
+  destCode: number;
+  /** Frame timestamp, stored as the alert's `createdAt` (haul-cubic-yards Req 12.2). */
+  createdAt: Date;
+}
+
+/**
+ * Records an Unrouted Dump Alert for a `DUMPED_AT_HOPPER` frame that names no quarry or no plant (haul-cubic-yards
+ * Req 12.1-12.3). The unique key (`type`, `frameId`) allows one alert per Frame ID. A row that already exists is
+ * left alone, so a second call neither fails the transaction nor publishes a second event. Returns the alert id.
+ */
+export async function raiseDumpUnrouted(repo: AgentRepo, a: DumpUnroutedInput, events: AgentEvent[]): Promise<number> {
+  const [existing] = await repo.findAlerts({ type: "DUMP_UNROUTED", frameId: a.frameId });
+  if (existing) return existing.id;
+  const alertId = await repo.insertAlert({
+    type: "DUMP_UNROUTED", callSign: a.callSign, frameId: a.frameId, createdAt: a.createdAt,
+    detail: { sourceCode: a.sourceCode, destCode: a.destCode },
+  });
+  events.push({ type: "alert", alertType: "DUMP_UNROUTED", alertId, callSign: a.callSign });
+  return alertId;
 }
 
 /** Links the Tonnage Review Alert of the `LOADED` frame to the new tonnage log entry (Req 30.17). */

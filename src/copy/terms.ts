@@ -258,6 +258,24 @@ export const haulVolumeMessages = {
   notANumber: () => "Haul volume is not a number. Enter the haul volume in yd³.",
 } as const;
 
+/**
+ * Server messages of the Haul Volume Correction and its routes (haul-cubic-yards Req 7.5, 10.6): object, condition,
+ * action, with `yd³` on every quantity. The wire names (`newTonnage`, `newTenths`) stay (Req 10.5).
+ */
+export const haulCorrectionMessages = {
+  notTenths: () => "New haul volume is not a multiple of 0.1\u00A0yd³. Enter a haul volume such as 18.5\u00A0yd³.",
+  outOfRange: (entered: string, min: string, max: string, callSign: string) =>
+    `New haul volume ${entered} is outside ${min} to ${max} for ${callSign}. Enter a haul volume within that range.`,
+  notFound: (id: number) => `Haul entry ${id} was not found. Check the entry ID.`,
+  idUsedForEntry: (correctionId: string, otherId: number) =>
+    `Correction ID ${correctionId} was already used for haul entry ${otherId}. Send the correction with a new Correction ID.`,
+  fieldNotNumber: () =>
+    "Field newTonnage is not a haul volume in multiples of 0.1\u00A0yd³. Send a number such as 18.5.",
+  fieldNotTenths: () =>
+    "Field newTenths is not a whole number of tenths of a cubic yard. Send an integer such as 185.",
+  fieldMissing: () => "Field newTonnage is missing. Send the corrected haul volume in yd³.",
+} as const;
+
 export function haulSourceMissingMessage(): string {
   return "Source is not selected. Select the source quarry, then tap Confirm.";
 }

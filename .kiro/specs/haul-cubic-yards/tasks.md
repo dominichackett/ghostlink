@@ -94,122 +94,122 @@ Rules that apply to every task:
 - [x] 4. Checkpoint - Protocol, copy and configuration
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 5. Migrations and cutover storage
-  - [-] 5.1 Generate migration 0004 for the `DUMP_UNROUTED` alert type
+- [x] 5. Migrations and cutover storage
+  - [x] 5.1 Generate migration 0004 for the `DUMP_UNROUTED` alert type
     - Add `"DUMP_UNROUTED"` to `ALERT_TYPES` in `src/server/db/schema.ts`
     - Run `npm run db:generate -- --name haul_dump_unrouted` and commit the generated `drizzle/0004_haul_dump_unrouted.sql`, its snapshot and the journal entry exactly as generated. Do not edit the SQL
     - Do not touch `0000`-`0003`
     - _Requirements: 9.1, 12.7_
 
-  - [-] 5.2 Create custom migration 0005 for the cutover time
+  - [x] 5.2 Create custom migration 0005 for the cutover time
     - Run `npx drizzle-kit generate --custom --name haul_unit_cutover`, then write one statement into the empty file: `INSERT IGNORE INTO cfg_meta (`key`, int_value, updated_at) VALUES ('haul_unit_cutover_at', UNIX_TIMESTAMP(), NOW(3));`
     - Add the `event_log` entry statement that records the count of `inventory` rows with a non-zero level and the count of `tonnage_log` rows (Req 9.3), in the same file
     - Do not run `db:migrate` against the user's real database
     - _Requirements: 9.1, 9.2, 9.3_
 
-  - [-] 5.3 Read the cutover time through `ConfigRepo`
+  - [x] 5.3 Read the cutover time through `ConfigRepo`
     - Add `readHaulUnitCutoverAt(): Promise<number | undefined>` to `src/server/config/config-repo.ts`
     - Implement it in `drizzle-config-repo.ts` with one select on `cfg_meta` key `haul_unit_cutover_at`, and in `memory-config-repo.ts` as an in-memory field that defaults to `undefined`, with a `setHaulUnitCutoverAt(at)` test helper
     - _Requirements: 2.5, 9.2_
 
-  - [-] 5.4 Expose the cutover time on the resolved configuration
+  - [x] 5.4 Expose the cutover time on the resolved configuration
     - Add `haulUnitCutoverAt: number | undefined` to `ResolvedConfig["derived"]` in `config/config-schema.ts`
     - In `src/server/config-provider.ts` read it once with the database configuration load and attach it. The seed file and snapshot sources leave it `undefined`
     - Add `withHaulUnitCutoverAt(cfg, unixSeconds)` to `tests/fixtures/test-config.ts`, setting the same field, for the pre-cutover tests
     - _Requirements: 2.5, 9.2_
 
-  - [-] 5.5 Rename the agent repo field aliases
+  - [x] 5.5 Rename the agent repo field aliases
     - In `src/server/db/agent-repo.ts` rename the TypeScript fields `FrameRow.netTonnageTenths` to `netVolumeTenths`, `scaleTicket` to `loadTicket`, `tonnageInBounds` to `volumeInBounds`, and the matching `TonnageLogRow` fields. Keep the Drizzle column key strings unchanged
     - Update `memory-repo.ts` and every user so the project type-checks
     - _Requirements: 4.3, 10.5_
 
-  - [-]* 5.6 Write the MySQL integration test for migrations 0004 and 0005
+  - [x]* 5.6 Write the MySQL integration test for migrations 0004 and 0005
     - In `tests/integration/mysql-schema.test.ts`, gated by `MYSQL_TEST_URL` and skipped otherwise, apply both migrations to a throwaway database and assert that `alerts.type` accepts `DUMP_UNROUTED`, that `cfg_meta` holds one `haul_unit_cutover_at` row with a plausible Unix-seconds value, and that running the `0005` SQL a second time leaves one row with the original value
     - Add a static check that the `0004` SQL contains no `cfg_meta` statement and that `0000`-`0003` are unchanged
     - _Requirements: 9.1, 9.2, 12.7_
 
-- [~] 6. Checkpoint - Migrations and cutover storage
+- [x] 6. Checkpoint - Migrations and cutover storage
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 7. Ingest: haul volume check and pre-cutover flag
-  - [~] 7.1 Extend the alert helpers
+  - [-] 7.1 Extend the alert helpers
     - In `src/server/agent/alerts.ts` let `TonnageReviewInput` carry `preCutover: true` as an alternative to `reportedTenths`, `minTenths` and `maxTenths`
     - Add `hasPreCutoverReview(repo, loadedFrameId)` beside `hasTonnageReview` (true when a `TONNAGE_REVIEW` alert on that frame has `detail.preCutover === true`)
     - Add `raiseDumpUnrouted(repo, input, events)` that inserts one `DUMP_UNROUTED` alert keyed by Frame ID with `detail { sourceCode, destCode }`, relying on the `uq_alerts_type_frame` index
     - _Requirements: 2.5, 12.2, 12.3, 12.4_
 
-  - [~] 7.2 Flag pre-cutover and out-of-bounds `LOADED` frames at ingest
+  - [-] 7.2 Flag pre-cutover and out-of-bounds `LOADED` frames at ingest
     - In `src/server/ingest/ingest-service.ts` rename `checkTonnage` to `checkHaulVolume` (reads `volumeTenths`) and add `isPreCutover(frame, cfg)` comparing the frame timestamp with `cfg.derived.haulUnitCutoverAt`
     - Check pre-cutover first. When true, store the frame with `volumeInBounds = null` and raise the Haul Review Alert with `{ preCutover: true }` in the same transaction. Otherwise keep the out-of-bounds rule (accept, store, alert, HTTP 200)
     - The agent layer must not read the cutover time or compare timestamps
     - Update `tests/server/ingest-service.test.ts` for the renames and add a pre-cutover example using the fixture helper
     - _Requirements: 2.5, 4.1, 4.2, 4.3_
 
-  - [ ]* 7.3 Write property test for out-of-bounds haul volume at ingest
+  - [-]* 7.3 Write property test for out-of-bounds haul volume at ingest
     - Rename `tests/server/out-of-bounds-tonnage.property.test.ts` to `out-of-bounds-haul-volume.property.test.ts` and cover every `volumeTenths` from 0 to 65535
     - **Property 11: Out-of-bounds Haul Volume is accepted and flagged, never rejected**
     - **Validates: Requirements 4.1, 4.2, 4.3, 14.3**
 
 - [ ] 8. Crew Agent: haul volume decision, unrouted dumps, corrections
-  - [~] 8.1 Replace `decideTonnage` with `decideHaulVolume`
+  - [-] 8.1 Replace `decideTonnage` with `decideHaulVolume`
     - In `src/server/agent/inventory.ts` return `ENTERED`, `ESTIMATED` or `PRE_CUTOVER` as in the design. `PRE_CUTOVER` is chosen only from `hasPreCutoverReview` on the linked frame
     - In `onDumpedAtHopper`, when the decision is `PRE_CUTOVER`, write no `tonnage_log` row, call no `addInventory`, publish no event, and leave the alert unresolved
     - Rename `TonnageDecision` to `HaulVolumeDecision` and update the callers
     - _Requirements: 2.5, 4.4, 4.5, 5.1, 5.2, 5.3, 6.1_
 
-  - [~] 8.2 Raise `DUMP_UNROUTED` when the aggregate or plant is unknown
+  - [-] 8.2 Raise `DUMP_UNROUTED` when the aggregate or plant is unknown
     - In `onDumpedAtHopper`, when `aggregateForSource` or `plantForDestination` is undefined, call `raiseDumpUnrouted` inside the ingest transaction, write no Haul Log entry and no Stockpile change, then return. Collect the broadcast event and publish only after commit
     - Keep the frame row stored, the load status recorded and the open `LOADED` frame consumed before the check
     - Raise no alert for a quarry source and a plant destination
     - _Requirements: 12.1, 12.2, 12.3, 12.4, 12.8, 12.9, 5.7_
 
-  - [ ]* 8.3 Write property test for pre-cutover frames
+  - [-]* 8.3 Write property test for pre-cutover frames
     - Create `tests/server/pre-cutover-haul.property.test.ts` using `withHaulUnitCutoverAt`
     - **Property 8: Pre-cutover `LOADED` frame adds nothing and is flagged**
     - **Validates: Requirements 2.5, 4.4, 4.5, 5.2, 6.1**
 
-  - [ ]* 8.4 Write property test for stockpile and Haul Log agreement
+  - [-]* 8.4 Write property test for stockpile and Haul Log agreement
     - Extend `tests/server/inventory.property.test.ts`
     - **Property 9: Stockpile equals the sum of its Haul Log entries**
     - **Validates: Requirements 5.1, 5.2, 5.3, 6.1**
 
-  - [ ]* 8.5 Write property test for re-ingest idempotence
+  - [-]* 8.5 Write property test for re-ingest idempotence
     - Extend `tests/server/ingest-idempotence.property.test.ts`
     - **Property 10: Re-ingesting a frame changes the Stockpile once**
     - **Validates: Requirements 5.1, 5.2**
 
-  - [ ]* 8.6 Write property test for unrouted dumps writing nothing
+  - [-]* 8.6 Write property test for unrouted dumps writing nothing
     - Create `tests/server/dump-unrouted.property.test.ts`
     - **Property 14: Unrouted `DUMPED_AT_HOPPER` writes no Haul Log entry or Stockpile change**
     - **Validates: Requirements 12.1, 12.2**
 
-  - [ ]* 8.7 Write property test for one Unrouted Dump Alert per Frame ID
+  - [-]* 8.7 Write property test for one Unrouted Dump Alert per Frame ID
     - In `tests/server/dump-unrouted.property.test.ts`
     - **Property 15: At most one Unrouted Dump Alert per Frame ID**
     - **Validates: Requirements 12.3**
 
-  - [ ]* 8.8 Write property test that routed dumps raise no alert
+  - [-]* 8.8 Write property test that routed dumps raise no alert
     - In `tests/server/dump-unrouted.property.test.ts`
     - **Property 16: A routed `DUMPED_AT_HOPPER` never raises an Unrouted Dump Alert**
     - **Validates: Requirements 12.9**
 
-  - [ ]* 8.9 Write unit tests for the unrouted and pre-cutover cases
+  - [-]* 8.9 Write unit tests for the unrouted and pre-cutover cases
     - In `tests/server/inventory.test.ts` cover the Unrouted Dump Alert for no destination, a non-plant destination, no source, a non-quarry source and a duplicate frame, the unrouted-and-pre-cutover case, and the `decideHaulVolume` cases (linked and clean, linked with a pre-cutover alert, not linked). Use the fixture config only
     - _Requirements: 12.1, 12.3, 12.8, 14.4_
 
-  - [~] 8.10 Move corrections and low-stock text to haul volume wording
+  - [-] 8.10 Move corrections and low-stock text to haul volume wording
     - In `src/server/agent/corrections.ts` route error messages through the renamed `haulVolumeMessages` and `alert-text.ts` functions so they say "haul volume" and `yd³`. Logic, `tonnageBoundsTenths` and `MAX_TENTHS` stay
     - Make the low-stock alert text in `src/copy/alert-text.ts` state level and threshold in `yd³`
     - Confirm `GET /api/inventory` and `GET /api/reports` return tenths and state `yd³` in their descriptions
     - Update `tests/server/corrections.test.ts` and `tests/server/low-stock.property.test.ts` unit literals
     - _Requirements: 5.5, 5.8, 6.5, 7.5, 7.6, 7.9, 10.6_
 
-  - [ ]* 8.11 Write property test for correction stockpile difference
+  - [-]* 8.11 Write property test for correction stockpile difference
     - Extend `tests/server/tonnage-correction.property.test.ts`
     - **Property 12: Haul Volume Correction changes the Stockpile by exactly the difference**
     - **Validates: Requirements 7.2, 7.4, 14.2**
 
-  - [ ]* 8.12 Write property test for rejected corrections
+  - [-]* 8.12 Write property test for rejected corrections
     - Extend `tests/server/correction-validation.property.test.ts`
     - **Property 13: Invalid or out-of-bounds Haul Volume Correction changes nothing**
     - **Validates: Requirements 7.5**

@@ -138,6 +138,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795975416491
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795976339408
       }
     ],
     "5.2 Create custom migration 0005 for the cutover time": [
@@ -150,6 +155,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795975417407
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795976340398
       }
     ],
     "5.3 Read the cutover time through `ConfigRepo`": [
@@ -162,6 +172,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795975418418
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795976341134
       }
     ],
     "5.4 Expose the cutover time on the resolved configuration": [
@@ -174,6 +189,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795975419721
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795976341886
       }
     ],
     "5.5 Rename the agent repo field aliases": [
@@ -186,6 +206,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795975419985
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795976342596
       }
     ],
     "6. Checkpoint - Migrations and cutover storage": [
@@ -193,6 +218,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795973313016
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795976354030
       }
     ],
     "7.1 Extend the alert helpers": [
@@ -200,6 +230,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795973313127
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795976362881
       }
     ],
     "7.2 Flag pre-cutover and out-of-bounds `LOADED` frames at ingest": [
@@ -207,6 +242,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795973313217
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795976364222
       }
     ],
     "8.1 Replace `decideTonnage` with `decideHaulVolume`": [
@@ -214,6 +254,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795973313297
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795976365950
       }
     ],
     "8.2 Raise `DUMP_UNROUTED` when the aggregate or plant is unknown": [
@@ -221,6 +266,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795973313375
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795976366351
       }
     ],
     "8.10 Move corrections and low-stock text to haul volume wording": [
@@ -228,6 +278,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795973313443
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795976373839
       }
     ],
     "9. Checkpoint - Server logic": [
@@ -496,6 +551,88 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795975420635
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795976343168
+      }
+    ],
+    "5. Migrations and cutover storage": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795976342730
+      }
+    ],
+    "7.3 Write property test for out-of-bounds haul volume at ingest": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795976364496
+      }
+    ],
+    "8.3 Write property test for pre-cutover frames": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795976367380
+      }
+    ],
+    "8.4 Write property test for stockpile and Haul Log agreement": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795976368346
+      }
+    ],
+    "8.5 Write property test for re-ingest idempotence": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795976369417
+      }
+    ],
+    "8.6 Write property test for unrouted dumps writing nothing": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795976369945
+      }
+    ],
+    "8.7 Write property test for one Unrouted Dump Alert per Frame ID": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795976371363
+      }
+    ],
+    "8.8 Write property test that routed dumps raise no alert": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795976372242
+      }
+    ],
+    "8.9 Write unit tests for the unrouted and pre-cutover cases": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795976373337
+      }
+    ],
+    "8.11 Write property test for correction stockpile difference": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795976375373
+      }
+    ],
+    "8.12 Write property test for rejected corrections": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795976375593
       }
     ]
   }

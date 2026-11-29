@@ -1,5 +1,6 @@
 // Handlers behind the tonnage correction routes (Req 30.9, 30.14-30.16).
 // Route files stay thin and call these. Validation of the bounds and the Correction ID lives in `applyCorrection`.
+import { haulCorrectionMessages } from "../../copy/terms";
 import { applyCorrection, listTonnageAudit } from "../agent/corrections";
 import {
   badRequest, getServices, notFound, parseIdParam, publishAfterCommit, readJsonBody, unavailable, unwrapResult,
@@ -11,24 +12,24 @@ function requireRepo() {
   return repo;
 }
 
-/** Wire tonnage is tonnes with at most one decimal (`newTonnage`, design REST table). `newTenths` (integer) is also accepted. */
+/** Wire haul volume (`newTonnage`, name kept, haul-cubic-yards Req 10.5) is cubic yards with at most one decimal (`newTonnage`, design REST table). `newTenths` (integer) is also accepted. */
 function readNewTenths(body: Record<string, unknown>): number {
   if (body.newTonnage !== undefined) {
     const t = body.newTonnage;
     const tenths = typeof t === "number" ? Math.round(t * 10) : NaN;
     if (!Number.isFinite(tenths) || Math.abs(tenths / 10 - (t as number)) > 1e-9 || tenths < 0) {
-      throw badRequest("newTonnage", "Field newTonnage is not a tonnage in multiples of 0.1 t. Send a number such as 18.5.");
+      throw badRequest("newTonnage", haulCorrectionMessages.fieldNotNumber());
     }
     return tenths;
   }
   if (body.newTenths !== undefined) {
     const n = body.newTenths;
     if (typeof n !== "number" || !Number.isInteger(n) || n < 0) {
-      throw badRequest("newTenths", "Field newTenths is not a whole number of tenths of a tonne. Send an integer such as 185.");
+      throw badRequest("newTenths", haulCorrectionMessages.fieldNotTenths());
     }
     return n;
   }
-  throw badRequest("newTonnage", "Field newTonnage is missing. Send the corrected tonnage in tonnes.");
+  throw badRequest("newTonnage", haulCorrectionMessages.fieldMissing());
 }
 
 /**
@@ -65,7 +66,7 @@ export async function handleTonnageCorrection(request: Request, rawId: string): 
 export async function handleTonnageAudit(rawId: string): Promise<Response> {
   const id = parseIdParam(rawId, "id");
   const repo = requireRepo();
-  if (!(await repo.getTonnageLog(id))) throw notFound(`Tonnage entry ${id} was not found. Check the entry id.`);
+  if (!(await repo.getTonnageLog(id))) throw notFound(haulCorrectionMessages.notFound(id));
   const rows = await listTonnageAudit(repo, id);
   return Response.json({
     audit: rows.map((r) => ({

@@ -120,3 +120,47 @@ describe("ingest idempotence across channels", () => {
     );
   }, 30_000); // property run; parallel load can exceed the 5 s default
 });
+
+// ---- haul-cubic-yards Property 10: a re-ingested DUMPED_AT_HOPPER changes the Stockpile once (Req 5.1, 5.2) ----
+
+describe("re-ingesting a DUMPED_AT_HOPPER frame", () => {
+  it("Feature: haul-cubic-yards, Property 10: Re-ingesting a frame changes the Stockpile once", async () => {
+    // **Validates: Requirements 5.1, 5.2**
+    const arb = fc.record({
+      volume: fc.option(fc.integer({ min: 80, max: 240 }), { nil: undefined }),
+      source: fc.constantFrom<number>(SourceCode.TAPANA_QTZ, SourceCode.MARACAS_LMS),
+      dest: fc.constantFrom<number>(DestinationCode.BLOCK_PLANT, DestinationCode.CONCRETE_PLANT_3),
+      channels: fc.array(fc.constantFrom<Channel>("RADIO", "INTERNET"), { minLength: 2, maxLength: 6 }),
+    });
+    await fc.assert(
+      fc.asyncProperty(arb, async (s) => {
+        const { repo, svc } = newSvc();
+        const loaded = frameWith(StatusCode.LOADED, 1, s.source, s.dest, s.volume);
+        const dump = frameWith(StatusCode.DUMPED_AT_HOPPER, 2, s.source, s.dest);
+        if (s.volume !== undefined) await svc.ingest(loaded, "RADIO", RECV);
+        const nominal = 160;
+        const expected = s.volume ?? nominal; // entered volume, else the Nominal Load of 16.0 yd³
+        const aggregate = s.source === SourceCode.TAPANA_QTZ ? "QUARTZITE" : "LIMESTONE";
+        const plant = s.dest === DestinationCode.BLOCK_PLANT ? "BLOCK_PLANT" : "CONCRETE_PLANT_3";
+
+        const outcomes: string[] = [];
+        for (const ch of s.channels) {
+          const r = await svc.ingest(dump, ch, RECV);
+          expect(r).toMatchObject({ ok: true, status: 200 });
+          if (r.ok) outcomes.push(r.outcome);
+          expect(await repo.getInventory(plant, aggregate)).toBe(expected); // changed once, never again
+        }
+        expect(outcomes).toEqual(["accepted", ...s.channels.slice(1).map(() => "duplicate")]);
+        expect(await repo.listTonnageLog(new Date(0), new Date(T0 * 4000))).toHaveLength(1);
+      }),
+      { numRuns: 100 },
+    );
+
+    function frameWith(status: StatusCodeValue, seq: number, source: number, dest: number, volume?: number): Uint8Array {
+      const h = { callSign: "TD-01", source, destination: dest, lat: 10.6, lon: -61.5, timestamp: T0 + seq, seq };
+      return status === StatusCode.LOADED
+        ? encodeFrame({ ...h, status }, encodeLoadedPayload({ volumeTenths: volume ?? 0, loadTicket: "LT-1" }))
+        : encodeFrame({ ...h, status });
+    }
+  }, 30_000); // property run; parallel load can exceed the 5 s default
+});

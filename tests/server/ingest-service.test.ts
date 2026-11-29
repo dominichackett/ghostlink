@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { testConfig as systemConfig } from "../fixtures/test-config";
+import { testConfig as systemConfig, withHaulUnitCutoverAt } from "../fixtures/test-config";
 import { encodeFrame } from "../../src/protocol/frame";
 import { encodeLoadedPayload } from "../../src/protocol/loaded-payload";
 import { DestinationCode, SourceCode, StatusCode, type StatusCodeValue } from "../../src/protocol/types";
@@ -135,5 +135,56 @@ describe("IngestService", () => {
     expect(buffer.size).toBe(0);
     expect(published).toHaveLength(1);
     buffer.stop();
+  });
+});
+
+describe("IngestService, Haul Unit Cutover Time (haul-cubic-yards Req 2.5)", () => {
+  const withCutover = (at: number) => ({ config: { get: () => withHaulUnitCutoverAt(base.config, at) } });
+  const stamped = (ts: number, tenths: number, callSign = "TD-01") =>
+    encodeFrame({
+      callSign, source: SourceCode.TAPANA_QTZ, destination: DestinationCode.CONCRETE_PLANT_1, status: StatusCode.LOADED,
+      lat: 10.6, lon: -61.5, timestamp: ts, seq: 1,
+    }, encodeLoadedPayload({ volumeTenths: tenths, loadTicket: "ST-1" }));
+
+  it("accepts a LOADED frame stamped before the cutover, stores it unflagged by bounds and raises one pre-cutover alert", async () => {
+    const { repo, svc, published } = setup(withCutover(T0 + 100));
+    const r = await svc.ingest(stamped(T0, 200), "RADIO", RECV);
+    expect(r).toMatchObject({ ok: true, status: 200, outcome: "accepted" });
+    expect(await repo.getFrameByFrameId(`TD-01:00001:${T0}`)).toMatchObject({
+      netVolumeTenths: 200, loadTicket: "ST-1", volumeInBounds: null,
+    });
+    const alerts = await repo.findAlerts({ type: "TONNAGE_REVIEW" });
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toMatchObject({ callSign: "TD-01", frameId: `TD-01:00001:${T0}`, status: "ACTIVE", detail: { preCutover: true } });
+    expect(published[0]).toContainEqual(expect.objectContaining({ type: "alert", alertType: "TONNAGE_REVIEW" }));
+    // A repeat over the other channel is a duplicate and adds no alert.
+    await svc.ingest(stamped(T0, 200), "INTERNET", RECV);
+    expect(await repo.findAlerts({ type: "TONNAGE_REVIEW" })).toHaveLength(1);
+  });
+
+  it("checks the cutover before the bounds: an out-of-bounds pre-cutover frame gets the pre-cutover alert only", async () => {
+    const { repo, svc } = setup(withCutover(T0 + 100));
+    await svc.ingest(stamped(T0, 9000), "RADIO", RECV);
+    const alerts = await repo.findAlerts({ type: "TONNAGE_REVIEW" });
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]!.detail).toEqual({ preCutover: true });
+    expect(await repo.getFrameByFrameId(`TD-01:00001:${T0}`)).toMatchObject({ volumeInBounds: null });
+  });
+
+  it("treats only a frame strictly before the cutover as pre-cutover", async () => {
+    const { repo, svc } = setup(withCutover(T0));
+    await svc.ingest(stamped(T0, 200), "RADIO", RECV); // equal to the cutover: not before it
+    expect(await repo.findAlerts({ type: "TONNAGE_REVIEW" })).toEqual([]);
+    expect(await repo.getFrameByFrameId(`TD-01:00001:${T0}`)).toMatchObject({ volumeInBounds: true });
+  });
+
+  it("applies no cutover when none is configured, and none to a ready-mix truck", async () => {
+    const none = setup();
+    await none.svc.ingest(stamped(T0, 200), "RADIO", RECV);
+    expect(await none.repo.findAlerts({ type: "TONNAGE_REVIEW" })).toEqual([]);
+
+    const mix = setup(withCutover(T0 + 100));
+    await mix.svc.ingest(stamped(T0, 200, "TM-01"), "RADIO", RECV);
+    expect(await mix.repo.findAlerts({ type: "TONNAGE_REVIEW" })).toEqual([]);
   });
 });

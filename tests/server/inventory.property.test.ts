@@ -6,8 +6,9 @@ import { encodeFrame, parseFrame } from "../../src/protocol/frame";
 import { encodeLoadedPayload } from "../../src/protocol/loaded-payload";
 import { DestinationCode, SourceCode, StatusCode, type StatusCodeValue } from "../../src/protocol/types";
 import { applyFrame } from "../../src/server/agent/crew-agent";
-import { aggregateForSource, cumulativeTonnage } from "../../src/server/agent/inventory";
+import { aggregateForSource, cumulativeTonnage, plantForDestination } from "../../src/server/agent/inventory";
 import { InMemoryRepo } from "../../src/server/db/memory-repo";
+import { allLog, harness, haulFrame, receivedAfter, stockpiles } from "./haul-ingest-helpers";
 
 const base = validateConfig(structuredClone(systemConfig) as SystemConfig);
 if (!base.valid) throw new Error("default config invalid");
@@ -115,6 +116,58 @@ describe("Property 17: Missing tonnage falls back to nominal and is marked estim
           expect(pair?.totalTenths ?? 0).toBe(sum);
           expect(pair?.estimatedTenths ?? 0).toBe(est);
         }
+      }),
+      { numRuns: 100 },
+    );
+  }, 30_000); // property run; parallel load can exceed the 5 s default
+});
+
+// ---- haul-cubic-yards: stockpile and Haul Log agreement (Req 5.1, 5.2, 5.3, 6.1) ----
+
+const PLANT_CODES = [
+  DestinationCode.BLOCK_PLANT, DestinationCode.CONCRETE_PLANT_1, DestinationCode.CONCRETE_PLANT_2,
+  DestinationCode.CONCRETE_PLANT_3, DestinationCode.CONCRETE_PLANT_4, DestinationCode.CONCRETE_PLANT_5,
+];
+const haulTrip = fc.record({
+  callSign: fc.constantFrom("TD-01", "TD-02", "TD-03"),
+  source: fc.constantFrom<number>(SourceCode.TAPANA_QTZ, SourceCode.MARACAS_LMS),
+  dest: fc.constantFrom<number>(...PLANT_CODES),
+  /** No LOADED payload, an in-bounds volume, or any 16-bit volume (which may be out of bounds). */
+  volume: fc.oneof(
+    fc.constant(undefined),
+    fc.integer({ min: minTenths, max: maxTenths }),
+    fc.integer({ min: 0, max: 0xffff }),
+  ),
+  withLoaded: fc.boolean(),
+});
+
+describe("Property 9: Stockpile equals the sum of its Haul Log entries", () => {
+  it("Feature: haul-cubic-yards, Property 9: Stockpile equals the sum of its Haul Log entries", async () => {
+    // **Validates: Requirements 5.1, 5.2, 5.3, 6.1**
+    await fc.assert(
+      fc.asyncProperty(fc.array(haulTrip, { minLength: 1, maxLength: 10 }), async (trips) => {
+        const h = harness(); // the fixture has no cutover, so no frame is pre-cutover
+        let seq = 1;
+        let ts = T0;
+        for (const t of trips) {
+          if (t.withLoaded) {
+            await h.svc.ingest(haulFrame({
+              callSign: t.callSign, status: StatusCode.LOADED, ts: ts++, seq: seq++, source: t.source, dest: t.dest,
+              volumeTenths: t.volume,
+            }), "RADIO", receivedAfter(ts));
+          }
+          await h.svc.ingest(haulFrame({
+            callSign: t.callSign, status: StatusCode.DUMPED_AT_HOPPER, ts: ts++, seq: seq++, source: t.source, dest: t.dest,
+          }), "RADIO", receivedAfter(ts));
+        }
+        const log = await allLog(h.repo);
+        expect(log).toHaveLength(trips.length); // every routed dump books exactly one entry
+        const sums: Record<string, number> = {};
+        for (const e of log) {
+          const key = `${plantForDestination(e.destCode)}/${e.aggregate}`;
+          sums[key] = (sums[key] ?? 0) + e.volumeTenths;
+        }
+        expect(await stockpiles(h.repo)).toEqual(sums);
       }),
       { numRuns: 100 },
     );

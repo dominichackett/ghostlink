@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { validateConfig, type SystemConfig } from "../../config/config-schema";
-import { testConfig as systemConfig } from "../fixtures/test-config";
+import { testConfig as systemConfig, withHaulUnitCutoverAt } from "../fixtures/test-config";
 import { encodeFrame, parseFrame, type ParsedFrame } from "../../src/protocol/frame";
 import { encodeLoadedPayload } from "../../src/protocol/loaded-payload";
 import { DestinationCode, SourceCode, StatusCode, type StatusCodeValue } from "../../src/protocol/types";
 import { acknowledgeAlert, raiseTonnageReview } from "../../src/server/agent/alerts";
 import { applyFrame, type AgentEvent } from "../../src/server/agent/crew-agent";
 import {
-  aggregateForSource, cumulativeTonnage, operationalDayBounds, plantForDestination,
+  aggregateForSource, cumulativeTonnage, decideHaulVolume, operationalDayBounds, plantForDestination,
 } from "../../src/server/agent/inventory";
 import { InMemoryRepo } from "../../src/server/db/memory-repo";
+import { harness, haulFrame } from "./haul-ingest-helpers";
 
 const base = validateConfig(structuredClone(systemConfig) as SystemConfig);
 if (!base.valid) throw new Error("default config invalid");
@@ -224,5 +225,120 @@ describe("cumulative tonnage (Req 10.3, 10.6)", () => {
       { sourceCode: 1, destCode: DestinationCode.BLOCK_PLANT, totalTenths: 160, estimatedTenths: 160 },
       { sourceCode: 1, destCode: DestinationCode.CONCRETE_PLANT_1, totalTenths: 260, estimatedTenths: 160 },
     ]);
+  });
+});
+
+describe("Unrouted Dump Alert (haul-cubic-yards Req 12.1-12.3, 12.8, 12.9)", () => {
+  const unroutedAlerts = (repo: InMemoryRepo) => repo.findAlerts({ type: "DUMP_UNROUTED" });
+
+  it.each([
+    ["no destination", { dest: DestinationCode.DOWNLINK }],
+    ["a destination that is not a plant", { dest: 0x30 }],
+    ["no source", { source: SourceCode.DOWNLINK }],
+    ["a source that is not a quarry", { source: 0x03 }],
+  ] as const)("raises one alert and books nothing for %s", async (_name, route: { source?: number; dest?: number }) => {
+    const repo = new InMemoryRepo();
+    const events = await ingest(repo, dumped(T0, 1, route));
+    expect(await log(repo)).toEqual([]);
+    expect(await repo.listInventory()).toEqual([]);
+    const alerts = await unroutedAlerts(repo);
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toMatchObject({
+      callSign: "TD-01", frameId: `TD-01:00001:${T0}`, status: "ACTIVE", createdAt: at(T0),
+      detail: { sourceCode: route.source ?? SourceCode.TAPANA_QTZ, destCode: route.dest ?? DestinationCode.CONCRETE_PLANT_1 },
+    });
+    expect(events).toContainEqual({ type: "alert", alertType: "DUMP_UNROUTED", alertId: alerts[0]!.id, callSign: "TD-01" });
+    expect(events.map((e) => e.type)).not.toContain("tonnage");
+    expect(events.map((e) => e.type)).not.toContain("inventory");
+  });
+
+  it("still stores the frame, records the load status and consumes the open LOADED frame (Req 12.8)", async () => {
+    const repo = new InMemoryRepo();
+    await ingest(repo, loaded(T0, 1, 200, "S-9"));
+    await ingest(repo, dumped(T0 + 30, 2, { dest: DestinationCode.DOWNLINK }));
+    expect(await repo.getFrameByFrameId(`TD-01:00002:${T0 + 30}`)).toMatchObject({ status: StatusCode.DUMPED_AT_HOPPER });
+    expect(await repo.getTruck("TD-01")).toMatchObject({ lastStatus: StatusCode.DUMPED_AT_HOPPER, openLoadedFrameId: null });
+    // The consumed LOADED frame is not reused by the next dump, which books the Nominal Load (Req 12.8).
+    await ingest(repo, dumped(T0 + 60, 3));
+    expect((await log(repo)).map((e) => [e.volumeTenths, e.volumeSource])).toEqual([[160, "ESTIMATED"]]);
+  });
+
+  it("uses the source of the linked LOADED frame, and raises nothing when it names a quarry", async () => {
+    const repo = new InMemoryRepo();
+    await ingest(repo, loaded(T0, 1, 200, "S-1", SourceCode.MARACAS_LMS));
+    await ingest(repo, dumped(T0 + 1, 2, { source: SourceCode.DOWNLINK }));
+    expect(await unroutedAlerts(repo)).toEqual([]);
+    expect(await repo.getInventory(PLANT, "LIMESTONE")).toBe(200);
+  });
+
+  it("names the source of the linked LOADED frame when neither frame names a quarry", async () => {
+    const repo = new InMemoryRepo();
+    await ingest(repo, loaded(T0, 1, 200, "S-1", 0x07));
+    await ingest(repo, dumped(T0 + 1, 2, { source: 0x09 }));
+    expect((await unroutedAlerts(repo))[0]!.detail).toEqual({ sourceCode: 0x07, destCode: DestinationCode.CONCRETE_PLANT_1 });
+  });
+
+  it("raises no alert for a quarry source and a plant destination (Req 12.9)", async () => {
+    const repo = new InMemoryRepo();
+    await ingest(repo, dumped(T0, 1));
+    expect(await unroutedAlerts(repo)).toEqual([]);
+  });
+
+  it("a duplicate frame raises no second alert and no second event", async () => {
+    const repo = new InMemoryRepo();
+    const d = dumped(T0, 1, { dest: DestinationCode.DOWNLINK });
+    await ingest(repo, d);
+    const again = await ingest(repo, d);
+    expect(await unroutedAlerts(repo)).toHaveLength(1);
+    expect(again.filter((e) => e.type === "alert")).toEqual([]);
+  });
+
+  it("raises it for a pre-cutover LOADED frame too: both rules apply (Req 2.5, 12.1)", async () => {
+    const h = harness(withHaulUnitCutoverAt(cfg, T0 + 100));
+    await h.svc.ingest(haulFrame({ status: StatusCode.LOADED, ts: T0, seq: 1, volumeTenths: 200 }), "RADIO", at(T0 + 101));
+    await h.svc.ingest(
+      haulFrame({ status: StatusCode.DUMPED_AT_HOPPER, ts: T0 + 150, seq: 2, dest: DestinationCode.DOWNLINK }),
+      "RADIO", at(T0 + 151),
+    );
+    expect(await h.repo.findAlerts({ type: "DUMP_UNROUTED" })).toHaveLength(1);
+    expect(await h.repo.findAlerts({ type: "TONNAGE_REVIEW" })).toHaveLength(1);
+    expect(await log(h.repo)).toEqual([]);
+    expect(await h.repo.listInventory()).toEqual([]);
+  });
+});
+
+describe("decideHaulVolume (haul-cubic-yards Req 2.5, 4.4, 4.5, 5.2)", () => {
+  const decide = (repo: InMemoryRepo, linked?: Awaited<ReturnType<InMemoryRepo["getFrameByFrameId"]>>) =>
+    decideHaulVolume(repo, cfg, "TD-01", linked);
+
+  it("returns ENTERED for a linked frame with a clean, in-bounds volume", async () => {
+    const repo = new InMemoryRepo();
+    await ingest(repo, loaded(T0, 1, 237, "SC-77"));
+    const linked = await repo.getFrameByFrameId(`TD-01:00001:${T0}`);
+    expect(await decide(repo, linked)).toEqual({ volumeTenths: 237, source: "ENTERED", loadTicket: "SC-77" });
+  });
+
+  it("returns PRE_CUTOVER, with no volume, for a linked frame that carries a pre-cutover alert", async () => {
+    const repo = new InMemoryRepo();
+    await ingest(repo, loaded(T0, 1, 237));
+    await repo.transaction((r) => raiseTonnageReview(r, {
+      callSign: "TD-01", frameId: `TD-01:00001:${T0}`, preCutover: true, createdAt: at(T0),
+    }, []));
+    const linked = await repo.getFrameByFrameId(`TD-01:00001:${T0}`);
+    expect(await decide(repo, linked)).toEqual({ volumeTenths: 0, source: "PRE_CUTOVER", loadTicket: null });
+  });
+
+  it("returns ESTIMATED with the Nominal Load when a frame is not linked", async () => {
+    expect(await decide(new InMemoryRepo(), undefined)).toEqual({ volumeTenths: 160, source: "ESTIMATED", loadTicket: null });
+  });
+
+  it("returns ESTIMATED for a linked frame with an out-of-bounds Haul Review Alert, not PRE_CUTOVER", async () => {
+    const repo = new InMemoryRepo();
+    await ingest(repo, loaded(T0, 1, 9000));
+    await repo.transaction((r) => raiseTonnageReview(r, {
+      callSign: "TD-01", frameId: `TD-01:00001:${T0}`, reportedTenths: 9000, minTenths: 80, maxTenths: 240, createdAt: at(T0),
+    }, []));
+    const linked = await repo.getFrameByFrameId(`TD-01:00001:${T0}`);
+    expect(await decide(repo, linked)).toEqual({ volumeTenths: 160, source: "ESTIMATED", loadTicket: null });
   });
 });

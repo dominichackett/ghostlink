@@ -91,3 +91,48 @@ describe("Property 18: Out-of-bounds LOADED tonnage is accepted and flagged", ()
     );
   }, 30_000); // property run; parallel load can exceed the 5 s default
 });
+
+// Haul volume spec: the same rule for every volumeTenths from 0 to 65535 and for any bounds that exclude the value.
+// The fixture config is cloned and only the dump class bounds are replaced (haul-cubic-yards Req 4.1, 4.2, 4.3, 14.3).
+const anyBounds = fc
+  .tuple(fc.integer({ min: 0, max: 0xffff }), fc.integer({ min: 1, max: 0xffff }), fc.integer({ min: 1, max: 0xffff }))
+  .map(([volume, a, b]) => ({ volume, min: Math.min(a, b), max: Math.max(a, b) }))
+  .filter((c) => c.volume < c.min || c.volume > c.max);
+
+describe("Property 11: Out-of-bounds Haul Volume is accepted and flagged, never rejected", () => {
+  it("Feature: haul-cubic-yards, Property 11: Out-of-bounds Haul Volume is accepted and flagged, never rejected", async () => {
+    // **Validates: Requirements 4.1, 4.2, 4.3, 14.3**
+    await fc.assert(
+      fc.asyncProperty(anyBounds, async ({ volume, min, max }) => {
+        const custom = structuredClone(cfg);
+        custom.vehicleClasses.DUMP_TRUCK = { ...custom.vehicleClasses.DUMP_TRUCK, minTons: min / 10, maxTons: max / 10 };
+        const repo = new InMemoryRepo();
+        const published: unknown[][] = [];
+        const svc = new IngestService({
+          repo, config: { get: () => custom }, publish: (e) => { published.push([...e]); }, sleep: async () => {},
+          backoff: { initialDelayMs: 1, maxDelayMs: 1, maxAttempts: 2 },
+        });
+        const bytes = frame(StatusCode.LOADED, T0, 1, encodeLoadedPayload({ volumeTenths: volume, loadTicket: "LT-1" }));
+        const r = await svc.ingest(bytes, "RADIO", new Date((T0 + 5) * 1000));
+        expect(r).toMatchObject({ ok: true, status: 200, outcome: "accepted" });
+        // The frame row keeps the volume and the load ticket (Req 4.3) and is marked out of bounds.
+        expect(await repo.getFrameByFrameId(`${CALL_SIGN}:00001:${T0}`)).toMatchObject({
+          netVolumeTenths: volume, loadTicket: "LT-1", volumeInBounds: false,
+        });
+        const alerts = await repo.findAlerts({ type: "TONNAGE_REVIEW" });
+        expect(alerts).toHaveLength(1);
+        expect(alerts[0]!.detail).toEqual({ reportedTenths: volume, minTenths: min, maxTenths: max });
+        expect(published).toHaveLength(1); // published after commit, once
+      }),
+      { numRuns: 200 },
+    );
+  }, 30_000); // property run; parallel load can exceed the 5 s default
+
+  it("accepts the two ends of the 16-bit range", async () => {
+    for (const volume of [0, 0xffff]) {
+      const { repo, r1 } = await run(volume);
+      expect(r1).toMatchObject({ ok: true, status: 200, outcome: "accepted" });
+      expect(await repo.findAlerts({ type: "TONNAGE_REVIEW" })).toHaveLength(1);
+    }
+  });
+});

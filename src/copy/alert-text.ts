@@ -41,6 +41,13 @@ export function haulReviewDetail(
   return `Reported ${qty(reported, "yd³")} is outside the vehicle class bounds.${bounds} Correct the haul entry.`;
 }
 
+/** Text of a low-stock alert: level and threshold in `yd³` (haul-cubic-yards Req 5.5, 5.6). */
+export function lowStockDetail(
+  plant: string, aggregate: string, levelTenths: number | null, thresholdTenths: number | null,
+): string {
+  return `${plant} ${aggregate} stock is ${qty(levelTenths, "yd³")}, below ${qty(thresholdTenths, "yd³")}. Order aggregate.`;
+}
+
 const QUARRY_SOURCES: readonly number[] = [SourceCode.TAPANA_QTZ, SourceCode.MARACAS_LMS];
 const isPlantDestination = (code: number | null): boolean =>
   code !== null && Object.entries(DestinationCode).some(([name, c]) => c === code && name !== "DOWNLINK");

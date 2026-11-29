@@ -1,19 +1,21 @@
 /**
- * Tonnage corrections with audit (task 9.5, Req 30.4-30.12, 30.18). One transaction per correction.
- * Tonnage and inventory are integer tenths. Broadcast events are returned for the caller to publish after commit
+ * Haul volume corrections with audit (task 9.5, Req 30.4-30.12, 30.18; haul-cubic-yards Req 7). One transaction per
+ * correction. Haul volume and stockpile levels are integer tenths of a cubic yard. Broadcast events are returned for the caller to publish after commit
  * (Req 30.13, tech.md). The REST routes (task 11.4) call `applyCorrection` and `listTonnageAudit`.
  */
 import type { ResolvedConfig } from "../../../config/config-schema";
 import type {
   AgentRepo, AgentRepoTransactions, Aggregate, TonnageCorrectionRow, TonnageLogRow,
 } from "../db/agent-repo";
+import { formatQuantity } from "../../copy/format";
+import { haulCorrectionMessages } from "../../copy/terms";
 import { evaluateLowStock } from "./alerts";
 import type { AgentEvent } from "./crew-agent";
 import { plantForDestination } from "./inventory";
 
 import { MAX_DISPATCHER_LENGTH } from "./volume-correction-rules";
 export { MAX_DISPATCHER_LENGTH };
-/** Largest tonnage a `LOADED` frame can carry: 6553.5 t (Req 3.15). Used when a class has no configured bounds. */
+/** Largest haul volume a `LOADED` frame can carry: 6553.5 yd³ (Req 3.15). Used when a class has no configured bounds. */
 export const MAX_TENTHS = 0xffff;
 
 export interface CorrectionInput {
@@ -97,7 +99,7 @@ export function validateCorrectionInput(i: CorrectionInput): CorrectionError | u
     return invalid("dispatcher", `Dispatcher name must be 1 to ${MAX_DISPATCHER_LENGTH} characters.`);
   }
   if (!Number.isInteger(i.newTenths) || i.newTenths < 0) {
-    return invalid("newTenths", "New tonnage must be a multiple of 0.1 t.");
+    return invalid("newTenths", haulCorrectionMessages.notTenths());
   }
   return undefined;
 }
@@ -120,12 +122,12 @@ export async function applyCorrection(deps: CorrectionDeps, input: CorrectionInp
     const events: AgentEvent[] = [];
 
     const entry = await repo.lockTonnageLog(input.tonnageLogId);
-    if (!entry) return { ok: false, kind: "not_found", message: `Tonnage entry ${input.tonnageLogId} was not found.` };
+    if (!entry) return { ok: false, kind: "not_found", message: haulCorrectionMessages.notFound(input.tonnageLogId) };
 
     const replay = await storedResult(repo, input.correctionId, entry.id);
     if (replay === "other_kind") return invalid("correctionId", `Correction ID ${input.correctionId} was already used for a volume correction.`);
     if (replay && typeof replay === "object" && "conflictWith" in replay) {
-      return { ok: false, kind: "conflict", status: 409, message: `Correction ID ${input.correctionId} was already used for tonnage entry ${replay.conflictWith}.` };
+      return { ok: false, kind: "conflict", status: 409, message: haulCorrectionMessages.idUsedForEntry(input.correctionId, replay.conflictWith) };
     }
     if (replay) return { ok: true, outcome: "replayed", snapshot: replay, events: [] };
 
@@ -133,7 +135,9 @@ export async function applyCorrection(deps: CorrectionDeps, input: CorrectionInp
     if (input.newTenths < min || input.newTenths > max) {
       return invalid(
         "newTenths",
-        `New tonnage ${(input.newTenths / 10).toFixed(1)} t is outside ${(min / 10).toFixed(1)} t to ${(max / 10).toFixed(1)} t for ${entry.callSign}.`,
+        haulCorrectionMessages.outOfRange(
+          formatQuantity(input.newTenths, "yd³"), formatQuantity(min, "yd³"), formatQuantity(max, "yd³"), entry.callSign,
+        ),
       );
     }
 

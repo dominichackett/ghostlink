@@ -5,6 +5,7 @@ import type { SeverityName } from "../../design/status";
 export const ALERT_TYPE_NAMES = [
   "UNDELIVERED", "NO_CONTACT", "HYDRATION_EXPIRY",
   "HYDRATION_WARNING", "LOW_STOCK", "TONNAGE_REVIEW", "VOLUME_REVIEW", "NO_TX_STATION",
+  "DUMP_UNROUTED", // haul-cubic-yards Req 12.5: same severity as the Haul Review Alert, acknowledge only
 ] as const;
 export type AlertTypeName = (typeof ALERT_TYPE_NAMES)[number];
 
@@ -17,6 +18,7 @@ const SEVERITY_BY_TYPE: Record<AlertTypeName, SeverityName> = {
   TONNAGE_REVIEW: "warning",
   VOLUME_REVIEW: "warning",
   NO_TX_STATION: "warning",
+  DUMP_UNROUTED: "warning",
 };
 
 /** Pure severity mapping of design.md "Alert Area" (Req 46.6). */

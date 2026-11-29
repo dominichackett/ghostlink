@@ -134,3 +134,37 @@ describe("Property 21: Correction validation", () => {
     expect(r).toMatchObject({ ok: false, kind: "invalid", field: "dispatcher" });
   }, 30_000); // property run; parallel load can exceed the 5 s default
 });
+
+// ---- haul-cubic-yards Property 13 (Req 7.5) ----
+
+describe("Property 13: Invalid or out-of-bounds Haul Volume Correction changes nothing", () => {
+  it("Feature: haul-cubic-yards, Property 13: Invalid or out-of-bounds Haul Volume Correction changes nothing", async () => {
+    // **Validates: Requirements 7.5**
+    // A rejected correction is an `invalid` result, which the route maps to HTTP 400 (tests/server/tonnage-routes.test.ts).
+    const outOfBounds = fc.oneof(
+      fc.integer({ min: 0, max: bounds.min - 1 }),
+      fc.integer({ min: bounds.max + 1, max: MAX_TENTHS }),
+    );
+    const arb = fc.oneof(
+      fc.record({ kind: fc.constant("tenths" as const), tenths: outOfBounds, dispatcher: goodDispatcher }),
+      fc.record({ kind: fc.constant("dispatcher" as const), tenths: goodTenths, dispatcher: badDispatcher }),
+    );
+    await fc.assert(
+      fc.asyncProperty(arb, async (s) => {
+        const { repo, config, id } = await seed();
+        const before = await state(repo, id);
+        const r = await applyCorrection({ repo, config, now: () => NOW }, {
+          correctionId: uuid(7), tonnageLogId: id, newTenths: s.tenths, dispatcher: s.dispatcher,
+        });
+        expect(r).toMatchObject({ ok: false, kind: "invalid", field: s.kind === "tenths" ? "newTenths" : "dispatcher" });
+        if (!r.ok && s.kind === "tenths") {
+          // The error text states the permitted range in yd³ (Req 7.5).
+          expect(r.message).toContain("yd³");
+          expect(r.message).not.toMatch(/\btonnage\b|\btonnes?\b/i);
+        }
+        expect(await state(repo, id)).toEqual(before); // Haul Log entry, Stockpile, audit table and alerts unchanged
+      }),
+      { numRuns: 100 },
+    );
+  }, 30_000); // property run; parallel load can exceed the 5 s default
+});

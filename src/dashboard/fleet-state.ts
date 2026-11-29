@@ -2,8 +2,8 @@
 // 36.14, 37.8, 38.9, 39.5, 46.6, 46.7, 46.9, 46.10, 46.11). Plain TypeScript with no browser dependency, so Node
 // tests drive it directly. The snapshot always replaces the lists, events then change them in order. A frame, beacon
 // or ACK whose Frame ID was already applied changes nothing, so a duplicate never counts twice (Req 6.8, 19.5).
-import { haulReviewDetail, volumeReviewDetail } from "../copy/alert-text";
-import { formatLocalTime, formatQuantity } from "../copy/format";
+import { dumpUnroutedDetail, haulReviewDetail, lowStockDetail, volumeReviewDetail } from "../copy/alert-text";
+import { formatLocalTime } from "../copy/format";
 import type { PanelId } from "../copy/panel-states";
 import type {
   BroadcastMessage, Channel, SessionCounts, SnapshotMessage, Wire,
@@ -116,8 +116,6 @@ const ms = (w: Wire, k: string): number | null => {
   return Number.isNaN(t) ? null : t;
 };
 const isChannel = (v: unknown): v is Channel => v === "RADIO" || v === "INTERNET";
-/** A stockpile level with its unit (haul-cubic-yards Req 1.1, 10.7). */
-const yards = (n: number | null): string => (n === null ? "? yd³" : formatQuantity(n, "yd³"));
 
 function isCounts(v: unknown): v is SessionCounts {
   if (!isObj(v)) return false;
@@ -444,7 +442,7 @@ export class FleetState {
     const plant = str(w, "plantCode") ?? "plant";
     switch (type) {
       case "LOW_STOCK":
-        return `${plant} ${str(w, "aggregate") ?? "aggregate"} stock is ${yards(num(w, "levelTenths"))}, below ${yards(num(w, "thresholdTenths"))}. Order aggregate.`;
+        return lowStockDetail(plant, str(w, "aggregate") ?? "aggregate", num(w, "levelTenths"), num(w, "thresholdTenths"));
       case "HYDRATION_WARNING":
       case "HYDRATION_EXPIRY": {
         const s = num(w, "remainingSeconds");
@@ -454,7 +452,20 @@ export class FleetState {
       }
       case "TONNAGE_REVIEW": {
         const d = isObj(w.detail) ? w.detail : {};
+        if (d.preCutover === true) {
+          // The frame number is the sequence part of the Frame ID `callSign:seq:timestamp` (haul-cubic-yards Req 4.8).
+          const seq = Number(str(w, "frameId")?.split(":")[1]);
+          return haulReviewDetail(null, null, null, { frameId: Number.isFinite(seq) ? seq : null, callSign: str(w, "callSign") });
+        }
         return haulReviewDetail(num(d, "reportedTenths"), num(d, "minTenths"), num(d, "maxTenths"));
+      }
+      case "DUMP_UNROUTED": {
+        // `createdAt` is the frame timestamp of the dump (haul-cubic-yards Req 12.2, 12.6).
+        const d = isObj(w.detail) ? w.detail : {};
+        const seq = Number(str(w, "frameId")?.split(":")[1]);
+        return dumpUnroutedDetail(
+          str(w, "callSign"), Number.isFinite(seq) ? seq : null, num(d, "sourceCode"), num(d, "destCode"), ms(w, "createdAt"),
+        );
       }
       case "VOLUME_REVIEW": {
         const d = isObj(w.detail) ? w.detail : {};

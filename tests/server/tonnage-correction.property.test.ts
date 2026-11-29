@@ -7,6 +7,7 @@ import { DestinationCode, SourceCode, StatusCode } from "../../src/protocol/type
 import { applyCorrection, listTonnageAudit, tonnageBoundsTenths } from "../../src/server/agent/corrections";
 import { applyFrame } from "../../src/server/agent/crew-agent";
 import { InMemoryRepo } from "../../src/server/db/memory-repo";
+import { allLog, harness, haulFrame, receivedAfter } from "./haul-ingest-helpers";
 
 const PLANT = "CONCRETE_PLANT_1";
 const T0 = 1_700_000_000;
@@ -102,4 +103,53 @@ describe("Property 20: Tonnage correction applies its delta exactly once", () =>
       { numRuns: 100 },
     );
   }, 30_000); // property run takes 2-4 s alone; parallel workers can exceed the 5 s default
+});
+
+// ---- haul-cubic-yards Property 12 (Req 7.2, 7.4, 14.2) ----
+
+describe("Property 12: Haul Volume Correction changes the Stockpile by exactly the difference", () => {
+  it("Feature: haul-cubic-yards, Property 12: Haul Volume Correction changes the Stockpile by exactly the difference", async () => {
+    // **Validates: Requirements 7.2, 7.4, 14.2**
+    // An equal value is the `unchanged` outcome of Req 7.4 (no audit entry), so the new value differs from the old one.
+    const arb = fc
+      .record({
+        entered: fc.option(fc.integer({ min: bounds.min, max: bounds.max }), { nil: undefined }),
+        next: fc.integer({ min: bounds.min, max: bounds.max }),
+        replays: fc.integer({ min: 1, max: 3 }),
+      })
+      .filter((s) => s.next !== (s.entered ?? 160));
+    await fc.assert(
+      fc.asyncProperty(arb, async (s) => {
+        const h = harness();
+        if (s.entered !== undefined) {
+          await h.svc.ingest(haulFrame({ status: StatusCode.LOADED, ts: T0, seq: 1, volumeTenths: s.entered }), "RADIO", receivedAfter(T0));
+        }
+        await h.svc.ingest(haulFrame({ status: StatusCode.DUMPED_AT_HOPPER, ts: T0 + 1, seq: 2 }), "RADIO", receivedAfter(T0 + 1));
+        const [entry] = await allLog(h.repo);
+        const old = entry!.volumeTenths;
+        const before = (await h.repo.getInventory(PLANT, "QUARTZITE"))!;
+        const deps = { repo: h.repo, config: { get: () => base.config }, now: () => NOW };
+        const input = { correctionId: uuid(1), tonnageLogId: entry!.id, newTenths: s.next, dispatcher: "Dispatcher A" };
+
+        const first = await applyCorrection(deps, input);
+        expect(first).toMatchObject({ ok: true, outcome: "applied" });
+        const after = await h.repo.getInventory(PLANT, "QUARTZITE");
+        expect(after).toBe(before + (s.next - old)); // exactly new - old
+        expect(await h.repo.getTonnageLog(entry!.id)).toMatchObject({ volumeTenths: s.next, volumeSource: "ENTERED", corrected: true });
+        const audit = await listTonnageAudit(h.repo, entry!.id);
+        expect(audit).toHaveLength(1);
+        expect(audit[0]).toMatchObject({ oldTenths: old, newTenths: s.next, dispatcher: "Dispatcher A", correctedAt: NOW });
+
+        // The same Correction ID again returns the first result and changes nothing.
+        for (let i = 0; i < s.replays; i++) {
+          const again = await applyCorrection(deps, input);
+          expect(again).toMatchObject({ ok: true, outcome: "replayed", events: [] });
+          if (first.ok && again.ok) expect(again.snapshot).toEqual(first.snapshot);
+        }
+        expect(await h.repo.getInventory(PLANT, "QUARTZITE")).toBe(after);
+        expect(await listTonnageAudit(h.repo, entry!.id)).toHaveLength(1);
+      }),
+      { numRuns: 100 },
+    );
+  }, 30_000); // property run; parallel load can exceed the 5 s default
 });

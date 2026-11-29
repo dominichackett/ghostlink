@@ -114,14 +114,15 @@ export class IngestService {
       };
     }
 
-    const tonnageInBounds = this.checkTonnage(parsed, cfg); // after parsing (Req 30.1)
+    const preCutover = this.isPreCutover(parsed, cfg); // before the bounds check (haul-cubic-yards Req 2.5)
+    const tonnageInBounds = preCutover ? undefined : this.checkHaulVolume(parsed, cfg); // after parsing (Req 30.1, 4.1)
 
     let events: AgentEvent[];
     let duplicate: boolean;
     let id: string;
     try {
       const r = await withBackoff(
-        () => this.runTransaction(parsed, bytes, channel, receivedAt, tonnageInBounds),
+        () => this.runTransaction(parsed, bytes, channel, receivedAt, tonnageInBounds, preCutover),
         this.o.backoff ?? DEFAULT_BACKOFF,
         {
           sleep: this.o.sleep,
@@ -152,8 +153,8 @@ export class IngestService {
     };
   }
 
-  /** False for a dump-truck `LOADED` frame whose tonnage is outside the Vehicle Class bounds (Req 30.1). */
-  private checkTonnage(f: ParsedFrame, cfg: ResolvedConfig): boolean | undefined {
+  /** False for a dump-truck `LOADED` frame whose haul volume is outside the Vehicle Class bounds (Req 30.1; haul-cubic-yards Req 4.1). */
+  private checkHaulVolume(f: ParsedFrame, cfg: ResolvedConfig): boolean | undefined {
     if (f.body.status !== StatusCode.LOADED || !f.body.payload) return undefined;
     if (!isDumpTruck(cfg, f.header.callSign)) return undefined;
     const { min, max } = tonnageBoundsTenths(cfg, f.header.callSign);
@@ -161,8 +162,20 @@ export class IngestService {
     return t >= min && t <= max;
   }
 
+  /**
+   * True for a dump-truck `LOADED` frame stamped before the Haul Unit Cutover Time. This is the only place that reads
+   * the cutover time or compares a frame timestamp with it. The Crew Agent reads the alert raised here instead
+   * (haul-cubic-yards Req 2.5). With no cutover configured (`undefined`) no frame is pre-cutover.
+   */
+  private isPreCutover(f: ParsedFrame, cfg: ResolvedConfig): boolean {
+    const cutoverAt = cfg.derived.haulUnitCutoverAt;
+    if (cutoverAt === undefined || f.body.status !== StatusCode.LOADED) return false;
+    return isDumpTruck(cfg, f.header.callSign) && f.header.timestamp < cutoverAt;
+  }
+
   private runTransaction(
     f: ParsedFrame, raw: Uint8Array, channel: IngestChannel, receivedAt: Date, tonnageInBounds: boolean | undefined,
+    preCutover: boolean,
   ): Promise<{ duplicate: boolean; events: AgentEvent[]; id: string }> {
     // Fresh buffer per attempt, so a rolled-back attempt leaves no events behind.
     const events: AgentEvent[] = [];
@@ -172,7 +185,11 @@ export class IngestService {
       });
       if (step.duplicate) return { duplicate: true, events: [], id: step.frameId };
 
-      if (tonnageInBounds === false && f.body.status === StatusCode.LOADED && f.body.payload) {
+      if (preCutover) {
+        await raiseTonnageReview(repo, {
+          callSign: f.header.callSign, frameId: step.frameId, preCutover: true, createdAt: receivedAt,
+        }, events); // sent before the cutover: flag it, book nothing (haul-cubic-yards Req 2.5)
+      } else if (tonnageInBounds === false && f.body.status === StatusCode.LOADED && f.body.payload) {
         const b = tonnageBoundsTenths(step.config, f.header.callSign);
         await raiseTonnageReview(repo, {
           callSign: f.header.callSign, frameId: step.frameId, reportedTenths: f.body.payload.volumeTenths,
