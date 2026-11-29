@@ -56,7 +56,7 @@ describe("Property 16: Entered tonnage drives inventory and the haul log", () =>
         expect(log).toHaveLength(trips.length);
         trips.forEach((t, i) => {
           expect(log[i]).toMatchObject({
-            tonnageTenths: t.tenths, scaleTicket: t.ticket, tonnageSource: "ENTERED", sourceCode: t.source,
+            volumeTenths: t.tenths, loadTicket: t.ticket, volumeSource: "ENTERED", sourceCode: t.source,
           });
         });
         for (const src of [SourceCode.TAPANA_QTZ, SourceCode.MARACAS_LMS]) {
@@ -103,7 +103,7 @@ describe("Property 17: Missing tonnage falls back to nominal and is marked estim
         const log = await repo.listTonnageLog(new Date(0), new Date(T0 * 2000));
         expect(log).toHaveLength(expected.length);
         expected.forEach((e, i) => {
-          expect(log[i]).toMatchObject({ tonnageTenths: e.tenths, tonnageSource: e.kind, sourceCode: e.source });
+          expect(log[i]).toMatchObject({ volumeTenths: e.tenths, volumeSource: e.kind, sourceCode: e.source });
         });
         for (const src of [SourceCode.TAPANA_QTZ, SourceCode.MARACAS_LMS]) {
           const mine = expected.filter((e) => e.source === src);

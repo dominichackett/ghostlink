@@ -34,6 +34,8 @@ export interface ConfigChange {
 export interface DatabaseLoad {
   config: SystemConfig;
   version: number;
+  /** `cfg_meta.haul_unit_cutover_at`, read with the load (haul-cubic-yards Req 2.5, 9.2). */
+  haulUnitCutoverAt?: number;
 }
 
 export interface ConfigProviderOptions {
@@ -57,6 +59,8 @@ export class ConfigProvider {
   private currentVersion = 0;
   private currentSource: ConfigSource | undefined;
   private failure: ConfigFailure | undefined;
+  /** Last cutover time read from the database. Kept so a later DATABASE activation (an Admin API commit) keeps it. */
+  private haulUnitCutoverAt: number | undefined;
   private databaseSource: (() => Promise<DatabaseLoad | undefined>) | undefined;
   private readonly listeners = new Set<(change: ConfigChange) => void>();
   private snapshotChain: Promise<void> = Promise.resolve();
@@ -135,7 +139,9 @@ export class ConfigProvider {
    * A database activation also writes the snapshot. A snapshot or Seed File activation does not: version 0 would pin
    * the Seed File of a database that was never seeded, and a restart would then ignore later edits of that file.
    */
-  async activate(config: SystemConfig, version: number, source: ConfigSource): Promise<boolean> {
+  async activate(
+    config: SystemConfig, version: number, source: ConfigSource, haulUnitCutoverAt?: number,
+  ): Promise<boolean> {
     let result: ReturnType<typeof validateConfig>;
     try {
       result = validateConfig(config);
@@ -148,7 +154,13 @@ export class ConfigProvider {
     }
     if (source === "DATABASE" && this.currentSource === "DATABASE" && version < this.currentVersion) return false;
 
-    this.current = result.config; // atomic swap
+    // Only a DATABASE activation carries the cutover time. Seed File and snapshot leave it undefined (haul-cubic-yards Req 2.5).
+    let resolved = result.config;
+    if (source === "DATABASE") {
+      if (haulUnitCutoverAt !== undefined) this.haulUnitCutoverAt = haulUnitCutoverAt;
+      resolved = { ...resolved, derived: { ...resolved.derived, haulUnitCutoverAt: this.haulUnitCutoverAt } };
+    }
+    this.current = resolved; // atomic swap
     this.currentVersion = version;
     this.currentSource = source;
     this.failure = undefined;
@@ -163,7 +175,7 @@ export class ConfigProvider {
         // A subscriber failure never affects the swap or the other subscribers.
       }
     }
-    if (source === "DATABASE") await this.persistSnapshot(result.config, version);
+    if (source === "DATABASE") await this.persistSnapshot(resolved, version);
     return true;
   }
 
@@ -189,7 +201,7 @@ export class ConfigProvider {
       try {
         const loaded = await this.databaseSource();
         if (!loaded) return false;
-        return await this.activate(loaded.config, loaded.version, "DATABASE");
+        return await this.activate(loaded.config, loaded.version, "DATABASE", loaded.haulUnitCutoverAt);
       } catch (e) {
         await this.recordFailure(`Reloading from the database failed: ${e instanceof Error ? e.message : String(e)}`, [String(e)], "DATABASE");
         return false;

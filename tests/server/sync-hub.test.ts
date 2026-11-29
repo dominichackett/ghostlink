@@ -167,8 +167,8 @@ describe("SyncHub event mapping (Req 7.2, 7.7, 7.8, 36.14, 37.8)", () => {
     } as never);
     const alertId = await repo.insertAlert({ type: "LOW_STOCK", plantCode: "CONCRETE_PLANT_1", aggregate: "LIMESTONE", createdAt: T });
     const tonnageLogId = await repo.insertTonnageLog({
-      dumpFrameId: "D1", callSign: "DUMP-01", sourceCode: 1, destCode: 2, aggregate: "LIMESTONE", tonnageTenths: 185,
-      tonnageSource: "ENTERED", lat: 0, lon: 0, ts: T,
+      dumpFrameId: "D1", callSign: "DUMP-01", sourceCode: 1, destCode: 2, aggregate: "LIMESTONE", volumeTenths: 185,
+      volumeSource: "ENTERED", lat: 0, lon: 0, ts: T,
     });
     const x = client();
     await hub.attach(x.c);

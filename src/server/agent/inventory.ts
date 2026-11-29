@@ -10,7 +10,7 @@ import { evaluateLowStock, hasTonnageReview, linkTonnageReview } from "./alerts"
 import type { AgentEvent } from "./crew-agent";
 import { operationalDayBounds } from "../reports/operational-day";
 
-export type TonnageSource = TonnageLogRow["tonnageSource"];
+export type TonnageSource = TonnageLogRow["volumeSource"];
 
 /** `TAPANA_QTZ` is quartzite and `MARACAS_LMS` is blue limestone (Req 8.2). */
 export function aggregateForSource(sourceCode: number): Aggregate | undefined {
@@ -55,10 +55,10 @@ export async function decideTonnage(
   repo: AgentRepo, cfg: ResolvedConfig, callSign: string, linked: FrameRow | undefined,
 ): Promise<TonnageDecision> {
   if (
-    linked && linked.netTonnageTenths != null && linked.tonnageInBounds !== false &&
+    linked && linked.netVolumeTenths != null && linked.volumeInBounds !== false &&
     !(await hasTonnageReview(repo, linked.frameId))
   ) {
-    return { tonnageTenths: linked.netTonnageTenths, source: "ENTERED", scaleTicket: linked.scaleTicket };
+    return { tonnageTenths: linked.netVolumeTenths, source: "ENTERED", scaleTicket: linked.loadTicket };
   }
   return { tonnageTenths: nominalTenths(cfg, callSign), source: "ESTIMATED", scaleTicket: null };
 }
@@ -100,8 +100,8 @@ export async function onDumpedAtHopper(
   const d = await decideTonnage(repo, cfg, h.callSign, linked);
   const logId = await repo.insertTonnageLog({
     dumpFrameId: frameId, loadedFrameId: linked?.frameId ?? null, callSign: h.callSign,
-    sourceCode: h.source, destCode: h.destination, aggregate, tonnageTenths: d.tonnageTenths,
-    tonnageSource: d.source, scaleTicket: d.scaleTicket, lat: h.lat, lon: h.lon, ts: frameTs,
+    sourceCode: h.source, destCode: h.destination, aggregate, volumeTenths: d.tonnageTenths,
+    volumeSource: d.source, loadTicket: d.scaleTicket, lat: h.lat, lon: h.lon, ts: frameTs,
   });
   const level = await repo.addInventory(plant, aggregate, d.tonnageTenths, frameTs);
   if (linked) await linkTonnageReview(repo, linked.frameId, logId);
@@ -128,8 +128,8 @@ export async function cumulativeTonnage(repo: AgentRepo, cfg: ResolvedConfig, at
   for (const e of await repo.listTonnageLog(start, end)) {
     const key = `${e.sourceCode}:${e.destCode}`;
     const p = out.get(key) ?? { sourceCode: e.sourceCode, destCode: e.destCode, totalTenths: 0, estimatedTenths: 0 };
-    p.totalTenths += e.tonnageTenths;
-    if (e.tonnageSource === "ESTIMATED") p.estimatedTenths += e.tonnageTenths;
+    p.totalTenths += e.volumeTenths;
+    if (e.volumeSource === "ESTIMATED") p.estimatedTenths += e.volumeTenths;
     out.set(key, p);
   }
   return [...out.values()].sort((a, b) => a.sourceCode - b.sourceCode || a.destCode - b.destCode);

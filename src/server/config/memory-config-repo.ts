@@ -45,6 +45,7 @@ export class MemoryConfigRepo implements ConfigRepo {
     rows: undefined, version: 0, seeded: false, versionUpdatedAt: null, audit: [], nextAuditId: 1,
   };
   private references: MemoryReference[] = [];
+  private haulUnitCutoverAt: number | undefined = undefined;
   private tail: Promise<void> = Promise.resolve();
   private readonly now: () => Date;
 
@@ -59,6 +60,15 @@ export class MemoryConfigRepo implements ConfigRepo {
 
   async readMeta(): Promise<ConfigMeta> {
     return metaOf(this.state);
+  }
+
+  /** Test hook: sets the Haul Unit Cutover Time as migration 0005 would (haul-cubic-yards Req 2.5). */
+  setHaulUnitCutoverAt(at: number): void {
+    this.haulUnitCutoverAt = at;
+  }
+
+  async readHaulUnitCutoverAt(): Promise<number | undefined> {
+    return this.haulUnitCutoverAt;
   }
 
   async readRows(): Promise<ConfigRows | undefined> {

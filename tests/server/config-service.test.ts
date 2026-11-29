@@ -62,6 +62,7 @@ class FailingRepo implements ConfigRepo {
   failOn: "markSeeded" | "setVersion" | "connect" | undefined;
   constructor(readonly inner: MemoryConfigRepo) {}
   readMeta = () => this.inner.readMeta();
+  readHaulUnitCutoverAt = () => this.inner.readHaulUnitCutoverAt();
   readRows = () => this.inner.readRows();
   readAudit = () => this.inner.readAudit();
   transaction<T>(fn: (tx: ConfigRepoTransaction) => Promise<T>): Promise<T> {

@@ -40,7 +40,7 @@ describe("IngestService", () => {
     const { repo, svc, published } = setup();
     const r = await svc.ingest(loaded(200), "RADIO", RECV);
     expect(r).toMatchObject({ ok: true, status: 200, outcome: "accepted", frameId: `TD-01:00001:${T0}` });
-    expect(await repo.getFrameByFrameId(`TD-01:00001:${T0}`)).toMatchObject({ channel: "RADIO", tonnageInBounds: true });
+    expect(await repo.getFrameByFrameId(`TD-01:00001:${T0}`)).toMatchObject({ channel: "RADIO", volumeInBounds: true });
     expect(published).toHaveLength(1);
     expect(published[0]).toContainEqual(expect.objectContaining({ type: "status", status: StatusCode.LOADED }));
   });
@@ -79,7 +79,7 @@ describe("IngestService", () => {
     const { repo, svc, published } = setup();
     const r = await svc.ingest(loaded(9000), "RADIO", RECV);
     expect(r).toMatchObject({ ok: true, outcome: "accepted" });
-    expect(await repo.getFrameByFrameId(`TD-01:00001:${T0}`)).toMatchObject({ tonnageInBounds: false });
+    expect(await repo.getFrameByFrameId(`TD-01:00001:${T0}`)).toMatchObject({ volumeInBounds: false });
     const alerts = await repo.findAlerts({ type: "TONNAGE_REVIEW" });
     expect(alerts).toHaveLength(1);
     expect(published[0]).toContainEqual(expect.objectContaining({ type: "alert", alertType: "TONNAGE_REVIEW" }));

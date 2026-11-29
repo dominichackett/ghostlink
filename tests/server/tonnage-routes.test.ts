@@ -31,7 +31,7 @@ beforeEach(async () => {
   services.subscribeEvents((e) => events.push(e));
   logId = await repo.insertTonnageLog({
     dumpFrameId: "d1", callSign: "DUMP-01", sourceCode: 0x0001, destCode: 0x0020, aggregate: "QUARTZITE",
-    tonnageTenths: 200, tonnageSource: "ESTIMATED", scaleTicket: null, lat: 10.6, lon: -61.5, ts: T,
+    volumeTenths: 200, volumeSource: "ESTIMATED", loadTicket: null, lat: 10.6, lon: -61.5, ts: T,
   });
   await repo.addInventory("CONCRETE_PLANT_1", "QUARTZITE", 200, T);
 });
@@ -72,7 +72,7 @@ describe("POST /api/tonnage/{id}/corrections (Req 30.14, 30.16)", () => {
       const id = i === 0 ? ID1 : ID2;
       const other = await repo.insertTonnageLog({
         dumpFrameId: `x${i}`, callSign: "DUMP-01", sourceCode: 0x0001, destCode: 0x0020, aggregate: "QUARTZITE",
-        tonnageTenths: 150, tonnageSource: "ESTIMATED", scaleTicket: null, lat: 10.6, lon: -61.5, ts: T,
+        volumeTenths: 150, volumeSource: "ESTIMATED", loadTicket: null, lat: 10.6, lon: -61.5, ts: T,
       });
       expect((await post(String(logId), ok({ correctionId: id, newTonnage: tonnage }))).status).toBe(200);
       const inv = await repo.getInventory("CONCRETE_PLANT_1", "QUARTZITE");
@@ -80,7 +80,7 @@ describe("POST /api/tonnage/{id}/corrections (Req 30.14, 30.16)", () => {
       const r = await post(String(other), ok({ correctionId: id, newTonnage: 18 }));
       expect(r.status).toBe(409);
       expect(events).toHaveLength(n);
-      expect(await repo.getTonnageLog(other)).toMatchObject({ tonnageTenths: 150, corrected: false });
+      expect(await repo.getTonnageLog(other)).toMatchObject({ volumeTenths: 150, corrected: false });
       expect(await (await audit(String(other))).json()).toEqual({ audit: [] });
       expect(await repo.getInventory("CONCRETE_PLANT_1", "QUARTZITE")).toBe(inv);
     }
@@ -109,7 +109,7 @@ describe("POST /api/tonnage/{id}/corrections (Req 30.14, 30.16)", () => {
     expect((await post("abc", ok())).status).toBe(400);
     const raw = await correctionPost(new Request("http://x", { method: "POST", body: "nope" }), { params: Promise.resolve({ id: String(logId) }) });
     expect(await raw.json()).toMatchObject({ field: "body" });
-    expect(await repo.getTonnageLog(logId)).toMatchObject({ tonnageTenths: 200 });
+    expect(await repo.getTonnageLog(logId)).toMatchObject({ volumeTenths: 200 });
   });
 
   it("400 on correctionId when a volume correction used it", async () => {

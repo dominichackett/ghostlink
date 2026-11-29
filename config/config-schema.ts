@@ -150,6 +150,11 @@ export type ResolvedConfig = SystemConfig & {
   derived: {
     /** `Math.round(pour.volumeToleranceM3 * 10)`; use for all volume comparisons. */
     volumeToleranceTenths: number;
+    /**
+     * Unix seconds of `cfg_meta.haul_unit_cutover_at`, the instant migration 0005 ran (haul-cubic-yards Req 2.5, 9.2).
+     * Undefined for the Seed File and snapshot sources and for a database that has not run 0005.
+     */
+    haulUnitCutoverAt: number | undefined;
   };
 };
 
@@ -429,7 +434,7 @@ export function validateConfig(input: SystemConfig): ValidationResult {
     errors: [],
     config: {
       ...cfg,
-      derived: { volumeToleranceTenths: Math.round(cfg.pour.volumeToleranceM3 * 10) },
+      derived: { volumeToleranceTenths: Math.round(cfg.pour.volumeToleranceM3 * 10), haulUnitCutoverAt: undefined },
     },
   };
 }

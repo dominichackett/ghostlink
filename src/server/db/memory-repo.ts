@@ -273,7 +273,7 @@ export class InMemoryRepo implements AgentRepo, AgentRepoTransactions {
       throw new UniqueViolationError("uq_tonnage_dump_frame");
     }
     const id = this.newId();
-    this.state.tonnageLog.push({ loadedFrameId: null, scaleTicket: null, ...e, id, corrected: false });
+    this.state.tonnageLog.push({ loadedFrameId: null, loadTicket: null, ...e, id, corrected: false });
     return id;
   }
 
@@ -282,7 +282,7 @@ export class InMemoryRepo implements AgentRepo, AgentRepoTransactions {
     return r && { ...r };
   }
 
-  async updateTonnageLog(id: number, patch: Partial<Pick<TonnageLogRow, "tonnageTenths" | "tonnageSource" | "corrected">>): Promise<void> {
+  async updateTonnageLog(id: number, patch: Partial<Pick<TonnageLogRow, "volumeTenths" | "volumeSource" | "corrected">>): Promise<void> {
     this.write("updateTonnageLog");
     const r = this.state.tonnageLog.find((x) => x.id === id);
     if (!r) return;

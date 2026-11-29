@@ -69,61 +69,61 @@ Rules that apply to every task:
     - **Property 2: Settings unit round trip**
     - **Validates: Requirements 8.7, 14.1**
 
-- [ ] 3. Configuration values and fixtures
+- [x] 3. Configuration values and fixtures
   - [x] 3.1 Set the Seed File placeholders and `yd³` validation messages
     - In `config/system-config.ts` set dump class values to 8.0 minimum, 16.0 nominal and 24.0 maximum, and each low-stock threshold to 100.0, keeping the key names
     - In `config/config-schema.ts` make the `validateConfig` messages for these fields name the field and the unit `yd³`, with the rules unchanged (multiple of 0.1, not negative, `min <= nominal <= max`)
     - Update comments to cite this spec
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 9.5_
 
-  - [-] 3.2 Update the test fixtures
+  - [x] 3.2 Update the test fixtures
     - In `tests/fixtures/test-config.ts` state every dump Nominal Load, Haul Volume Bound and low-stock threshold in `yd³` with the placeholder bounds (8.0 to 24.0, nominal 16.0), leaving no value that reads as a tonnage
     - Check that no test imports `config/system-config.ts`
     - _Requirements: 14.5, 14.6_
 
-  - [-]* 3.3 Write property test for configuration validation
+  - [x]* 3.3 Write property test for configuration validation
     - Create `tests/config/config-schema.property.test.ts`
     - **Property 7: Config bounds and multiple-of-0.1 validation**
     - **Validates: Requirements 8.4, 14.1**
 
-  - [-]* 3.4 Write property test for the configuration storage round trip with `yd³` values
+  - [x]* 3.4 Write property test for the configuration storage round trip with `yd³` values
     - Extend `tests/config/config-rows.property.test.ts` with `yd³`-scale generators
     - **Property 19: Settings round trip continues to hold with `yd³` values**
     - **Validates: Requirements 8.11**
 
-- [~] 4. Checkpoint - Protocol, copy and configuration
+- [x] 4. Checkpoint - Protocol, copy and configuration
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 5. Migrations and cutover storage
-  - [~] 5.1 Generate migration 0004 for the `DUMP_UNROUTED` alert type
+  - [-] 5.1 Generate migration 0004 for the `DUMP_UNROUTED` alert type
     - Add `"DUMP_UNROUTED"` to `ALERT_TYPES` in `src/server/db/schema.ts`
     - Run `npm run db:generate -- --name haul_dump_unrouted` and commit the generated `drizzle/0004_haul_dump_unrouted.sql`, its snapshot and the journal entry exactly as generated. Do not edit the SQL
     - Do not touch `0000`-`0003`
     - _Requirements: 9.1, 12.7_
 
-  - [~] 5.2 Create custom migration 0005 for the cutover time
+  - [-] 5.2 Create custom migration 0005 for the cutover time
     - Run `npx drizzle-kit generate --custom --name haul_unit_cutover`, then write one statement into the empty file: `INSERT IGNORE INTO cfg_meta (`key`, int_value, updated_at) VALUES ('haul_unit_cutover_at', UNIX_TIMESTAMP(), NOW(3));`
     - Add the `event_log` entry statement that records the count of `inventory` rows with a non-zero level and the count of `tonnage_log` rows (Req 9.3), in the same file
     - Do not run `db:migrate` against the user's real database
     - _Requirements: 9.1, 9.2, 9.3_
 
-  - [~] 5.3 Read the cutover time through `ConfigRepo`
+  - [-] 5.3 Read the cutover time through `ConfigRepo`
     - Add `readHaulUnitCutoverAt(): Promise<number | undefined>` to `src/server/config/config-repo.ts`
     - Implement it in `drizzle-config-repo.ts` with one select on `cfg_meta` key `haul_unit_cutover_at`, and in `memory-config-repo.ts` as an in-memory field that defaults to `undefined`, with a `setHaulUnitCutoverAt(at)` test helper
     - _Requirements: 2.5, 9.2_
 
-  - [~] 5.4 Expose the cutover time on the resolved configuration
+  - [-] 5.4 Expose the cutover time on the resolved configuration
     - Add `haulUnitCutoverAt: number | undefined` to `ResolvedConfig["derived"]` in `config/config-schema.ts`
     - In `src/server/config-provider.ts` read it once with the database configuration load and attach it. The seed file and snapshot sources leave it `undefined`
     - Add `withHaulUnitCutoverAt(cfg, unixSeconds)` to `tests/fixtures/test-config.ts`, setting the same field, for the pre-cutover tests
     - _Requirements: 2.5, 9.2_
 
-  - [~] 5.5 Rename the agent repo field aliases
+  - [-] 5.5 Rename the agent repo field aliases
     - In `src/server/db/agent-repo.ts` rename the TypeScript fields `FrameRow.netTonnageTenths` to `netVolumeTenths`, `scaleTicket` to `loadTicket`, `tonnageInBounds` to `volumeInBounds`, and the matching `TonnageLogRow` fields. Keep the Drizzle column key strings unchanged
     - Update `memory-repo.ts` and every user so the project type-checks
     - _Requirements: 4.3, 10.5_
 
-  - [ ]* 5.6 Write the MySQL integration test for migrations 0004 and 0005
+  - [-]* 5.6 Write the MySQL integration test for migrations 0004 and 0005
     - In `tests/integration/mysql-schema.test.ts`, gated by `MYSQL_TEST_URL` and skipped otherwise, apply both migrations to a throwaway database and assert that `alerts.type` accepts `DUMP_UNROUTED`, that `cfg_meta` holds one `haul_unit_cutover_at` row with a plausible Unix-seconds value, and that running the `0005` SQL a second time leaves one row with the original value
     - Add a static check that the `0004` SQL contains no `cfg_meta` statement and that `0000`-`0003` are unchanged
     - _Requirements: 9.1, 9.2, 12.7_

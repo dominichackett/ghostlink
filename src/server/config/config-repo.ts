@@ -306,6 +306,11 @@ export interface ConfigRepoTransaction {
 
 export interface ConfigRepo {
   readMeta(): Promise<ConfigMeta>;
+  /**
+   * Unix seconds from `cfg_meta.haul_unit_cutover_at`, or undefined when the row does not exist, that is before migration
+   * 0005 has run (haul-cubic-yards Req 2.5, 9.2). Not a Configuration Part: it is never edited or audited.
+   */
+  readHaulUnitCutoverAt(): Promise<number | undefined>;
   /** Committed rows, or undefined when the database is not seeded. */
   readRows(): Promise<ConfigRows | undefined>;
   /** Every audit entry, oldest first. The audit view with filters and paging belongs to the ConfigService. */

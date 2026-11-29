@@ -39,7 +39,7 @@ async function snapshot(repo: InMemoryRepo, ids: number[]) {
   for (const id of ids) {
     const e = (await repo.getTonnageLog(id))!;
     const audit = await listTonnageAudit(repo, id);
-    entries.push({ t: e.tonnageTenths, s: e.tonnageSource, c: e.corrected, audit: audit.map((a) => [a.oldTenths, a.newTenths]) });
+    entries.push({ t: e.volumeTenths, s: e.volumeSource, c: e.corrected, audit: audit.map((a) => [a.oldTenths, a.newTenths]) });
   }
   return { entries, inv: (await repo.getInventory(PLANT, "QUARTZITE")) ?? 0 };
 }

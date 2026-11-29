@@ -196,9 +196,18 @@ function build(opts: InitOptions): Services {
         },
       });
       services.configService = service;
+      // Haul Unit Cutover Time (haul-cubic-yards Req 2.5, 9.2): read with each database load. A failed read leaves the
+      // value the provider already holds.
+      const readCutover = async (): Promise<number | undefined> => {
+        try {
+          return await repo.readHaulUnitCutoverAt();
+        } catch {
+          return undefined;
+        }
+      };
       config.setDatabaseSource(async () => {
         const r = await service.loadOrSeed();
-        return r.ok ? { config: r.config, version: r.version } : undefined;
+        return r.ok ? { config: r.config, version: r.version, haulUnitCutoverAt: await readCutover() } : undefined;
       });
       /**
        * Loads the stored configuration, seeding an empty database first, and activates it. A failure keeps the active
@@ -209,7 +218,7 @@ function build(opts: InitOptions): Services {
         if (stopped) return;
         const r = await service.loadOrSeed();
         if (r.ok) {
-          await config.activate(r.config, r.version, "DATABASE");
+          await config.activate(r.config, r.version, "DATABASE", await readCutover());
           return;
         }
         await config.recordFailure(r.message, r.errors ?? [r.message], "DATABASE");

@@ -104,6 +104,11 @@ export class DrizzleConfigRepo implements ConfigRepo {
     return readMeta(this.db);
   }
 
+  async readHaulUnitCutoverAt(): Promise<number | undefined> {
+    const [row] = await this.db.select().from(cfgMeta).where(eq(cfgMeta.key, "haul_unit_cutover_at")).limit(1);
+    return row?.intValue;
+  }
+
   readRows(): Promise<ConfigRows | undefined> {
     return readRows(this.db);
   }

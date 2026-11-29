@@ -8,7 +8,7 @@
  */
 import type { AgentEvent } from "../agent/crew-agent";
 import type { AgentRepo, AlertRow, DeliveryAttempt, PourRecord, TicketRow } from "../db/agent-repo";
-import type { FrameRow } from "../db/agent-repo";
+import type { FrameRow, TonnageLogRow } from "../db/agent-repo";
 import type { VolumeReportService } from "../reports/volume-report";
 import { operationalDayBounds } from "../reports/operational-day";
 import { decodeTicketAckPayload } from "../../protocol/ticket-ack-payload";
@@ -91,9 +91,19 @@ const emptyCounts = (): SessionCounts => ({
   discards: 0,
 });
 
+/**
+ * The wire keeps the stored column names. Only the repo aliases changed (haul-cubic-yards Req 10.5), so a dashboard
+ * that was loaded before the deployment still reads the same keys.
+ */
 function framePublic(f: FrameRow): Wire {
-  const { raw: _raw, payload: _payload, ...rest } = f;
-  return toWire(rest) as Wire;
+  const { raw: _raw, payload: _payload, netVolumeTenths, loadTicket, volumeInBounds, ...rest } = f;
+  return toWire({ ...rest, netTonnageTenths: netVolumeTenths, scaleTicket: loadTicket, tonnageInBounds: volumeInBounds }) as Wire;
+}
+
+/** Haul Log entry on the wire: `tonnageTenths`, `tonnageSource` and `scaleTicket` (haul-cubic-yards Req 10.5). */
+function tonnageEntryWire(e: TonnageLogRow): Wire {
+  const { volumeTenths, volumeSource, loadTicket, ...rest } = e;
+  return toWire({ ...rest, tonnageTenths: volumeTenths, tonnageSource: volumeSource, scaleTicket: loadTicket }) as Wire;
 }
 
 export class SyncHub {
@@ -187,7 +197,7 @@ export class SyncHub {
       tickets: tickets.map((t) => ticketWire(t, lastAttempts.get(t.ticketId))),
       counts: this.getCounts(),
       hydration: toWire(hydration),
-      tonnageToday: toWire(tonnage),
+      tonnageToday: tonnage.map(tonnageEntryWire),
       pours: toWire(pours),
       returnedConcrete: toWire(returned),
       demurrage: toWire(demurrage.slice(-SNAPSHOT_DEMURRAGE_LIMIT)),
@@ -263,7 +273,7 @@ export class SyncHub {
       }
       case "tonnage": {
         const entry = await repo.getTonnageLog(e.tonnageLogId);
-        if (entry) this.broadcast({ type: "tonnage", entry: toWire(entry) as Wire });
+        if (entry) this.broadcast({ type: "tonnage", entry: tonnageEntryWire(entry) });
         return;
       }
       case "inventory":

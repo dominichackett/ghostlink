@@ -146,13 +146,13 @@ function contract(getRepo: () => Repo) {
   it("stores append-only tonnage corrections, unique by Correction ID, and updates the log entry (Req 30.7, 30.11, 30.12)", async () => {
     const repo = getRepo();
     const id = await repo.insertTonnageLog({
-      dumpFrameId: "contract-dump-1", callSign: "DUMP-01", sourceCode: 1, destCode: 2, aggregate: "QUARTZITE", tonnageTenths: 200,
-      tonnageSource: "ESTIMATED", scaleTicket: null, ts: T, lat: 10, lon: -61, loadedFrameId: null,
+      dumpFrameId: "contract-dump-1", callSign: "DUMP-01", sourceCode: 1, destCode: 2, aggregate: "QUARTZITE", volumeTenths: 200,
+      volumeSource: "ESTIMATED", loadTicket: null, ts: T, lat: 10, lon: -61, loadedFrameId: null,
     } as Parameters<Repo["insertTonnageLog"]>[0]);
     expect((await repo.lockTonnageLog(id))?.id).toBe(id);
     expect(await repo.lockTonnageLog(id + 100)).toBeUndefined();
-    await repo.updateTonnageLog(id, { tonnageTenths: 250, tonnageSource: "ENTERED", corrected: true });
-    expect(await repo.getTonnageLog(id)).toMatchObject({ tonnageTenths: 250, tonnageSource: "ENTERED", corrected: true });
+    await repo.updateTonnageLog(id, { volumeTenths: 250, volumeSource: "ENTERED", corrected: true });
+    expect(await repo.getTonnageLog(id)).toMatchObject({ volumeTenths: 250, volumeSource: "ENTERED", corrected: true });
 
     const c = (correctionId: string, at: Date, n: number) => ({
       correctionId, tonnageLogId: id, dispatcher: "d", correctedAt: at, oldTenths: 200, newTenths: n, resultSnapshot: { v: n },

@@ -64,7 +64,7 @@ describe("DUMPED_AT_HOPPER from a dump truck", () => {
     const events = await ingest(repo, dumped(T0 + 600, 2));
     const [e] = await log(repo);
     expect(e).toMatchObject({
-      callSign: "TD-01", tonnageTenths: 237, tonnageSource: "ENTERED", scaleTicket: "SC-77", lon: -61.5,
+      callSign: "TD-01", volumeTenths: 237, volumeSource: "ENTERED", loadTicket: "SC-77", lon: -61.5,
       sourceCode: SourceCode.TAPANA_QTZ, destCode: DestinationCode.CONCRETE_PLANT_1, ts: at(T0 + 600),
     });
     expect(e!.lat).toBeCloseTo(10.6, 5);
@@ -92,7 +92,7 @@ describe("DUMPED_AT_HOPPER from a dump truck", () => {
     await setup(repo);
     await ingest(repo, dumped(T0 + 5, 2));
     const [e] = await log(repo);
-    expect(e).toMatchObject({ tonnageTenths: 160, tonnageSource: "ESTIMATED", scaleTicket: null });
+    expect(e).toMatchObject({ volumeTenths: 160, volumeSource: "ESTIMATED", loadTicket: null });
     expect(await repo.getInventory(PLANT, "QUARTZITE")).toBe(160);
   });
 
@@ -101,7 +101,7 @@ describe("DUMPED_AT_HOPPER from a dump truck", () => {
     await ingest(repo, loaded(T0, 1, 123));
     await ingest(repo, dumped(T0 + 1, 2));
     await ingest(repo, dumped(T0 + 2, 3));
-    expect((await log(repo)).map((e) => [e.tonnageTenths, e.tonnageSource])).toEqual([[123, "ENTERED"], [160, "ESTIMATED"]]);
+    expect((await log(repo)).map((e) => [e.volumeTenths, e.volumeSource])).toEqual([[123, "ENTERED"], [160, "ESTIMATED"]]);
   });
 
   it("uses the per-call-sign nominal tonnage when configured", async () => {
@@ -109,7 +109,7 @@ describe("DUMPED_AT_HOPPER from a dump truck", () => {
     c.callSigns["TD-01"] = { vehicleClass: "DUMP_TRUCK", nominalTons: 18.5 };
     const repo = new InMemoryRepo();
     await ingest(repo, dumped(T0, 1), at(T0), { get: () => c });
-    expect((await log(repo))[0]!.tonnageTenths).toBe(185);
+    expect((await log(repo))[0]!.volumeTenths).toBe(185);
   });
 
   it("treats a LOADED carrying a Tonnage Review Alert as ESTIMATED and links the alert (Req 30.17)", async () => {
@@ -121,7 +121,7 @@ describe("DUMPED_AT_HOPPER from a dump truck", () => {
     }, []));
     await ingest(repo, dumped(T0 + 5, 2));
     const [e] = await log(repo);
-    expect(e).toMatchObject({ tonnageTenths: 160, tonnageSource: "ESTIMATED", scaleTicket: null });
+    expect(e).toMatchObject({ volumeTenths: 160, volumeSource: "ESTIMATED", loadTicket: null });
     const [alert] = await repo.findAlerts({ type: "TONNAGE_REVIEW" });
     expect(alert!.tonnageLogId).toBe(e!.id);
     expect(alert!.status).toBe("ACTIVE");
@@ -131,10 +131,10 @@ describe("DUMPED_AT_HOPPER from a dump truck", () => {
     const repo = new InMemoryRepo();
     await ingest(repo, loaded(T0, 1, 9000));
     // ingest (task 9.6) sets tonnage_in_bounds = 0 on the stored frame
-    const inner = repo as unknown as { state: { frames: { frameId: string; tonnageInBounds: boolean | null }[] } };
-    inner.state.frames.find((x) => x.frameId === `TD-01:00001:${T0}`)!.tonnageInBounds = false;
+    const inner = repo as unknown as { state: { frames: { frameId: string; volumeInBounds: boolean | null }[] } };
+    inner.state.frames.find((x) => x.frameId === `TD-01:00001:${T0}`)!.volumeInBounds = false;
     await ingest(repo, dumped(T0 + 5, 2));
-    expect((await log(repo))[0]).toMatchObject({ tonnageTenths: 160, tonnageSource: "ESTIMATED" });
+    expect((await log(repo))[0]).toMatchObject({ volumeTenths: 160, volumeSource: "ESTIMATED" });
   });
 
   it("does nothing for a ready-mix call sign (Req 36.13)", async () => {

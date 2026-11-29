@@ -109,6 +109,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795975025210
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795975404932
       }
     ],
     "4. Checkpoint - Protocol, copy and configuration": [
@@ -116,6 +121,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795973312309
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795975410544
       }
     ],
     "5.1 Generate migration 0004 for the `DUMP_UNROUTED` alert type": [
@@ -123,6 +133,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795973312425
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795975416491
       }
     ],
     "5.2 Create custom migration 0005 for the cutover time": [
@@ -130,6 +145,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795973312524
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795975417407
       }
     ],
     "5.3 Read the cutover time through `ConfigRepo`": [
@@ -137,6 +157,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795973312685
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795975418418
       }
     ],
     "5.4 Expose the cutover time on the resolved configuration": [
@@ -144,6 +169,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795973312800
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795975419721
       }
     ],
     "5.5 Rename the agent repo field aliases": [
@@ -151,6 +181,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795973312901
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795975419985
       }
     ],
     "6. Checkpoint - Migrations and cutover storage": [
@@ -430,6 +465,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795975026053
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795975405436
       }
     ],
     "3.4 Write property test for the configuration storage round trip with `yd³` values": [
@@ -437,6 +477,25 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795975026788
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795975405653
+      }
+    ],
+    "3. Configuration values and fixtures": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795975405130
+      }
+    ],
+    "5.6 Write the MySQL integration test for migrations 0004 and 0005": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795975420635
       }
     ]
   }

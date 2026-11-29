@@ -144,7 +144,7 @@ export interface AgentRepo {
   // tonnage log, corrections and audit: unique on `dumpFrameId` and `correctionId`
   insertTonnageLog(e: NewTonnageEntry): Promise<number>;
   getTonnageLog(id: number): Promise<TonnageLogRow | undefined>;
-  updateTonnageLog(id: number, patch: Partial<Pick<TonnageLogRow, "tonnageTenths" | "tonnageSource" | "corrected">>): Promise<void>;
+  updateTonnageLog(id: number, patch: Partial<Pick<TonnageLogRow, "volumeTenths" | "volumeSource" | "corrected">>): Promise<void>;
   /** Entries with `from <= ts < to`, ascending by `ts` then `id` (Req 10.3, 10.6). */
   listTonnageLog(from: Date, to: Date): Promise<TonnageLogRow[]>;
   /** `SELECT ... FOR UPDATE` by id. Serialises concurrent corrections of one entry (Req 30.5, 30.7). */

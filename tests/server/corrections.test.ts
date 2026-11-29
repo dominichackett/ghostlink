@@ -45,7 +45,7 @@ describe("applyCorrection", () => {
     const { repo, logId } = await seed();
     const r = await run(repo, input(logId));
     expect(r).toMatchObject({ ok: true, outcome: "applied" });
-    expect(await repo.getTonnageLog(logId)).toMatchObject({ tonnageTenths: 235, tonnageSource: "ENTERED", corrected: true });
+    expect(await repo.getTonnageLog(logId)).toMatchObject({ volumeTenths: 235, volumeSource: "ENTERED", corrected: true });
     expect(await repo.getInventory(PLANT, "QUARTZITE")).toBe(235);
     const audit = await listTonnageAudit(repo, logId);
     expect(audit).toHaveLength(1);
@@ -83,7 +83,7 @@ describe("applyCorrection", () => {
     expect(retry).toMatchObject({ ok: true, outcome: "replayed", events: [] });
     if (x.ok && retry.ok) expect(retry.snapshot).toEqual(x.snapshot);
     expect(await repo.getInventory(PLANT, "QUARTZITE")).toBe(235);
-    expect((await repo.getTonnageLog(logId))!.tonnageTenths).toBe(235);
+    expect((await repo.getTonnageLog(logId))!.volumeTenths).toBe(235);
     expect(await listTonnageAudit(repo, logId)).toHaveLength(1);
     // A retry with a different value still returns the first result.
     expect(await run(repo, input(logId, { correctionId: ID1, newTenths: 100 }))).toMatchObject({ outcome: "replayed" });
@@ -95,13 +95,13 @@ describe("applyCorrection", () => {
       const { repo, logId } = await seed();
       const other = await repo.insertTonnageLog({
         dumpFrameId: "d2", callSign: "TD-01", sourceCode: 0x0001, destCode: 0x0020, aggregate: "QUARTZITE",
-        tonnageTenths: 150, tonnageSource: "ESTIMATED", scaleTicket: null, lat: 10.6, lon: -61.5, ts: NOW,
+        volumeTenths: 150, volumeSource: "ESTIMATED", loadTicket: null, lat: 10.6, lon: -61.5, ts: NOW,
       });
       expect(await run(repo, input(logId, { newTenths: firstTenths }))).toMatchObject({ ok: true });
       const inv = await repo.getInventory(PLANT, "QUARTZITE");
       const r = await run(repo, input(other, { newTenths: 180 }));
       expect(r).toMatchObject({ ok: false, kind: "conflict", status: 409 });
-      expect(await repo.getTonnageLog(other)).toMatchObject({ tonnageTenths: 150, corrected: false });
+      expect(await repo.getTonnageLog(other)).toMatchObject({ volumeTenths: 150, corrected: false });
       expect(await listTonnageAudit(repo, other)).toHaveLength(0);
       expect(await repo.getInventory(PLANT, "QUARTZITE")).toBe(inv);
     }
@@ -164,7 +164,7 @@ describe("applyCorrection", () => {
     repo.setFailureHook((op) => { if (op === "insertTonnageCorrection") throw new Error("disk full"); });
     await expect(run(repo, input(logId))).rejects.toThrow("disk full");
     repo.setFailureHook(undefined);
-    expect(await repo.getTonnageLog(logId)).toMatchObject({ tonnageTenths: 160, tonnageSource: "ESTIMATED", corrected: false });
+    expect(await repo.getTonnageLog(logId)).toMatchObject({ volumeTenths: 160, volumeSource: "ESTIMATED", corrected: false });
     expect(await repo.getInventory(PLANT, "QUARTZITE")).toBe(160);
     expect(await listTonnageAudit(repo, logId)).toHaveLength(0);
   });

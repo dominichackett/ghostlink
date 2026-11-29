@@ -29,6 +29,20 @@
       "when": 1795735340600,
       "tag": "0003_config_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1795975462407,
+      "tag": "0004_haul_dump_unrouted",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1795975474914,
+      "tag": "0005_haul_unit_cutover",
+      "breakpoints": true
     }
   ]
 }

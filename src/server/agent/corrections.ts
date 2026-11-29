@@ -33,7 +33,7 @@ export interface CorrectionSnapshot {
     destCode: number;
     aggregate: Aggregate;
     tonnageTenths: number;
-    tonnageSource: TonnageLogRow["tonnageSource"];
+    tonnageSource: TonnageLogRow["volumeSource"];
     scaleTicket: string | null;
     ts: string;
     corrected: boolean;
@@ -78,7 +78,7 @@ export function toSnapshot(e: TonnageLogRow, inv: CorrectionSnapshot["inventory"
   return {
     entry: {
       id: e.id, callSign: e.callSign, sourceCode: e.sourceCode, destCode: e.destCode, aggregate: e.aggregate,
-      tonnageTenths: e.tonnageTenths, tonnageSource: e.tonnageSource, scaleTicket: e.scaleTicket ?? null,
+      tonnageTenths: e.volumeTenths, tonnageSource: e.volumeSource, scaleTicket: e.loadTicket ?? null,
       ts: e.ts.toISOString(), corrected: e.corrected,
     },
     inventory: inv,
@@ -140,7 +140,7 @@ export async function applyCorrection(deps: CorrectionDeps, input: CorrectionInp
     const plant = plantForDestination(entry.destCode);
     if (!plant) throw new Error(`Tonnage entry ${entry.id} has no plant destination (code ${entry.destCode})`);
 
-    if (input.newTenths === entry.tonnageTenths) {
+    if (input.newTenths === entry.volumeTenths) {
       const level = (await repo.getInventory(plant, entry.aggregate)) ?? 0;
       const snapshot = toSnapshot(entry, { plantCode: plant, aggregate: entry.aggregate, levelTenths: level });
       // No audit row, but the ID is recorded so a repeat returns this result (Req 30.7, 30.8).
@@ -150,15 +150,15 @@ export async function applyCorrection(deps: CorrectionDeps, input: CorrectionInp
       return { ok: true, outcome: "unchanged", events: [], snapshot };
     }
 
-    const oldTenths = entry.tonnageTenths;
+    const oldTenths = entry.volumeTenths;
     const delta = input.newTenths - oldTenths;
 
     // The entry row lock serialises corrections of one entry, so the Correction ID check above cannot race. A
     // unique-key error here would roll everything back (Req 30.6, 30.7).
-    await repo.updateTonnageLog(entry.id, { tonnageTenths: input.newTenths, tonnageSource: "ENTERED", corrected: true });
+    await repo.updateTonnageLog(entry.id, { volumeTenths: input.newTenths, volumeSource: "ENTERED", corrected: true });
     const level = await repo.addInventory(plant, entry.aggregate, delta, now);
 
-    const updated: TonnageLogRow = { ...entry, tonnageTenths: input.newTenths, tonnageSource: "ENTERED", corrected: true };
+    const updated: TonnageLogRow = { ...entry, volumeTenths: input.newTenths, volumeSource: "ENTERED", corrected: true };
     const snapshot = toSnapshot(updated, { plantCode: plant, aggregate: entry.aggregate, levelTenths: level });
     // `tonnage_corrections` is insert-only, so the result snapshot is written with the audit entry (Req 30.11).
     await repo.insertTonnageCorrection({

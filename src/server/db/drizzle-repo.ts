@@ -350,7 +350,7 @@ export class DrizzleRepo implements AgentRepo, AgentRepoTransactions {
     return r;
   }
 
-  async updateTonnageLog(id: number, patch: Partial<Pick<TonnageLogRow, "tonnageTenths" | "tonnageSource" | "corrected">>): Promise<void> {
+  async updateTonnageLog(id: number, patch: Partial<Pick<TonnageLogRow, "volumeTenths" | "volumeSource" | "corrected">>): Promise<void> {
     const p = defined(patch);
     if (hasKeys(p)) await this.db.update(tonnageLog).set(p).where(eq(tonnageLog.id, id));
   }

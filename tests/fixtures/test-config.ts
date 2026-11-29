@@ -9,6 +9,7 @@ import {
   validateConfig,
   type PlantCode,
   type QuarrySiteCode,
+  type ResolvedConfig,
   type SystemConfig,
   type TicketStatusLabelKey,
 } from "../../config/config-schema";
@@ -134,6 +135,14 @@ const fixture = {
 export const testConfig = deepFreeze(fixture);
 
 export default testConfig;
+
+/**
+ * A copy of a resolved configuration with the Haul Unit Cutover Time set, for the pre-cutover tests
+ * (haul-cubic-yards Req 2.5). `unixSeconds` is compared with the frame timestamp.
+ */
+export function withHaulUnitCutoverAt(cfg: ResolvedConfig, unixSeconds: number): ResolvedConfig {
+  return { ...cfg, derived: { ...cfg.derived, haulUnitCutoverAt: unixSeconds } };
+}
 
 // ---- arbConfig: valid configurations for property tests (Req 14.6) ----
 

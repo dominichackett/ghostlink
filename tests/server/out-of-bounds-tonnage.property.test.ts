@@ -63,14 +63,14 @@ describe("Property 18: Out-of-bounds LOADED tonnage is accepted and flagged", ()
         expect(r1).toMatchObject({ ok: true, status: 200, outcome: "accepted" });
         expect(repeat).toMatchObject({ ok: true, status: 200, outcome: "duplicate" });
         expect(r2).toMatchObject({ ok: true, status: 200 });
-        expect(await repo.getFrameByFrameId(`${CALL_SIGN}:00001:${T0}`)).toMatchObject({ tonnageInBounds: false });
+        expect(await repo.getFrameByFrameId(`${CALL_SIGN}:00001:${T0}`)).toMatchObject({ volumeInBounds: false });
         expect(await repo.getTruck(CALL_SIGN)).toMatchObject({ loadedAt: expect.any(Date) });
 
         const alerts = await repo.findAlerts({ type: "TONNAGE_REVIEW" });
         expect(alerts).toHaveLength(1);
         const log = await repo.listTonnageLog(new Date(0), new Date(T0 * 2000));
         expect(log).toHaveLength(1);
-        expect(log[0]).toMatchObject({ tonnageTenths: nominal, tonnageSource: "ESTIMATED" });
+        expect(log[0]).toMatchObject({ volumeTenths: nominal, volumeSource: "ESTIMATED" });
         expect(alerts[0].tonnageLogId).toBe(log[0].id);
         expect(await repo.getInventory(PLANT, aggregateForSource(SourceCode.TAPANA_QTZ)!)).toBe(nominal);
       }),
@@ -85,7 +85,7 @@ describe("Property 18: Out-of-bounds LOADED tonnage is accepted and flagged", ()
         expect(r1).toMatchObject({ ok: true, status: 200 });
         expect(await repo.findAlerts({ type: "TONNAGE_REVIEW" })).toHaveLength(0);
         const log = await repo.listTonnageLog(new Date(0), new Date(T0 * 2000));
-        expect(log[0]).toMatchObject({ tonnageTenths: tenths, tonnageSource: "ENTERED" });
+        expect(log[0]).toMatchObject({ volumeTenths: tenths, volumeSource: "ENTERED" });
       }),
       { numRuns: 100 },
     );

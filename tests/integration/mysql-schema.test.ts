@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import mysql from "mysql2/promise";
+import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -353,5 +354,170 @@ describe.skipIf(!url)("MySQL schema and migrations", () => {
       const [rows] = await appPool.query("SELECT COUNT(*) AS n FROM volume_audit");
       expect((rows as { n: number }[])[0]!.n).toBe(1);
     });
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------
+// haul-cubic-yards migrations 0004 and 0005 (Req 9.1, 9.2, 9.3, 12.7)
+// ---------------------------------------------------------------------------------------------------------------------
+
+const MIGRATION_0004 = "0004_haul_dump_unrouted.sql";
+const MIGRATION_0005 = "0005_haul_unit_cutover.sql";
+const APPLIED_MIGRATIONS = ["0000_base", "0001_pour_returned_concrete", "0002_correction_ids", "0003_config_tables"];
+
+function git(args: string[]): string | undefined {
+  try {
+    return execFileSync("git", args, { cwd: process.cwd(), encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  } catch {
+    return undefined; // not a git checkout, or git is missing
+  }
+}
+
+describe("haul-cubic-yards migrations, static checks (Req 9.1, 12.7)", () => {
+  it("0004 is one ALTER of alerts.type that keeps every existing value and adds DUMP_UNROUTED, with no cfg_meta statement", () => {
+    const sql = fs.readFileSync(path.join(DRIZZLE_DIR, MIGRATION_0004), "utf8");
+    expect(sql).not.toMatch(/cfg_meta/i);
+    const statements = migrationStatements(MIGRATION_0004);
+    expect(statements).toHaveLength(1);
+    expect(statements[0]).toMatch(/^ALTER TABLE `alerts` MODIFY COLUMN `type` enum\(/);
+    const values = [...statements[0]!.matchAll(/'([A-Z_]+)'/g)].map((m) => m[1]);
+    expect(values).toEqual([
+      "LOW_STOCK", "HYDRATION_WARNING", "HYDRATION_EXPIRY", "TONNAGE_REVIEW", "VOLUME_REVIEW", "DUMP_UNROUTED",
+    ]);
+  });
+
+  it("0005 only inserts: INSERT IGNORE for the cutover row, then one event_log entry", () => {
+    const statements = migrationStatements(MIGRATION_0005);
+    expect(statements).toHaveLength(2);
+    expect(statements[0]).toMatch(/^INSERT IGNORE INTO `cfg_meta`/);
+    expect(statements[0]).toContain("'haul_unit_cutover_at'");
+    expect(statements[0]).toContain("UNIX_TIMESTAMP()");
+    expect(statements[1]).toMatch(/^INSERT INTO `event_log`/);
+    for (const s of statements) expect(s).not.toMatch(/\b(UPDATE|DELETE|REPLACE|DROP|ALTER|TRUNCATE)\b|ON DUPLICATE/i);
+  });
+
+  it("0000-0003 and their snapshots are unchanged from HEAD, and the journal only appends", () => {
+    const files = APPLIED_MIGRATIONS.flatMap((n, i) => [
+      `drizzle/${n}.sql`, `drizzle/meta/${String(i).padStart(4, "0")}_snapshot.json`,
+    ]);
+    const status = git(["status", "--porcelain", "--", ...files]);
+    if (status === undefined) return void console.warn("Skipped HEAD comparison: git is not available");
+    expect(status.trim(), "an applied migration file was edited").toBe("");
+    // A committed HEAD has the files; a repository without them (shallow or fresh) cannot be compared.
+    if (git(["cat-file", "-e", `HEAD:${files[0]}`]) === undefined) return void console.warn("Skipped HEAD comparison: HEAD has no migrations");
+
+    const head = JSON.parse(git(["show", "HEAD:drizzle/meta/_journal.json"])!) as { entries: unknown[] };
+    const now = JSON.parse(fs.readFileSync(path.join(DRIZZLE_DIR, "meta", "_journal.json"), "utf8")) as { entries: unknown[] };
+    expect(now.entries.slice(0, head.entries.length)).toEqual(head.entries);
+  });
+});
+
+describe.skipIf(!url)("haul-cubic-yards migrations 0004 and 0005 on MySQL (Req 9.1, 9.2, 9.3, 12.7)", () => {
+  let admin: mysql.Pool;
+  let pool: mysql.Pool;
+  let dbName: string;
+
+  const one = async <T>(sql: string, args: unknown[] = []): Promise<T> => {
+    const [rows] = await pool.query(sql, args);
+    return (rows as T[])[0]!;
+  };
+
+  beforeAll(async () => {
+    admin = await openPool(url!);
+    dbName = `${baseDbName(url!)}_haul_${suffix()}`.slice(0, 60);
+    await admin.query(`CREATE DATABASE \`${dbName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci`);
+    pool = await openPool(scratchUrl(url!, dbName));
+    // The state of the user's real database before this change: 0000-0003 applied, with data in it.
+    for (const n of APPLIED_MIGRATIONS) await applyFile(pool, `${n}.sql`);
+    await pool.query(
+      "INSERT INTO inventory (plant_code, aggregate, level_tenths, updated_at) VALUES (?, 'QUARTZITE', 1850, ?), (?, 'LIMESTONE', 0, ?), (?, 'QUARTZITE', -40, ?)",
+      ["BLOCK_PLANT", T, "BLOCK_PLANT", T, "CONCRETE_PLANT_1", T],
+    );
+    for (const i of [1, 2, 3]) {
+      await pool.query(
+        `INSERT INTO tonnage_log (dump_frame_id, call_sign, source_code, dest_code, aggregate, tonnage_tenths, tonnage_source, lat, lon, ts)
+         VALUES (?, 'TD-01', 1, 32, 'QUARTZITE', 185, 'ESTIMATED', 10.6, -61.5, ?)`,
+        [`d${i}`, T],
+      );
+    }
+    await pool.query(
+      "INSERT INTO alerts (type, status, created_at) VALUES ('VOLUME_REVIEW', 'ACTIVE', ?)", [T],
+    ); // an existing alert row must survive the enum ALTER
+  });
+
+  afterAll(async () => {
+    await pool?.end();
+    if (dbName) await admin.query(`DROP DATABASE IF EXISTS \`${dbName}\``);
+    await admin?.end();
+  });
+
+  it("0004 widens alerts.type, keeps every old value and every row, and accepts DUMP_UNROUTED", async () => {
+    await applyFile(pool, MIGRATION_0004);
+    const col = await one<{ t: string }>(
+      "SELECT column_type AS t FROM information_schema.columns WHERE table_schema = ? AND table_name = 'alerts' AND column_name = 'type'",
+      [dbName],
+    );
+    for (const v of ["LOW_STOCK", "HYDRATION_WARNING", "HYDRATION_EXPIRY", "TONNAGE_REVIEW", "VOLUME_REVIEW", "DUMP_UNROUTED"]) {
+      expect(col.t).toContain(`'${v}'`);
+    }
+    expect((await one<{ n: number }>("SELECT COUNT(*) AS n FROM alerts WHERE type = 'VOLUME_REVIEW'")).n).toBe(1);
+    await pool.query(
+      "INSERT INTO alerts (type, status, call_sign, frame_id, detail, created_at) VALUES ('DUMP_UNROUTED', 'ACTIVE', 'TD-01', 'f1', JSON_OBJECT('sourceCode', 1, 'destCode', 0), ?)",
+      [T],
+    );
+    expect((await one<{ n: number }>("SELECT COUNT(*) AS n FROM alerts WHERE type = 'DUMP_UNROUTED'")).n).toBe(1);
+    // the unique index on (type, frame_id) still holds for the new type
+    expect(
+      (await errorOf(pool.query(
+        "INSERT INTO alerts (type, status, frame_id, created_at) VALUES ('DUMP_UNROUTED', 'ACTIVE', 'f1', ?)", [T],
+      )))?.code,
+    ).toBe("ER_DUP_ENTRY");
+  });
+
+  it("0005 records one cutover row with a plausible Unix-seconds value and leaves migrated numbers unchanged", async () => {
+    await applyFile(pool, MIGRATION_0005);
+    const rows = (await pool.query("SELECT `key`, int_value AS v FROM cfg_meta WHERE `key` = 'haul_unit_cutover_at'"))[0] as { key: string; v: string | number }[];
+    expect(rows).toHaveLength(1);
+    const dbNow = Number((await one<{ n: string | number }>("SELECT UNIX_TIMESTAMP() AS n")).n);
+    expect(Math.abs(Number(rows[0]!.v) - dbNow)).toBeLessThanOrEqual(30);
+    expect(Number((await one<{ s: string | number }>("SELECT SUM(level_tenths) AS s FROM inventory")).s)).toBe(1810);
+    expect((await one<{ n: number }>("SELECT COUNT(*) AS n FROM tonnage_log WHERE tonnage_tenths = 185")).n).toBe(3);
+  });
+
+  it("0005 writes one event_log entry with the non-zero inventory count and the tonnage_log count (Req 9.3)", async () => {
+    const rows = (await pool.query("SELECT kind, detail, at FROM event_log"))[0] as { kind: string; detail: unknown; at: Date }[];
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.kind).toBe("HAUL_UNIT_CUTOVER");
+    const detail = typeof rows[0]!.detail === "string" ? JSON.parse(rows[0]!.detail) : rows[0]!.detail;
+    expect(detail).toMatchObject({ inventoryNonZeroRows: 2, tonnageLogRows: 3 });
+    expect(typeof detail.cutoverAt).toBe("number");
+  });
+
+  it("running 0005 again keeps the original cutover time and adds no second event_log entry (Req 9.2)", async () => {
+    const before = await one<{ v: string | number; u: Date }>("SELECT int_value AS v, updated_at AS u FROM cfg_meta WHERE `key` = 'haul_unit_cutover_at'");
+    await new Promise((r) => setTimeout(r, 1100)); // UNIX_TIMESTAMP() would differ by now
+    await applyFile(pool, MIGRATION_0005);
+    const rows = (await pool.query("SELECT int_value AS v, updated_at AS u FROM cfg_meta WHERE `key` = 'haul_unit_cutover_at'"))[0] as { v: string | number; u: Date }[];
+    expect(rows).toHaveLength(1);
+    expect(Number(rows[0]!.v)).toBe(Number(before.v));
+    expect(rows[0]!.u.getTime()).toBe(before.u.getTime());
+    expect((await one<{ n: number }>("SELECT COUNT(*) AS n FROM event_log")).n).toBe(1);
+  });
+
+  it("the drizzle migrator applies the whole folder, 0004 and 0005 included, to an empty database", async () => {
+    // Same call the dev server makes on first connect (src/server/db/migrate.ts).
+    const upgrade = `${baseDbName(url!)}_up_${suffix()}`.slice(0, 60);
+    await admin.query(`CREATE DATABASE \`${upgrade}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci`);
+    const p = await openPool(scratchUrl(url!, upgrade));
+    try {
+      await runMigrations(p, DRIZZLE_DIR);
+      const [meta] = await p.query("SELECT COUNT(*) AS n FROM cfg_meta WHERE `key` = 'haul_unit_cutover_at'");
+      expect((meta as { n: number }[])[0]!.n).toBe(1);
+      const [log] = await p.query("SELECT COUNT(*) AS n FROM event_log WHERE kind = 'HAUL_UNIT_CUTOVER'");
+      expect((log as { n: number }[])[0]!.n).toBe(1);
+    } finally {
+      await p.end();
+      await admin.query(`DROP DATABASE IF EXISTS \`${upgrade}\``);
+    }
   });
 });

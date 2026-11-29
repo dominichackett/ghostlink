@@ -54,7 +54,7 @@ describe("query routes (Req 21.1-21.9, 28.10-28.12)", () => {
 
     const mk = (frame: string, ts: Date) => ({
       dumpFrameId: frame, callSign: "DUMP-01", sourceCode: 1, destCode: 2, aggregate: "QUARTZITE" as const,
-      tonnageTenths: 180, tonnageSource: "ENTERED" as const, scaleTicket: "S1", lat: 1, lon: 2, ts,
+      volumeTenths: 180, volumeSource: "ENTERED" as const, loadTicket: "S1", lat: 1, lon: 2, ts,
     });
     await repo.insertTonnageLog(mk("in-edge", at(60)));
     await repo.insertTonnageLog(mk("out", at(61)));

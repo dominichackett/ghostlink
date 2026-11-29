@@ -182,9 +182,9 @@ async function commonStep(f: ParsedFrame, ctx: AgentContext, config: ResolvedCon
     const r = await repo.insertFrame({
       frameId: id, callSign: h.callSign, status: h.status, sourceCode: h.source, destCode: h.destination,
       lat: h.lat, lon: h.lon, seq: h.seq, frameTs, channel: ctx.channel, receivedAt: ctx.receivedAt,
-      netTonnageTenths: loaded ? loaded.volumeTenths : null,
-      tonnageInBounds: loaded ? (ctx.tonnageInBounds ?? null) : null,
-      scaleTicket: loaded ? loaded.loadTicket : null,
+      netVolumeTenths: loaded ? loaded.volumeTenths : null,
+      volumeInBounds: loaded ? (ctx.tonnageInBounds ?? null) : null,
+      loadTicket: loaded ? loaded.loadTicket : null,
       payload: Buffer.from(f.payload), raw: Buffer.from(ctx.raw),
     });
     if (!r.inserted) return { duplicate: true, frameId: id, frameTs, config };

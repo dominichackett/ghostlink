@@ -17,6 +17,7 @@ export const CHANNELS = ["RADIO", "INTERNET"] as const;
 export { PLANT_CODES };
 export const ALERT_TYPES = [
   "LOW_STOCK", "HYDRATION_WARNING", "HYDRATION_EXPIRY", "TONNAGE_REVIEW", "VOLUME_REVIEW",
+  "DUMP_UNROUTED", // haul-cubic-yards Req 12.7
 ] as const;
 export const DISPOSITIONS = ["PENDING", "REUSED", "WASTED", "CREDITED"] as const;
 export const DEMURRAGE_KINDS = ["LOADING", "SITE"] as const;
@@ -34,9 +35,9 @@ export const frames = mysqlTable("frames", {
   frameTs: dt("frame_ts").notNull(),
   channel: mysqlEnum("channel", CHANNELS).notNull(), // channel of first receipt, never updated
   receivedAt: dt("received_at").notNull(),
-  netTonnageTenths: int("net_tonnage_tenths", { unsigned: true }),
-  scaleTicket: varchar("scale_ticket", { length: 16 }),
-  tonnageInBounds: boolean("tonnage_in_bounds"),
+  netVolumeTenths: int("net_tonnage_tenths", { unsigned: true }),
+  loadTicket: varchar("scale_ticket", { length: 16 }),
+  volumeInBounds: boolean("tonnage_in_bounds"),
   payload: varbinary("payload", 255),
   raw: varbinary("raw", 286).notNull(),
   dupCount: int("dup_count", { unsigned: true }).notNull().default(0),
@@ -117,9 +118,9 @@ export const tonnageLog = mysqlTable("tonnage_log", {
   sourceCode: smallint("source_code", { unsigned: true }).notNull(),
   destCode: smallint("dest_code", { unsigned: true }).notNull(),
   aggregate: mysqlEnum("aggregate", ["QUARTZITE", "LIMESTONE"]).notNull(),
-  tonnageTenths: int("tonnage_tenths", { unsigned: true }).notNull(),
-  tonnageSource: mysqlEnum("tonnage_source", ["ENTERED", "ESTIMATED"]).notNull(),
-  scaleTicket: varchar("scale_ticket", { length: 16 }),
+  volumeTenths: int("tonnage_tenths", { unsigned: true }).notNull(),
+  volumeSource: mysqlEnum("tonnage_source", ["ENTERED", "ESTIMATED"]).notNull(),
+  loadTicket: varchar("scale_ticket", { length: 16 }),
   lat: double("lat").notNull(),
   lon: double("lon").notNull(),
   ts: dt("ts").notNull(),

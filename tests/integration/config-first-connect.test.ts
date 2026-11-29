@@ -215,6 +215,7 @@ describe.skipIf(!url)("config first connect against MySQL", () => {
     // Same repo, but the seeding transaction fails at the last step, after rows, audit entry and version are written.
     const failing: ConfigRepo = {
       readMeta: () => real.readMeta(),
+      readHaulUnitCutoverAt: () => real.readHaulUnitCutoverAt(),
       readRows: () => real.readRows(),
       readAudit: () => real.readAudit(),
       transaction: (fn) =>
