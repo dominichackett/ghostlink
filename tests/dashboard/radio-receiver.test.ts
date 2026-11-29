@@ -21,7 +21,7 @@ function frameBytes(status: StatusCodeValue, payload: Uint8Array = new Uint8Arra
 }
 
 const SAMPLES: Record<string, Uint8Array> = {
-  A0: frameBytes(StatusCode.LOADED, encodeLoadedPayload({ tonnageTenths: 180, scaleTicket: "S1" })),
+  A0: frameBytes(StatusCode.LOADED, encodeLoadedPayload({ volumeTenths: 180, loadTicket: "S1" })),
   A1: frameBytes(StatusCode.EN_ROUTE),
   A2: frameBytes(StatusCode.DUMPED_AT_HOPPER),
   A3: frameBytes(StatusCode.RETURNING),

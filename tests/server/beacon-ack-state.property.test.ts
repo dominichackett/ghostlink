@@ -74,7 +74,7 @@ describe("Property 10: Beacons and Ticket ACKs do not change operational state",
         const svc = new IngestService({ repo, config, publish: () => {}, sleep: async () => {} });
         const recv = new Date((T0 + 10) * 1000);
         // Seed operational state with status frames from a dump truck.
-        const loadedPayload = encodeLoadedPayload({ tonnageTenths: 200, scaleTicket: "ST-1" });
+        const loadedPayload = encodeLoadedPayload({ volumeTenths: 200, loadTicket: "ST-1" });
         for (const [i, [st, pl]] of ([
           [StatusCode.LOADED, loadedPayload], [StatusCode.EN_ROUTE, undefined], [StatusCode.DUMPED_AT_HOPPER, undefined],
         ] as const).entries()) {

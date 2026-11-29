@@ -49,7 +49,7 @@ describe("Property 16: Entered tonnage drives inventory and the haul log", () =>
         let ts = T0;
         for (const t of trips) {
           await send(repo, StatusCode.LOADED, ts++, seq++, t.source,
-            new Uint8Array(encodeLoadedPayload({ tonnageTenths: t.tenths, scaleTicket: t.ticket })));
+            new Uint8Array(encodeLoadedPayload({ volumeTenths: t.tenths, loadTicket: t.ticket })));
           await send(repo, StatusCode.DUMPED_AT_HOPPER, ts++, seq++, t.source);
         }
         const log = await repo.listTonnageLog(new Date(0), new Date(T0 * 2000));
@@ -93,7 +93,7 @@ describe("Property 17: Missing tonnage falls back to nominal and is marked estim
           if (t.mode === "empty") await send(repo, StatusCode.LOADED, ts++, seq++, t.source);
           if (t.mode === "consumed") {
             await send(repo, StatusCode.LOADED, ts++, seq++, t.source,
-              new Uint8Array(encodeLoadedPayload({ tonnageTenths: t.tenths, scaleTicket: "T1" })));
+              new Uint8Array(encodeLoadedPayload({ volumeTenths: t.tenths, loadTicket: "T1" })));
             await send(repo, StatusCode.DUMPED_AT_HOPPER, ts++, seq++, t.source);
             expected.push({ source: t.source, tenths: t.tenths, kind: "ENTERED" });
           }

@@ -104,7 +104,7 @@ describe("Pour frames leave inventory and tonnage unchanged", () => {
             ["TD-01", StatusCode.DUMPED_AT_HOPPER, undefined], ["TD-02", StatusCode.LOADED, tons[1]],
           ];
           for (const [cs, st, t] of seed) {
-            const pl = t === undefined ? undefined : encodeLoadedPayload({ tonnageTenths: t, scaleTicket: "ST-1" });
+            const pl = t === undefined ? undefined : encodeLoadedPayload({ volumeTenths: t, loadTicket: "ST-1" });
             const r = await svc.ingest(mk(cs, st, n, T0 + n, pl), "INTERNET", RECV);
             expect(r.ok).toBe(true);
             n++;

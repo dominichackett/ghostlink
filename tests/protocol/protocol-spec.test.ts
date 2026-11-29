@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { encodeBeaconPayload } from "../../src/protocol/beacon-payload";
-import { HEADER_LEN, MAX_FRAME_LEN, MAX_PAYLOAD_LEN, MAX_POUR_COMPLETE_FRAME_LEN, OFFSET } from "../../src/protocol/constants";
+import { CRC16_CHECK_VALUE, HEADER_LEN, MAX_FRAME_LEN, MAX_PAYLOAD_LEN, MAX_POUR_COMPLETE_FRAME_LEN, OFFSET } from "../../src/protocol/constants";
 import { crc16 } from "../../src/protocol/crc16";
 import { fragment } from "../../src/protocol/fragment";
 import { encodeFrame, parseFrame, type EncodeHeader } from "../../src/protocol/frame";
@@ -98,11 +98,18 @@ describe("status code allow-list", () => {
   });
 });
 
+describe("CRC check vector", () => {
+  it("CRC-16/CCITT-FALSE of \"123456789\" is 0x29B1, unchanged by the haul field rename", () => {
+    expect(CRC16_CHECK_VALUE).toBe(0x29b1);
+    expect(crc16(new TextEncoder().encode("123456789"))).toBe(CRC16_CHECK_VALUE);
+  });
+});
+
 describe("malformed payloads", () => {
   it("accepts LOADED with an empty payload and with tonnage and scale ticket", () => {
     expect(parseFrame(frame(StatusCode.LOADED), { mode: "ingest" }).ok).toBe(true);
-    const r = parseFrame(frame(StatusCode.LOADED, encodeLoadedPayload({ tonnageTenths: 185, scaleTicket: "ST-0042" })), { mode: "ingest" });
-    expect(r).toMatchObject({ ok: true, body: { payload: { tonnageTenths: 185, scaleTicket: "ST-0042" } } });
+    const r = parseFrame(frame(StatusCode.LOADED, encodeLoadedPayload({ volumeTenths: 185, loadTicket: "ST-0042" })), { mode: "ingest" });
+    expect(r).toMatchObject({ ok: true, body: { payload: { volumeTenths: 185, loadTicket: "ST-0042" } } });
   });
 
   it.each([

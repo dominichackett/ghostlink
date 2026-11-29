@@ -174,9 +174,9 @@ describe("Property 19: Haul entry validation accepts exactly the valid values", 
         const r = validateHaulEntry({ tenths: t, scaleTicket: ticket }, b);
         expect(r.ok).toBe(oracle(t, min, max));
         // Out-of-range but structurally valid tonnage still encodes (Req 3.17), so ingest has no tonnage 400.
-        const dec = decodeLoadedPayload(encodeLoadedPayload({ tonnageTenths: t, scaleTicket: ticket }));
+        const dec = decodeLoadedPayload(encodeLoadedPayload({ volumeTenths: t, loadTicket: ticket }));
         expect(dec.ok).toBe(true);
-        if (dec.ok) expect(dec.value).toEqual({ tonnageTenths: t, scaleTicket: ticket });
+        if (dec.ok) expect(dec.value).toEqual({ volumeTenths: t, loadTicket: ticket });
       }),
       runs,
     );

@@ -71,7 +71,7 @@ const frames: fc.Arbitrary<Sample> = fc.oneof(
   withPayload(
     StatusCode.LOADED,
     fc
-      .record({ tonnageTenths: u16, scaleTicket })
+      .record({ volumeTenths: u16, loadTicket: scaleTicket })
       .map((p) => encodeLoadedPayload(p)),
   ),
   withPayload(

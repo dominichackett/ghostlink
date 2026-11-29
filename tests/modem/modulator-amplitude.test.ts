@@ -23,7 +23,7 @@ const header = fc.record({
 
 const frameBytes = fc.oneof(
   fc
-    .record({ header, tonnageTenths: u16, scaleTicket: fc.stringMatching(/^[A-Za-z0-9-]{0,16}$/) })
+    .record({ header, volumeTenths: u16, loadTicket: fc.stringMatching(/^[A-Za-z0-9-]{0,16}$/) })
     .map(({ header: h, ...p }) => encodeFrame({ ...h, status: StatusCode.LOADED }, encodeLoadedPayload(p))),
   fc
     .record({

@@ -12,13 +12,19 @@ const u32 = fc.integer({ min: 0, max: 0xffffffff });
 
 describe("loaded payload (Req 3.15, 3.17)", () => {
   it("encodes a known vector", () => {
-    expect(Array.from(encodeLoadedPayload({ tonnageTenths: 185, scaleTicket: "A-1" }))).toEqual([0, 185, 3, 0x41, 0x2d, 0x31]);
+    expect(Array.from(encodeLoadedPayload({ volumeTenths: 185, loadTicket: "A-1" }))).toEqual([0, 185, 3, 0x41, 0x2d, 0x31]);
+  });
+  it("keeps the wire bytes identical to those captured before the field rename (haul-cubic-yards Req 2.2)", () => {
+    // Hex captured from encodeLoadedPayload({ tonnageTenths: 185, scaleTicket: "ST-0042" }) before the rename.
+    const hex = (b: Uint8Array) => Buffer.from(b).toString("hex");
+    expect(hex(encodeLoadedPayload({ volumeTenths: 185, loadTicket: "ST-0042" }))).toBe("00b90753542d30303432");
+    expect(hex(encodeLoadedPayload({ volumeTenths: 0xffff, loadTicket: "A-1" }))).toBe("ffff03412d31");
   });
   it("round-trips, including out-of-range tonnage", () => {
     fc.assert(
       fc.property(u16, fc.stringMatching(/^[A-Za-z0-9-]{0,16}$/), (t, s) => {
-        const r = decodeLoadedPayload(encodeLoadedPayload({ tonnageTenths: t, scaleTicket: s }));
-        expect(r).toEqual({ ok: true, value: { tonnageTenths: t, scaleTicket: s } });
+        const r = decodeLoadedPayload(encodeLoadedPayload({ volumeTenths: t, loadTicket: s }));
+        expect(r).toEqual({ ok: true, value: { volumeTenths: t, loadTicket: s } });
       }),
       { numRuns: 100 },
     );

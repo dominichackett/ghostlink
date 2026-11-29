@@ -47,7 +47,7 @@ const inBounds = fc.oneof(
 async function run(tenths: number) {
   const { repo, svc } = service();
   const recv = new Date((T0 + 5) * 1000);
-  const loaded = frame(StatusCode.LOADED, T0, 1, encodeLoadedPayload({ tonnageTenths: tenths, scaleTicket: "ST-1" }));
+  const loaded = frame(StatusCode.LOADED, T0, 1, encodeLoadedPayload({ volumeTenths: tenths, loadTicket: "ST-1" }));
   const r1 = await svc.ingest(loaded, "RADIO", recv);
   const repeat = await svc.ingest(loaded, "INTERNET", recv);
   const r2 = await svc.ingest(frame(StatusCode.DUMPED_AT_HOPPER, T0 + 1, 2), "RADIO", recv);

@@ -78,10 +78,13 @@ export interface RawFrame {
   payload: Uint8Array;
 }
 
-/** 0xA0 tonnage payload (Req 3.15). */
+/**
+ * 0xA0 haul volume payload (Req 3.15). The bytes are unchanged; `volumeTenths` is cubic yards in tenths
+ * and `loadTicket` is the load ticket number (haul-cubic-yards Req 2.1, 2.2).
+ */
 export interface LoadedPayload {
-  tonnageTenths: number;
-  scaleTicket: string;
+  volumeTenths: number;
+  loadTicket: string;
 }
 
 /** 0xB0 beacon payload (Req 3.11). */

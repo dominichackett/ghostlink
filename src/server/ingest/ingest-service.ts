@@ -157,7 +157,7 @@ export class IngestService {
     if (f.body.status !== StatusCode.LOADED || !f.body.payload) return undefined;
     if (!isDumpTruck(cfg, f.header.callSign)) return undefined;
     const { min, max } = tonnageBoundsTenths(cfg, f.header.callSign);
-    const t = f.body.payload.tonnageTenths;
+    const t = f.body.payload.volumeTenths;
     return t >= min && t <= max;
   }
 
@@ -175,7 +175,7 @@ export class IngestService {
       if (tonnageInBounds === false && f.body.status === StatusCode.LOADED && f.body.payload) {
         const b = tonnageBoundsTenths(step.config, f.header.callSign);
         await raiseTonnageReview(repo, {
-          callSign: f.header.callSign, frameId: step.frameId, reportedTenths: f.body.payload.tonnageTenths,
+          callSign: f.header.callSign, frameId: step.frameId, reportedTenths: f.body.payload.volumeTenths,
           minTenths: b.min, maxTenths: b.max, createdAt: receivedAt,
         }, events); // one alert in the same transaction (Req 30.2)
       }

@@ -1,0 +1,340 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Rename the payload fields and fix every caller": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973310999
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973328242
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973664848
+      }
+    ],
+    "2.1 Add the `yd³` unit to `formatQuantity` and the spoken units": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973311298
+      }
+    ],
+    "2.3 Rename the copy terms and alert text": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973311536
+      }
+    ],
+    "2.4 Switch the Settings unit symbol and labels": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973311713
+      }
+    ],
+    "3.1 Set the Seed File placeholders and `yd³` validation messages": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973311843
+      }
+    ],
+    "3.2 Update the test fixtures": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973312142
+      }
+    ],
+    "4. Checkpoint - Protocol, copy and configuration": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973312309
+      }
+    ],
+    "5.1 Generate migration 0004 for the `DUMP_UNROUTED` alert type": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973312425
+      }
+    ],
+    "5.2 Create custom migration 0005 for the cutover time": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973312524
+      }
+    ],
+    "5.3 Read the cutover time through `ConfigRepo`": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973312685
+      }
+    ],
+    "5.4 Expose the cutover time on the resolved configuration": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973312800
+      }
+    ],
+    "5.5 Rename the agent repo field aliases": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973312901
+      }
+    ],
+    "6. Checkpoint - Migrations and cutover storage": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973313016
+      }
+    ],
+    "7.1 Extend the alert helpers": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973313127
+      }
+    ],
+    "7.2 Flag pre-cutover and out-of-bounds `LOADED` frames at ingest": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973313217
+      }
+    ],
+    "8.1 Replace `decideTonnage` with `decideHaulVolume`": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973313297
+      }
+    ],
+    "8.2 Raise `DUMP_UNROUTED` when the aggregate or plant is unknown": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973313375
+      }
+    ],
+    "8.10 Move corrections and low-stock text to haul volume wording": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973313443
+      }
+    ],
+    "9. Checkpoint - Server logic": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973313524
+      }
+    ],
+    "10.1 Rename haul validation to haul volume": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973313642
+      }
+    ],
+    "10.4 Store the last haul volume under the new key": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973313746
+      }
+    ],
+    "10.5 Use haul volume in the Haul Entry controller path": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973313859
+      }
+    ],
+    "10.6 Add the plant picker gate and confirm path": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973313944
+      }
+    ],
+    "11.1 Update the Haul Entry screen text": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973314031
+      }
+    ],
+    "11.2 Build the Plant Picker screen": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973314121
+      }
+    ],
+    "11.3 Register and route the Plant Picker": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973314212
+      }
+    ],
+    "11.4 Write the UI review records": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973314315
+      }
+    ],
+    "11.5 Update and add Driver Playwright specs": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973314411
+      }
+    ],
+    "12. Checkpoint - Driver App": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973314499
+      }
+    ],
+    "13.1 Show haul volumes and stockpiles in `yd³`": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973314576
+      }
+    ],
+    "13.2 Rename the log tab label and keep its id": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973314677
+      }
+    ],
+    "13.3 Add the Unrouted Dump and Haul Review alert display": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973314771
+      }
+    ],
+    "13.4 Check the Settings Area for the unit change": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973314858
+      }
+    ],
+    "13.5 Update the Dashboard UI review records": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973314944
+      }
+    ],
+    "13.6 Update the Dashboard Playwright specs": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973315042
+      }
+    ],
+    "14.1 Update every remaining test that mentions tonnes": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973315122
+      }
+    ],
+    "15. Checkpoint - All code and tests": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973315194
+      }
+    ],
+    "16.1 Regenerate the baselines that show tonnes": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973315282
+      }
+    ],
+    "17.1 Update the steering files": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973315361
+      }
+    ],
+    "17.2 Write the deployment document": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973315448
+      }
+    ],
+    "17.3 Update comments and the screen-reader document": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973315531
+      }
+    ],
+    "18. Final checkpoint - Run every gate": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973315597
+      }
+    ],
+    "1.3 Write property test that encoding enforces no bounds": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973327250
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973665558
+      }
+    ],
+    "1.2 Write property test for the `LOADED` payload round trip": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973329016
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973665306
+      }
+    ],
+    "1. Protocol: rename `LOADED` payload fields": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795973665055
+      }
+    ]
+  }
+}

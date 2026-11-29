@@ -40,7 +40,7 @@ const ref = (id: number) => { const p = new Uint8Array(5); new DataView(p.buffer
 type Kind = "LOADED" | "EN_ROUTE" | "DUMPED_AT_HOPPER" | "RETURNING" | "BEACON" | "ARRIVED" | "POUR_COMPLETE";
 function buildValid(kind: Kind, callSign: string, seq: number, tenths: number): Uint8Array {
   switch (kind) {
-    case "LOADED": return encodeFrame(header(callSign, StatusCode.LOADED, seq), encodeLoadedPayload({ tonnageTenths: tenths, scaleTicket: "ST-1" }));
+    case "LOADED": return encodeFrame(header(callSign, StatusCode.LOADED, seq), encodeLoadedPayload({ volumeTenths: tenths, loadTicket: "ST-1" }));
     case "BEACON": return encodeFrame(header(callSign, StatusCode.POSITION_BEACON, seq),
       encodeBeaconPayload({ speedKmh: 40, headingDeg: 90, lastStatus: StatusCode.LOADED }));
     case "ARRIVED": return encodeFrame(header(callSign, StatusCode.ARRIVED_ON_SITE, seq), ref(tenths));

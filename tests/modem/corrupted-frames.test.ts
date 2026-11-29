@@ -51,7 +51,7 @@ const frameArb = fc.record({
   source: fc.integer({ min: 0, max: 0xffff }),
   destination: fc.integer({ min: 0, max: 0xffff }),
   loaded: fc.option(
-    fc.record({ tonnageTenths: fc.integer({ min: 1, max: 999 }), scaleTicket: fc.stringMatching(/^[A-Za-z0-9-]{0,16}$/) }),
+    fc.record({ volumeTenths: fc.integer({ min: 1, max: 999 }), loadTicket: fc.stringMatching(/^[A-Za-z0-9-]{0,16}$/) }),
     { nil: undefined },
   ),
 });

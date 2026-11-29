@@ -89,10 +89,10 @@ describe("encodeFrame / parseFrame", () => {
   it("parses LOADED with and without tonnage payload", () => {
     const withT = encodeFrame(
       { ...base, status: StatusCode.LOADED },
-      encodeLoadedPayload({ tonnageTenths: 185, scaleTicket: "AB-12" }),
+      encodeLoadedPayload({ volumeTenths: 185, loadTicket: "AB-12" }),
     );
     const r = parseFrame(withT, { mode: "ingest" });
-    expect(r.ok && r.body.payload).toEqual({ tonnageTenths: 185, scaleTicket: "AB-12" });
+    expect(r.ok && r.body.payload).toEqual({ volumeTenths: 185, loadTicket: "AB-12" });
     const none = parseFrame(encodeFrame({ ...base, status: StatusCode.LOADED }), { mode: "ingest" });
     expect(none.ok && none.body.payload).toBeNull();
   });

@@ -40,7 +40,7 @@ async function ingest(repo: InMemoryRepo, f: ReturnType<typeof build>, receivedA
 
 const loaded = (ts: number, seq: number, tenths?: number, ticket = "S-1", source: number = SourceCode.TAPANA_QTZ) =>
   build({ status: StatusCode.LOADED, ts, seq, source },
-    tenths === undefined ? new Uint8Array(0) : encodeLoadedPayload({ tonnageTenths: tenths, scaleTicket: ticket }));
+    tenths === undefined ? new Uint8Array(0) : encodeLoadedPayload({ volumeTenths: tenths, loadTicket: ticket }));
 const dumped = (ts: number, seq: number, o: Partial<B> = {}) => build({ status: StatusCode.DUMPED_AT_HOPPER, ts, seq, ...o });
 
 async function log(repo: InMemoryRepo) {

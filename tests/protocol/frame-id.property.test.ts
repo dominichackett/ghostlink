@@ -19,8 +19,8 @@ const payload = fc.oneof(
   fc.constant(new Uint8Array(0)),
   fc
     .record({
-      tonnageTenths: fc.integer({ min: 0, max: 0xffff }),
-      scaleTicket: fc.stringMatching(/^[A-Za-z0-9-]{0,16}$/),
+      volumeTenths: fc.integer({ min: 0, max: 0xffff }),
+      loadTicket: fc.stringMatching(/^[A-Za-z0-9-]{0,16}$/),
     })
     .map(encodeLoadedPayload),
 );

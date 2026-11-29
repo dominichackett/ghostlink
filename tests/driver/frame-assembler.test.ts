@@ -63,10 +63,10 @@ describe("FrameAssembler", () => {
 
   it("builds LOADED with and without a tonnage payload and a source override", async () => {
     const { asm } = setup(FIX);
-    const dump = await asm.buildLoaded({ tonnageTenths: 185, scaleTicket: "ST-9" }, 0x02);
+    const dump = await asm.buildLoaded({ volumeTenths: 185, loadTicket: "ST-9" }, 0x02);
     const r = parseFrame(dump.bytes, { mode: "ingest" });
     expect(r.ok && r.header.source).toBe(2);
-    expect(r.ok && r.body).toMatchObject({ payload: { tonnageTenths: 185, scaleTicket: "ST-9" } });
+    expect(r.ok && r.body).toMatchObject({ payload: { volumeTenths: 185, loadTicket: "ST-9" } });
     const mixer = await asm.buildLoaded();
     const m = parseFrame(mixer.bytes, { mode: "ingest" });
     expect(m.ok && m.body).toMatchObject({ status: StatusCode.LOADED, payload: null });

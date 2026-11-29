@@ -692,7 +692,7 @@ export class DriverController {
       };
     }
     const tenths = input.tenths as number;
-    const result = await this.sendLoaded({ tonnageTenths: tenths, scaleTicket: input.scaleTicket }, source);
+    const result = await this.sendLoaded({ volumeTenths: tenths, loadTicket: input.scaleTicket }, source);
     if (result.kind === "sent") {
       m.session.setLastTonnageTenths(defaults.callSign, tenths);
       const route = m.session.getRoute();

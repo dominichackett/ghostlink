@@ -27,7 +27,7 @@ function build(s: Spec, i: number): Uint8Array {
     lat: 10.6, lon: -61.5, timestamp: T0 + i * 60, seq: i + 1,
   };
   if (s.kind === "LOADED")
-    return encodeFrame({ ...h, status: StatusCode.LOADED }, encodeLoadedPayload({ tonnageTenths: s.tenths, scaleTicket: `ST-${i}` }));
+    return encodeFrame({ ...h, status: StatusCode.LOADED }, encodeLoadedPayload({ volumeTenths: s.tenths, loadTicket: `ST-${i}` }));
   if (s.kind === "BEACON")
     return encodeFrame({ ...h, status: StatusCode.POSITION_BEACON },
       encodeBeaconPayload({ speedKmh: 40, headingDeg: 90, lastStatus: StatusCode.LOADED }));

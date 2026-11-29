@@ -46,7 +46,7 @@ function ticketFrames(ticketId: number, revision: number, callSign: string, frag
 function payloadFor(status: number, n: number): Uint8Array {
   switch (status) {
     case StatusCode.LOADED:
-      return encodeLoadedPayload({ tonnageTenths: n % 65536, scaleTicket: "S1" });
+      return encodeLoadedPayload({ volumeTenths: n % 65536, loadTicket: "S1" });
     case StatusCode.POSITION_BEACON:
       return encodeBeaconPayload({ speedKmh: n % 200, headingDeg: n % 360, lastStatus: 0 });
     case StatusCode.TICKET_ACK:

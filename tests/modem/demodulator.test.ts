@@ -58,7 +58,7 @@ describe("AfskDemodulator", () => {
 
   it("emits the frame within one quantum of the closing flag", () => {
     const sr = 44100;
-    const frame = encodeFrame({ ...base, status: StatusCode.LOADED }, encodeLoadedPayload({ tonnageTenths: 185, scaleTicket: "AB-12" }));
+    const frame = encodeFrame({ ...base, status: StatusCode.LOADED }, encodeLoadedPayload({ volumeTenths: 185, loadTicket: "AB-12" }));
     const audio = modulate(frame, sr);
     const pad = 2048; // multiple of 128
     const { quanta } = demodulate(audio, sr, pad);

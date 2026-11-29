@@ -684,7 +684,7 @@ describe("DriverController Haul Entry flow (task 18.2; Req 29.1-29.15)", () => {
     expect(f.header.status).toBe(StatusCode.LOADED);
     expect(f.header.source).toBe(MARACAS);
     expect(f.header.destination).toBe(3);
-    expect(f.body.payload).toEqual({ tonnageTenths: 185, scaleTicket: "T-1042" });
+    expect(f.body.payload).toEqual({ volumeTenths: 185, loadTicket: "T-1042" });
     expect(JSON.parse(h.storage.getItem(LAST_TONNAGE_KEY) as string)).toEqual({ callSign: "TD-01", tenths: 185 });
     expect(JSON.parse(h.storage.getItem(ROUTE_KEY) as string)).toEqual({ source: MARACAS, destination: 3 });
     expect(view(h).route).toEqual({ source: MARACAS, destination: 3 });

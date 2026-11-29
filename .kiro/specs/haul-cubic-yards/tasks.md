@@ -20,26 +20,26 @@ Rules that apply to every task:
 
 ## Tasks
 
-- [ ] 1. Protocol: rename `LOADED` payload fields
-  - [ ] 1.1 Rename the payload fields and fix every caller
+- [x] 1. Protocol: rename `LOADED` payload fields
+  - [x] 1.1 Rename the payload fields and fix every caller
     - In `src/protocol/types.ts` rename `LoadedPayload.tonnageTenths` to `volumeTenths` and `scaleTicket` to `loadTicket`, and update the doc comments to cite this spec
     - Update `src/protocol/loaded-payload.ts` field names only. Keep byte offsets, `LOADED_FIXED_LEN`, `MAX_SCALE_TICKET_LEN`, the ticket character check, protocol version `0x02` and the `0xFFFF` ceiling. `encodeLoadedPayload` must not check bounds
     - Fix compile errors in `src/` callers with `npx tsc --noEmit`, renaming the payload fields only (server, driver and dashboard logic are renamed further in later tasks)
     - Update `tests/protocol/payloads.test.ts` and `tests/protocol/protocol-spec.test.ts` for the new names and re-assert the CRC vector `0x29B1` via the constants in `src/protocol/constants.ts`
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 16.2_
 
-  - [ ]* 1.2 Write property test for the `LOADED` payload round trip
+  - [x]* 1.2 Write property test for the `LOADED` payload round trip
     - Create `tests/protocol/loaded-payload.property.test.ts`, 500 runs
     - **Property 3: `LOADED` payload round trip**
     - **Validates: Requirements 2.1, 2.3, 2.8**
 
-  - [ ]* 1.3 Write property test that encoding enforces no bounds
+  - [x]* 1.3 Write property test that encoding enforces no bounds
     - In `tests/protocol/loaded-payload.property.test.ts`
     - **Property 4: `encodeLoadedPayload` enforces no Haul Volume Bounds**
     - **Validates: Requirements 2.4**
 
 - [ ] 2. Copy and unit helpers
-  - [ ] 2.1 Add the `yd³` unit to `formatQuantity` and the spoken units
+  - [~] 2.1 Add the `yd³` unit to `formatQuantity` and the spoken units
     - In `src/copy/format.ts` change `formatQuantity(tenths, unit)` to accept `"yd³" | "m³"` (drop `"t"`), format with one decimal and a non-breaking space, so 185 gives `18.5 yd³`
     - Add a parser for the formatted text that accepts both units, for the round trip test
     - Add `"yd³": "cubic yards"` to `SPOKEN_UNITS` in `src/copy/terms.ts`
@@ -51,14 +51,14 @@ Rules that apply to every task:
     - **Property 1: Haul volume quantity round trip**
     - **Validates: Requirements 1.3, 14.1**
 
-  - [ ] 2.3 Rename the copy terms and alert text
+  - [~] 2.3 Rename the copy terms and alert text
     - In `src/copy/terms.ts` replace `netTonnage` with `haulVolume`/`haulVolumePlural`, `scaleTicketNumber` with `loadTicketNumber`, fold the Log panel labels into `haulLabels` (`netTonnage` becomes `haulVolume`), rename `tonnageDialogLabels` to `haulVolumeDialogLabels` (title "CORRECT HAUL VOLUME"), `tonnageMessages` to `haulVolumeMessages` (unit `yd³`), `tonnageOutOfRange` to `haulVolumeOutOfRange`, and add the terms "haul review" and "stockpile"
     - Rename the Log tab label from "TONNAGE" to "HAULS" in the labels while keeping the internal tab id `TONNAGE`
     - In `src/copy/alert-text.ts` rename `tonnageReviewDetail` to `haulReviewDetail` with a `preCutover` branch (text of Req 4.8), rename `tonnageEntryMissingMessage` to `haulEntryMissingMessage`, and add `dumpUnroutedDetail(callSign, frameId, sourceCode, destCode, frameTs)` (text of Req 12.6)
     - Update the importers so the project type-checks
     - _Requirements: 4.8, 10.1, 10.2, 10.3, 10.4, 10.6, 12.6_
 
-  - [ ] 2.4 Switch the Settings unit symbol and labels
+  - [~] 2.4 Switch the Settings unit symbol and labels
     - In `src/dashboard/settings/units.ts` change `UNIT_SPECS.t.symbol` to `"yd³"`, keeping the key `t` and the decimals rules
     - In `src/copy/settings-parts.ts` change the labels to "Nominal haul volume", "Minimum haul volume", "Maximum haul volume" and the summary to "haul volume limits". Leave `src/copy/settings-forms.ts` `tonnage_log` as it is (Req 10.5)
     - Confirm the ready-mix fields still use `m³`
@@ -70,13 +70,13 @@ Rules that apply to every task:
     - **Validates: Requirements 8.7, 14.1**
 
 - [ ] 3. Configuration values and fixtures
-  - [ ] 3.1 Set the Seed File placeholders and `yd³` validation messages
+  - [~] 3.1 Set the Seed File placeholders and `yd³` validation messages
     - In `config/system-config.ts` set dump class values to 8.0 minimum, 16.0 nominal and 24.0 maximum, and each low-stock threshold to 100.0, keeping the key names
     - In `config/config-schema.ts` make the `validateConfig` messages for these fields name the field and the unit `yd³`, with the rules unchanged (multiple of 0.1, not negative, `min <= nominal <= max`)
     - Update comments to cite this spec
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 9.5_
 
-  - [ ] 3.2 Update the test fixtures
+  - [~] 3.2 Update the test fixtures
     - In `tests/fixtures/test-config.ts` state every dump Nominal Load, Haul Volume Bound and low-stock threshold in `yd³` with the placeholder bounds (8.0 to 24.0, nominal 16.0), leaving no value that reads as a tonnage
     - Check that no test imports `config/system-config.ts`
     - _Requirements: 14.5, 14.6_
@@ -91,34 +91,34 @@ Rules that apply to every task:
     - **Property 19: Settings round trip continues to hold with `yd³` values**
     - **Validates: Requirements 8.11**
 
-- [ ] 4. Checkpoint - Protocol, copy and configuration
+- [~] 4. Checkpoint - Protocol, copy and configuration
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 5. Migrations and cutover storage
-  - [ ] 5.1 Generate migration 0004 for the `DUMP_UNROUTED` alert type
+  - [~] 5.1 Generate migration 0004 for the `DUMP_UNROUTED` alert type
     - Add `"DUMP_UNROUTED"` to `ALERT_TYPES` in `src/server/db/schema.ts`
     - Run `npm run db:generate -- --name haul_dump_unrouted` and commit the generated `drizzle/0004_haul_dump_unrouted.sql`, its snapshot and the journal entry exactly as generated. Do not edit the SQL
     - Do not touch `0000`-`0003`
     - _Requirements: 9.1, 12.7_
 
-  - [ ] 5.2 Create custom migration 0005 for the cutover time
+  - [~] 5.2 Create custom migration 0005 for the cutover time
     - Run `npx drizzle-kit generate --custom --name haul_unit_cutover`, then write one statement into the empty file: `INSERT IGNORE INTO cfg_meta (`key`, int_value, updated_at) VALUES ('haul_unit_cutover_at', UNIX_TIMESTAMP(), NOW(3));`
     - Add the `event_log` entry statement that records the count of `inventory` rows with a non-zero level and the count of `tonnage_log` rows (Req 9.3), in the same file
     - Do not run `db:migrate` against the user's real database
     - _Requirements: 9.1, 9.2, 9.3_
 
-  - [ ] 5.3 Read the cutover time through `ConfigRepo`
+  - [~] 5.3 Read the cutover time through `ConfigRepo`
     - Add `readHaulUnitCutoverAt(): Promise<number | undefined>` to `src/server/config/config-repo.ts`
     - Implement it in `drizzle-config-repo.ts` with one select on `cfg_meta` key `haul_unit_cutover_at`, and in `memory-config-repo.ts` as an in-memory field that defaults to `undefined`, with a `setHaulUnitCutoverAt(at)` test helper
     - _Requirements: 2.5, 9.2_
 
-  - [ ] 5.4 Expose the cutover time on the resolved configuration
+  - [~] 5.4 Expose the cutover time on the resolved configuration
     - Add `haulUnitCutoverAt: number | undefined` to `ResolvedConfig["derived"]` in `config/config-schema.ts`
     - In `src/server/config-provider.ts` read it once with the database configuration load and attach it. The seed file and snapshot sources leave it `undefined`
     - Add `withHaulUnitCutoverAt(cfg, unixSeconds)` to `tests/fixtures/test-config.ts`, setting the same field, for the pre-cutover tests
     - _Requirements: 2.5, 9.2_
 
-  - [ ] 5.5 Rename the agent repo field aliases
+  - [~] 5.5 Rename the agent repo field aliases
     - In `src/server/db/agent-repo.ts` rename the TypeScript fields `FrameRow.netTonnageTenths` to `netVolumeTenths`, `scaleTicket` to `loadTicket`, `tonnageInBounds` to `volumeInBounds`, and the matching `TonnageLogRow` fields. Keep the Drizzle column key strings unchanged
     - Update `memory-repo.ts` and every user so the project type-checks
     - _Requirements: 4.3, 10.5_
@@ -128,17 +128,17 @@ Rules that apply to every task:
     - Add a static check that the `0004` SQL contains no `cfg_meta` statement and that `0000`-`0003` are unchanged
     - _Requirements: 9.1, 9.2, 12.7_
 
-- [ ] 6. Checkpoint - Migrations and cutover storage
+- [~] 6. Checkpoint - Migrations and cutover storage
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 7. Ingest: haul volume check and pre-cutover flag
-  - [ ] 7.1 Extend the alert helpers
+  - [~] 7.1 Extend the alert helpers
     - In `src/server/agent/alerts.ts` let `TonnageReviewInput` carry `preCutover: true` as an alternative to `reportedTenths`, `minTenths` and `maxTenths`
     - Add `hasPreCutoverReview(repo, loadedFrameId)` beside `hasTonnageReview` (true when a `TONNAGE_REVIEW` alert on that frame has `detail.preCutover === true`)
     - Add `raiseDumpUnrouted(repo, input, events)` that inserts one `DUMP_UNROUTED` alert keyed by Frame ID with `detail { sourceCode, destCode }`, relying on the `uq_alerts_type_frame` index
     - _Requirements: 2.5, 12.2, 12.3, 12.4_
 
-  - [ ] 7.2 Flag pre-cutover and out-of-bounds `LOADED` frames at ingest
+  - [~] 7.2 Flag pre-cutover and out-of-bounds `LOADED` frames at ingest
     - In `src/server/ingest/ingest-service.ts` rename `checkTonnage` to `checkHaulVolume` (reads `volumeTenths`) and add `isPreCutover(frame, cfg)` comparing the frame timestamp with `cfg.derived.haulUnitCutoverAt`
     - Check pre-cutover first. When true, store the frame with `volumeInBounds = null` and raise the Haul Review Alert with `{ preCutover: true }` in the same transaction. Otherwise keep the out-of-bounds rule (accept, store, alert, HTTP 200)
     - The agent layer must not read the cutover time or compare timestamps
@@ -151,13 +151,13 @@ Rules that apply to every task:
     - **Validates: Requirements 4.1, 4.2, 4.3, 14.3**
 
 - [ ] 8. Crew Agent: haul volume decision, unrouted dumps, corrections
-  - [ ] 8.1 Replace `decideTonnage` with `decideHaulVolume`
+  - [~] 8.1 Replace `decideTonnage` with `decideHaulVolume`
     - In `src/server/agent/inventory.ts` return `ENTERED`, `ESTIMATED` or `PRE_CUTOVER` as in the design. `PRE_CUTOVER` is chosen only from `hasPreCutoverReview` on the linked frame
     - In `onDumpedAtHopper`, when the decision is `PRE_CUTOVER`, write no `tonnage_log` row, call no `addInventory`, publish no event, and leave the alert unresolved
     - Rename `TonnageDecision` to `HaulVolumeDecision` and update the callers
     - _Requirements: 2.5, 4.4, 4.5, 5.1, 5.2, 5.3, 6.1_
 
-  - [ ] 8.2 Raise `DUMP_UNROUTED` when the aggregate or plant is unknown
+  - [~] 8.2 Raise `DUMP_UNROUTED` when the aggregate or plant is unknown
     - In `onDumpedAtHopper`, when `aggregateForSource` or `plantForDestination` is undefined, call `raiseDumpUnrouted` inside the ingest transaction, write no Haul Log entry and no Stockpile change, then return. Collect the broadcast event and publish only after commit
     - Keep the frame row stored, the load status recorded and the open `LOADED` frame consumed before the check
     - Raise no alert for a quarry source and a plant destination
@@ -197,7 +197,7 @@ Rules that apply to every task:
     - In `tests/server/inventory.test.ts` cover the Unrouted Dump Alert for no destination, a non-plant destination, no source, a non-quarry source and a duplicate frame, the unrouted-and-pre-cutover case, and the `decideHaulVolume` cases (linked and clean, linked with a pre-cutover alert, not linked). Use the fixture config only
     - _Requirements: 12.1, 12.3, 12.8, 14.4_
 
-  - [ ] 8.10 Move corrections and low-stock text to haul volume wording
+  - [~] 8.10 Move corrections and low-stock text to haul volume wording
     - In `src/server/agent/corrections.ts` route error messages through the renamed `haulVolumeMessages` and `alert-text.ts` functions so they say "haul volume" and `yd³`. Logic, `tonnageBoundsTenths` and `MAX_TENTHS` stay
     - Make the low-stock alert text in `src/copy/alert-text.ts` state level and threshold in `yd³`
     - Confirm `GET /api/inventory` and `GET /api/reports` return tenths and state `yd³` in their descriptions
@@ -214,11 +214,11 @@ Rules that apply to every task:
     - **Property 13: Invalid or out-of-bounds Haul Volume Correction changes nothing**
     - **Validates: Requirements 7.5**
 
-- [ ] 9. Checkpoint - Server logic
+- [~] 9. Checkpoint - Server logic
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 10. Driver App logic
-  - [ ] 10.1 Rename haul validation to haul volume
+  - [~] 10.1 Rename haul validation to haul volume
     - In `src/driver/haul-validation.ts` rename `TonnageBoundsTenths` to `HaulVolumeBoundsTenths`, `TonnageError` to `HaulVolumeError`, `validateScaleTicket` to `validateLoadTicket`, and use `haulVolumeMessages`. Keep `boundsFromTons` and the tenths arithmetic
     - Update `tests/driver/haul-validation.test.ts` for the new names and `yd³` text
     - _Requirements: 3.4, 3.5, 3.6, 3.10_
@@ -233,17 +233,17 @@ Rules that apply to every task:
     - **Property 6: Haul Entry prefill rule**
     - **Validates: Requirements 3.3**
 
-  - [ ] 10.4 Store the last haul volume under the new key
+  - [~] 10.4 Store the last haul volume under the new key
     - In `src/driver/session-store.ts` replace `LAST_TONNAGE_KEY` with `LAST_HAUL_VOLUME_KEY = "ghostlink_last_haul_volume"` and rename the getter and setter. Remove the old `ghostlink_last_tonnage` key once at startup and never parse it
     - Update `tests/driver/session-store.test.ts` to assert the new key and that the old key is never read as a haul volume
     - _Requirements: 2.6, 2.7_
 
-  - [ ] 10.5 Use haul volume in the Haul Entry controller path
+  - [~] 10.5 Use haul volume in the Haul Entry controller path
     - In `src/driver/ui/driver-controller.ts` use the renamed payload fields and session methods in `haulEntryDefaults` and `confirmHaulEntry`. Persist the volume only after the frame is handed to the Transport Selector, and store the selected source as the route source when no route is stored
     - Update `src/driver/frame-assembler.ts` types if needed
     - _Requirements: 3.1, 3.3, 3.7, 3.8, 11.4_
 
-  - [ ] 10.6 Add the plant picker gate and confirm path
+  - [~] 10.6 Add the plant picker gate and confirm path
     - In `driver-controller.ts` make the `DUMPED_AT_HOPPER` branch of `tapStatus` return `{ kind: "open", screen: "plantPicker" }` when the route has no destination or its source is not `TAPANA_QTZ` or `MARACAS_LMS`, otherwise send at once
     - Add `plantPickerDefaults()` and `confirmPlantPicker({ source, destination })`: on confirm store the route and send through the existing `buildStatus`/`transmit` path, and keep the stored route unchanged on cancel or a failed send
     - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.6_
@@ -263,64 +263,64 @@ Rules that apply to every task:
     - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 14.4_
 
 - [ ] 11. Driver App screens
-  - [ ] 11.1 Update the Haul Entry screen text
+  - [~] 11.1 Update the Haul Entry screen text
     - In `src/driver/ui/HaulEntry.tsx` and `HaulEntry.module.css` use `haulLabels`, the label "HAUL VOLUME" with `yd³`, the field "Load ticket number" with the hint "Optional", and `yd³` in the messages. Remove the words "net tonnage", "tonnes" and "tons"
     - Keep targets at 56 px or more and the layout free of scrolling at 360x640 and 640x360. Use tokens only
     - _Requirements: 1.1, 1.4, 3.2, 3.6, 3.9, 10.4, 13.1_
 
-  - [ ] 11.2 Build the Plant Picker screen
+  - [~] 11.2 Build the Plant Picker screen
     - Create `src/driver/ui/PlantPicker.tsx` and `PlantPicker.module.css` as a `<main data-screen="PlantPicker">` with a title, a plant `Select` of the six Destination Plants by name, a quarry `Select` shown only when the stored source is not a quarry, and Confirm and Cancel buttons. Confirm is disabled until the required choices are made
     - Use the Radix wrappers in `src/ui/primitives/`, tokens only, icons only from the registry, copy from `src/copy/terms.ts`, targets of 64 px or more, focus on the title when it opens and back on the `DUMPED_AT_HOPPER` button when it closes, no scrolling at 360x640 and 640x360
     - _Requirements: 11.1, 11.2, 11.3, 11.5, 11.7, 13.1, 13.5_
 
-  - [ ] 11.3 Register and route the Plant Picker
+  - [~] 11.3 Register and route the Plant Picker
     - Add `"plantPicker"` to `DriverScreenId` and `SCREEN_RENDERERS` in `src/driver/ui/screen-router.ts`, and render the open intent from `DriverShell`
     - Add `{ id: "PlantPicker", app: "driver", module: "src/driver/ui/PlantPicker.tsx" }` to `src/design/screens.ts`
     - Update `tests/design/checklist.test.ts` so `PlantPicker` is checked
     - _Requirements: 11.8, 13.2_
 
-  - [ ] 11.4 Write the UI review records
+  - [~] 11.4 Write the UI review records
     - Create `docs/ui-review/PlantPicker.md` from `docs/ui-review-checklist.md`, fully completed
     - Update `docs/ui-review/HaulEntry.md` and `docs/ui-review/Main.md` for the unit change
     - Run `npm run check:ui-review`
     - _Requirements: 13.2_
 
-  - [ ] 11.5 Update and add Driver Playwright specs
+  - [~] 11.5 Update and add Driver Playwright specs
     - Update `tests/e2e/driver/haul-entry.spec.ts`, `main.spec.ts`, `a11y.spec.ts`, `ui-review.spec.ts` and `screen-reader.spec.ts` for `yd³` text and the renamed labels
     - Add `tests/e2e/driver/plant-picker.spec.ts` covering open, confirm and cancel, axe-core with no serious or critical violations in `driver-day` and `driver-night`, and the no-scroll check at 360x640 and 640x360
     - Servers use `BLANK_DB_ENV`, and no host other than the GhostLink server is requested. Do not update baselines in this task
     - _Requirements: 13.3, 13.5, 13.6_
 
-- [ ] 12. Checkpoint - Driver App
+- [~] 12. Checkpoint - Driver App
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 13. Dispatch Dashboard
-  - [ ] 13.1 Show haul volumes and stockpiles in `yd³`
+  - [~] 13.1 Show haul volumes and stockpiles in `yd³`
     - In `src/dashboard/panels/` (`tonnage-model.ts`, `TonnageLog.tsx`, `TonnageCorrectionDialog.tsx`, `InventoryPanel.tsx`, `inventory-model.ts`, `quantity.ts`) and `fleet-model.ts` use the renamed copy and show the Haul Volume, Load Ticket Number, source, corrected indicator, cumulative and `ESTIMATED` portion, stockpile and low-stock threshold in `yd³`. Keep file names and internal identifiers
     - The dialog title is "CORRECT HAUL VOLUME"
     - _Requirements: 1.1, 5.6, 6.3, 6.4, 7.1, 7.7, 10.2, 10.4_
 
-  - [ ] 13.2 Rename the log tab label and keep its id
+  - [~] 13.2 Rename the log tab label and keep its id
     - In `src/dashboard/console/layout.ts` and `Console.tsx` show the label "HAULS" from the copy module while the tab id and slot key `logs:TONNAGE` stay
     - _Requirements: 10.2, 10.5_
 
-  - [ ] 13.3 Add the Unrouted Dump and Haul Review alert display
+  - [~] 13.3 Add the Unrouted Dump and Haul Review alert display
     - In `src/ui/alerts/severity.ts` add `DUMP_UNROUTED` to `ALERT_TYPE_NAMES` and `SEVERITY_BY_TYPE` at `"warning"` (same as `TONNAGE_REVIEW`), and add the label override map so `TONNAGE_REVIEW` shows "HAUL REVIEW" and `DUMP_UNROUTED` shows "UNROUTED DUMP". The ready-mix "VOLUME REVIEW" stays
     - In `src/dashboard/fleet-state.ts` make `alertDetail` branch on `detail.preCutover === true` for `TONNAGE_REVIEW` and add the `DUMP_UNROUTED` case using `dumpUnroutedDetail`
     - Make `hasOpenAction` return false for `DUMP_UNROUTED`, and keep the Acknowledge control. Show the out-of-bounds alert with call sign, reported volume, bounds and a link to the correction control
     - _Requirements: 4.6, 4.7, 10.3, 12.5, 12.6_
 
-  - [ ] 13.4 Check the Settings Area for the unit change
+  - [~] 13.4 Check the Settings Area for the unit change
     - Confirm the vehicle class, call sign and low-stock forms show `yd³` next to each dump field, a range hint and the Admin API message on the named field, the ready-mix nominal field shows `m³`, and the audit view shows old and new values in `yd³`
     - Fix any remaining `t` label in `src/dashboard/settings/` and `src/copy/`
     - _Requirements: 8.7, 8.8, 8.9, 8.10, 9.5_
 
-  - [ ] 13.5 Update the Dashboard UI review records
+  - [~] 13.5 Update the Dashboard UI review records
     - Update `docs/ui-review/Console.md` and `docs/ui-review/TonnageCorrectionDialog.md` for the unit and label changes
     - Run `npm run check:ui-review`
     - _Requirements: 13.2_
 
-  - [ ] 13.6 Update the Dashboard Playwright specs
+  - [~] 13.6 Update the Dashboard Playwright specs
     - Update `tests/e2e/dashboard/alerts-inventory-logs.spec.ts` with a `DUMP_UNROUTED` alert row, a pre-cutover Haul Review alert, the HAULS tab name and axe-core checks in `dash-dark` and `dash-light`. Update `console-layout.spec.ts`, `console-shell.spec.ts`, `settings.spec.ts`, `screen-reader.spec.ts` and `fleet-map-frames.spec.ts` where they show tonnes or the old labels
     - Servers use `BLANK_DB_ENV`. Check no scrolling at 1920x1080. Do not update baselines in this task
     - _Requirements: 13.3, 13.5, 13.6_
@@ -330,7 +330,7 @@ Rules that apply to every task:
     - _Requirements: 10.2, 10.3, 12.5, 14.7_
 
 - [ ] 14. Sweep of existing tests and copy scan
-  - [ ] 14.1 Update every remaining test that mentions tonnes
+  - [~] 14.1 Update every remaining test that mentions tonnes
     - Run `rg -i "tonne|tonnage|\bt\b|scale ticket" tests` and update each hit in `tests/server`, `tests/driver`, `tests/dashboard`, `tests/protocol`, `tests/modem`, `tests/ui`, `tests/design` and `tests/e2e` that concerns a dump haul or stockpile. Keep identifiers that stay (Req 10.5)
     - Run `npm test` and `npx tsc --noEmit`
     - _Requirements: 14.5, 14.7, 14.8_
@@ -340,35 +340,35 @@ Rules that apply to every task:
     - Extend `tests/ui/screen-reader-copy.test.ts` so `yd³` is spoken as "cubic yards"
     - _Requirements: 10.7, 13.8_
 
-- [ ] 15. Checkpoint - All code and tests
+- [~] 15. Checkpoint - All code and tests
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 16. Playwright baselines
-  - [ ] 16.1 Regenerate the baselines that show tonnes
+  - [~] 16.1 Regenerate the baselines that show tonnes
     - Run `npm run worklets`, then update only the affected specs with `npx playwright test <spec files> --update-snapshots` for the Driver projects (`driver-day-portrait`, `driver-night-portrait`, `driver-day-landscape`, `driver-night-landscape`) and the Dashboard projects (`dash-dark`, `dash-light`, `dash-dark-compact`, `dash-light-compact`) as each spec applies
     - Expected changes: `driver/haul-entry`, `driver/main`, new `driver/plant-picker`, `dashboard/alerts-inventory-logs`, `dashboard/console-shell`, `dashboard/console-layout` and `dashboard/fleet-map-frames` if they show a haul volume, stockpile or changed label, and `dashboard/settings` if it shows a `yd³` field
     - Run `git status` and `git diff --stat` and review each changed image. Revert any baseline that changed for a reason other than the unit or label change. Keep committed baselines of unchanged screens
     - _Requirements: 13.4_
 
 - [ ] 17. Steering and documentation
-  - [ ] 17.1 Update the steering files
+  - [~] 17.1 Update the steering files
     - `.kiro/steering/ui.md`: change the example to "Every quantity has a unit (`18.5 yd³`, `6.0 m³`)"
     - `.kiro/steering/tech.md`: say that haul volume (cubic yards) and inventory are stored as integer tenths
     - `.kiro/steering/product.md`: say that the Kiro Crew Agent handles inventory and haul volume
     - _Requirements: 15.1, 15.2, 15.3_
 
-  - [ ] 17.2 Write the deployment document
+  - [~] 17.2 Write the deployment document
     - Create `docs/deploying-haul-cubic-yards.md` with the ordered steps: drain the Outbox of every phone, deploy and run `npm run db:migrate` (migrations `0004` and `0005`), reload every Driver App so the new bundle and the new storage key are used, check the Haul Unit Cutover Time in `cfg_meta` and the `event_log` row counts, then set the real bounds, Nominal Loads and low-stock thresholds in Settings
     - Explain that a `LOADED` frame still in an Outbox is delivered unchanged and is flagged as sent before the cutover, that its volume is not booked and that a dispatcher books it by hand, and that a retried `0005` keeps the original cutover time. State that migrated numbers are shown as `yd³` without conversion
     - _Requirements: 9.6, 9.7, 15.5_
 
-  - [ ] 17.3 Update comments and the screen-reader document
+  - [~] 17.3 Update comments and the screen-reader document
     - Replace "tonnes", "tons" and "tonnage" in the comments of the changed source files with this spec's wording, keeping the `(Req N)` citation style with this spec's numbers
     - Update `docs/screen-reader-pass.md` to cover the Haul Entry Screen, the plant selection screen and the Haul Review and Unrouted Dump alerts, with the spoken unit "cubic yards"
     - Update `docs/server.md` where it describes the tonnage units or the migration list
     - _Requirements: 13.8, 15.4_
 
-- [ ] 18. Final checkpoint - Run every gate
+- [~] 18. Final checkpoint - Run every gate
   - Run each gate and fix failures before moving on: `npm run tokens`, `npm run tokens:check`, `npm run lint`, `npm run check:ui-review`, `npm test`, `npx tsc --noEmit`, `npm run build`, and `npx playwright test` in all 8 projects (`driver-day-portrait`, `driver-night-portrait`, `driver-day-landscape`, `driver-night-landscape`, `dash-dark`, `dash-light`, `dash-dark-compact`, `dash-light-compact`)
   - If `MYSQL_TEST_URL` points at a throwaway database, run `npm test` once with it set so the migration test runs. Never use the real database
   - Confirm `git diff --stat` shows no edit to `drizzle/0000`-`0003` or to the generated `0004` SQL

@@ -23,7 +23,7 @@ function frame(status: number, o: { callSign?: string; seq?: number; payload?: U
   }, o.payload);
 }
 const loaded = (tenths: number, seq = 1) =>
-  frame(StatusCode.LOADED, { seq, payload: encodeLoadedPayload({ tonnageTenths: tenths, scaleTicket: "ST-1" }) });
+  frame(StatusCode.LOADED, { seq, payload: encodeLoadedPayload({ volumeTenths: tenths, loadTicket: "ST-1" }) });
 
 function setup(o: Partial<IngestServiceOptions> = {}) {
   const repo = new InMemoryRepo();
