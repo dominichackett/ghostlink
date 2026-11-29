@@ -1,0 +1,151 @@
+/* Portrait: title, context, the choices, the error text, then confirm and cancel side by side. The space tokens are
+   --space-3 = 8 px and --space-4 = 12 px, so every gap between targets is 12 px (UI-45.2).
+   360x640 budget with the quarry group: 8 + 30 + 12 + 22 + 12 + (20 + 4 + 64) + 12 + (20 + 4 + 3 x 64 + 2 x 12) + 12 + 64 + 8
+   = 540 px (two toggle columns, three plant rows), which leaves about 100 px for the error text.
+   Every toggle button is 64 px high (Req 11.7). */
+.screen {
+  display: grid;
+  grid-template:
+    "title title" auto
+    "context context" auto
+    "choices choices" 1fr
+    "errors errors" auto
+    "confirm cancel" auto / minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  box-sizing: border-box;
+  height: 100dvh;
+  padding: var(--space-3) var(--space-4);
+  overflow-y: auto;
+  color: var(--color-text);
+  background: var(--color-bg);
+}
+
+.title {
+  grid-area: title;
+  margin: 0;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  line-height: var(--text-2xl-lh);
+  letter-spacing: var(--tracking-caps);
+}
+
+.context {
+  display: flex;
+  flex-wrap: wrap;
+  grid-area: context;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  min-width: 0;
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: var(--text-lg-lh);
+}
+
+.call-sign {
+  font-weight: var(--weight-bold);
+}
+
+.status {
+  color: var(--color-text-muted);
+}
+
+.choices {
+  display: flex;
+  flex-direction: column;
+  grid-area: choices;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.label {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  line-height: var(--text-md-lh);
+  letter-spacing: var(--tracking-caps);
+}
+
+/* The ToggleGroup primitive lays out three columns of 48 px buttons. The picker uses two columns in portrait, and
+   64 px buttons with the plant name in full. */
+.plants [role="radiogroup"],
+.quarries [role="radiogroup"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  /* At least 12 px between touch targets (UI-45.2). The primitive's own gap is 8 px. */
+  gap: var(--gap-target);
+}
+
+.plants [role="radio"],
+.quarries [role="radio"] {
+  min-height: var(--size-status-button);
+  font-size: var(--text-md);
+  line-height: var(--text-md-lh);
+
+  /* A plant name can hold a number ("Concrete Plant 1"): tabular figures (UI-43.4). */
+  font-variant-numeric: tabular-nums;
+}
+
+.errors {
+  display: flex;
+  flex-direction: column;
+  grid-area: errors;
+  gap: var(--space-2);
+}
+
+.error svg {
+  flex: none;
+  color: var(--color-severity-critical);
+}
+
+.error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--text-sm-lh);
+}
+
+.confirm {
+  grid-area: confirm;
+  min-height: var(--size-status-button);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-caps);
+}
+
+.cancel {
+  grid-area: cancel;
+  min-height: var(--size-status-button);
+}
+
+/* Landscape: title, context, error and the two buttons on the left, the choices on the right in three columns, so the
+   six plants take two rows of 64 px and the quarry group still fits in 360 px. */
+@media (orientation: landscape) {
+  .screen {
+    grid-template:
+      "title choices" auto
+      "context choices" auto
+      "errors choices" 1fr
+      "confirm choices" auto
+      "cancel choices" auto / minmax(0, 1fr) minmax(0, 1.7fr);
+    gap: var(--space-4);
+  }
+
+  .choices {
+    align-self: center;
+  }
+
+  .plants [role="radiogroup"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

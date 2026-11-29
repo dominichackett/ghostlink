@@ -8,7 +8,7 @@ import { ReturnReason } from "../../protocol/return-reasons";
 import { DestinationCode, SourceCode, StatusCode } from "../../protocol/types";
 import type { LoadedPayload, PourCompletePayload } from "../../protocol/types";
 import { TICKET_STATUS_LABEL_KEYS, type TicketStatusLabelKey } from "../../../config/config-schema";
-import { formatLocalTime } from "../../copy/format";
+import { formatCode, formatLocalTime } from "../../copy/format";
 import {
   audioFaultMessage,
   audioUnavailableMessage,
@@ -236,6 +236,23 @@ export function isDumpRoute(route: Route | null): route is Route {
   return route !== null && QUARRY_SOURCES.includes(route.source) && DESTINATION_PLANTS.includes(route.destination);
 }
 
+/**
+ * Site names by protocol code. A site code is the key of `SourceCode` or `DestinationCode` that has the same name. A
+ * code whose site is missing from the config falls back to its formatted code name, so the picker never shows a blank.
+ */
+function siteNamesByCode(sites: PublicConfig["sites"]): Record<number, string> {
+  const names: Record<number, string> = {};
+  const add = (table: Record<string, number>, codes: readonly number[]) => {
+    for (const [name, code] of Object.entries(table)) {
+      if (!codes.includes(code)) continue;
+      names[code] = (sites as Record<string, { name: string } | undefined>)[name]?.name ?? formatCode(name);
+    }
+  };
+  add(SourceCode, QUARRY_SOURCES);
+  add(DestinationCode, DESTINATION_PLANTS);
+  return names;
+}
+
 /** Starting values of the Plant Picker, read when `DUMPED_AT_HOPPER` was tapped without a complete route (Req 11.1, 11.5). */
 export interface PlantPickerDefaults {
   callSign: string;
@@ -249,6 +266,8 @@ export interface PlantPickerDefaults {
   plants: readonly number[];
   /** The quarry codes offered when `needsSource` is true. */
   quarries: readonly number[];
+  /** Display name of each plant and quarry code, from the `sites` of the runtime config (haul-cubic-yards Req 11.1). */
+  names: Readonly<Record<number, string>>;
 }
 
 export interface PlantPickerInput {
@@ -303,14 +322,14 @@ export interface HaulEntryDefaults {
 export interface HaulEntryInput {
   /** Entered haul volume in tenths of a cubic yard, null when the entry is empty. */
   tenths: number | null;
-  scaleTicket: string;
+  loadTicket: string;
   source: number | null;
 }
 
 export type HaulConfirmResult =
   | StatusTapResult
   /** Nothing was sent. Each message names the entered value and the permitted range or format (Req 29.10, 29.11). */
-  | { kind: "invalid"; tonnage?: string; scaleTicket?: string; source?: string };
+  | { kind: "invalid"; volume?: string; loadTicket?: string; source?: string };
 
 export type StatusTapResult =
   /** The frame was handed to the Transport Selector. */
@@ -726,19 +745,19 @@ export class DriverController {
     const m = this.m;
     const defaults = this.haulEntryDefaults();
     if (!m || !defaults) return { kind: "ignored", reason: "NOT_AVAILABLE" };
-    const checked = validateHaulEntry({ tenths: input.tenths ?? 0, scaleTicket: input.scaleTicket }, defaults.bounds);
+    const checked = validateHaulEntry({ tenths: input.tenths ?? 0, loadTicket: input.loadTicket }, defaults.bounds);
     const source = input.source;
     const sourceOk = source === SourceCode.TAPANA_QTZ || source === SourceCode.MARACAS_LMS;
     if (!checked.ok || !sourceOk) {
       return {
         kind: "invalid",
-        tonnage: checked.tonnage?.message,
-        scaleTicket: checked.scaleTicket?.message,
+        volume: checked.volume?.message,
+        loadTicket: checked.loadTicket?.message,
         source: sourceOk ? undefined : haulSourceMissingMessage(),
       };
     }
     const tenths = input.tenths as number;
-    const result = await this.sendLoaded({ volumeTenths: tenths, loadTicket: input.scaleTicket }, source);
+    const result = await this.sendLoaded({ volumeTenths: tenths, loadTicket: input.loadTicket }, source);
     if (result.kind === "sent") {
       m.session.setLastHaulVolumeTenths(defaults.callSign, tenths);
       const route = m.session.getRoute();
@@ -768,6 +787,7 @@ export class DriverController {
       destination: route && DESTINATION_PLANTS.includes(route.destination) ? route.destination : null,
       plants: DESTINATION_PLANTS,
       quarries: QUARRY_SOURCES,
+      names: siteNamesByCode(cfg.sites),
     };
   }
 

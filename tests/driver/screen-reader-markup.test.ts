@@ -109,8 +109,9 @@ describe("screen headings and page titles (Req 49.1)", () => {
 
   it("names every Driver screen", () => {
     expect(Object.keys(driverScreenNames).sort()).toEqual(
-      ["AudioFault", "CallSignSelect", "CancelNotice", "Directions", "HaulEntry", "Main", "NoTicketNotice", "PourEntry", "Startup", "TicketView"],
+      ["AudioFault", "CallSignSelect", "CancelNotice", "Directions", "HaulEntry", "Main", "NoTicketNotice", "PlantPicker", "PourEntry", "Startup", "TicketView"],
     );
+    expect(driverDocumentTitle(driverScreenNames.PlantPicker)).toBe("Select plant, GhostLink");
   });
 
   it("the Route dialog close control is named for the route, not the menu", () => {

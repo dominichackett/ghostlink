@@ -41,10 +41,12 @@ describe("UI Review Checklist (Req 50.1)", () => {
 });
 
 describe("screen registry and review check", () => {
-  it("registers the 20 screens with unique ids", () => {
-    // 16 screens of the radio-kiro spec and SettingsSignIn, SettingsPassword, Settings and SettingsConfirm of ghostlink-admin-maps.
-    expect(SCREENS).toHaveLength(20);
-    expect(new Set(SCREENS.map((s) => s.id)).size).toBe(20);
+  it("registers the 21 screens with unique ids", () => {
+    // 16 screens of the radio-kiro spec, SettingsSignIn, SettingsPassword, Settings and SettingsConfirm of
+    // ghostlink-admin-maps, and PlantPicker of haul-cubic-yards (Req 11.8).
+    expect(SCREENS).toHaveLength(21);
+    expect(new Set(SCREENS.map((s) => s.id)).size).toBe(21);
+    expect(SCREENS).toContainEqual({ id: "PlantPicker", app: "driver", module: "src/driver/ui/PlantPicker.tsx" });
   });
 
   it("fails for a missing or unticked record and passes for a ticked one", () => {

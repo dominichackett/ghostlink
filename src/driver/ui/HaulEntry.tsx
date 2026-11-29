@@ -1,7 +1,8 @@
 "use client";
-// Haul Entry Screen (task 18.2; Req 5.10, 29.1-29.15, 43.4, 45.1, 45.2, 45.8, 45.14, 48.4, 48.6, 49.3, 49.7).
+// Haul Entry Screen (task 18.2; Req 5.10, 29.1-29.15, 43.4, 45.1, 45.2, 45.8, 45.14, 48.4, 48.6, 49.3, 49.7;
+// haul-cubic-yards Req 1.1, 1.4, 3.2, 3.6, 3.9, 13.1).
 // Opens only for a dump truck's LOADED. The LOADED frame is withheld until Confirm. Values come from the controller:
-// the last tonnage for the call sign, else the nominal load, and the source of the stored route. Beacons keep running
+// the last haul volume for the call sign, else the nominal load, and the source of the stored route. Beacons keep running
 // because the scheduler does not depend on this screen. Portrait stacks the parts; landscape puts the context on the
 // left, the values in the middle and the keypad on the right.
 
@@ -46,9 +47,9 @@ export function HaulEntry({ controller, view, onClose }: DriverScreenProps) {
   // The prefill is replaced by the first key press, so a changed weight needs no backspacing (Req 29.3, 29.6).
   const [prefilled, setPrefilled] = useState(defaults?.tenths != null);
   const [source, setSource] = useState<string | undefined>(defaults?.source != null ? String(defaults.source) : undefined);
-  const [scaleTicket, setScaleTicket] = useState("");
+  const [loadTicket, setLoadTicket] = useState("");
   const [errors, setErrors] = useState<string[]>([]);
-  const [tonnageInvalid, setTonnageInvalid] = useState(false);
+  const [volumeInvalid, setVolumeInvalid] = useState(false);
   const [ticketInvalid, setTicketInvalid] = useState(false);
   const [sourceInvalid, setSourceInvalid] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -63,7 +64,7 @@ export function HaulEntry({ controller, view, onClose }: DriverScreenProps) {
 
   const clearErrors = () => {
     setErrors([]);
-    setTonnageInvalid(false);
+    setVolumeInvalid(false);
     setTicketInvalid(false);
     setSourceInvalid(false);
   };
@@ -74,16 +75,16 @@ export function HaulEntry({ controller, view, onClose }: DriverScreenProps) {
     clearErrors();
     const result = await controller.confirmHaulEntry({
       tenths: entryToTenths(entry),
-      scaleTicket,
+      loadTicket,
       source: source === undefined ? null : Number(source),
     });
     setBusy(false);
     if (result.kind === "sent") {
       onClose();
     } else if (result.kind === "invalid") {
-      setErrors([result.tonnage, result.scaleTicket, result.source].filter((m): m is string => !!m));
-      setTonnageInvalid(!!result.tonnage);
-      setTicketInvalid(!!result.scaleTicket);
+      setErrors([result.volume, result.loadTicket, result.source].filter((m): m is string => !!m));
+      setVolumeInvalid(!!result.volume);
+      setTicketInvalid(!!result.loadTicket);
       setSourceInvalid(!!result.source);
     } else if (result.kind === "failed") {
       setErrors([result.message]);
@@ -115,9 +116,9 @@ export function HaulEntry({ controller, view, onClose }: DriverScreenProps) {
             className={styles.entry}
             aria-labelledby={labelId}
             aria-live="polite"
-            aria-describedby={tonnageInvalid ? describedBy : undefined}
-            aria-invalid={tonnageInvalid || undefined}
-            data-invalid={tonnageInvalid}
+            aria-describedby={volumeInvalid ? describedBy : undefined}
+            aria-invalid={volumeInvalid || undefined}
+            data-invalid={volumeInvalid}
             data-prefilled={prefilled}
           >
             <Num value={entry === "" ? "0.0" : entry} unit="yd³" />
@@ -155,18 +156,18 @@ export function HaulEntry({ controller, view, onClose }: DriverScreenProps) {
       </div>
 
       <div className={styles.ticket}>
-        <Field label={haulLabels.loadTicket}>
+        <Field label={haulLabels.loadTicket} hint={haulLabels.loadTicketHint}>
           {(control) => (
             <TextInput
               id={control.id}
-              value={scaleTicket}
+              value={loadTicket}
               autoComplete="off"
               autoCapitalize="characters"
               spellCheck={false}
               aria-invalid={ticketInvalid || undefined}
               aria-describedby={ticketInvalid ? describedBy : undefined}
               onChange={(e) => {
-                setScaleTicket(e.target.value);
+                setLoadTicket(e.target.value);
                 clearErrors();
               }}
             />

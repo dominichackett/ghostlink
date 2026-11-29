@@ -26,7 +26,7 @@ export function boundsFromTons(minTons?: number | null, maxTons?: number | null)
 }
 const LOAD_TICKET_RE = /^[A-Za-z0-9-]{0,16}$/;
 /** Parse keypad text (`"18.5"`) to tenths. Returns NaN when it has more than one decimal digit or is not a number. */
-export function parseTonnageTenths(text: string): number {
+export function parseHaulVolumeTenths(text: string): number {
   const m = /^(\d+)(?:\.(\d?))?$/.exec(text.trim());
   if (!m) return Number.NaN;
   return Number(m[1]) * 10 + (m[2] ? Number(m[2]) : 0);
@@ -88,27 +88,26 @@ export function validateLoadTicket(value: string): EntryResult<LoadTicketError> 
 }
 const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /**
- * Input of `validateHaulEntry`. The property `scaleTicket` keeps its name until the Haul Entry screen is renamed in
- * haul-cubic-yards task 11.1; it holds the Load Ticket Number.
+ * Input of `validateHaulEntry`. The property `loadTicket` holds the Load Ticket Number (haul-cubic-yards Req 3.6).
  */
 export interface HaulEntryInput {
   tenths: number;
-  scaleTicket: string;
+  loadTicket: string;
 }
 export interface HaulEntryResult {
   ok: boolean;
-  /** Result for the haul volume. The property name is kept for `HaulEntry.tsx` until task 11.1. */
-  tonnage?: EntryResult<HaulVolumeError>;
-  /** Result for the Load Ticket Number. The property name is kept for `HaulEntry.tsx` until task 11.1. */
-  scaleTicket?: EntryResult<LoadTicketError>;
+  /** Result for the haul volume. */
+  volume?: EntryResult<HaulVolumeError>;
+  /** Result for the Load Ticket Number. */
+  loadTicket?: EntryResult<LoadTicketError>;
   messages: string[];
 }
 /** Validate both fields; any failure keeps the screen open and sends nothing (Req 3.5, 3.6). */
 export function validateHaulEntry(input: HaulEntryInput, bounds: HaulVolumeBoundsTenths): HaulEntryResult {
   const volume = validateEntry(input.tenths, bounds);
-  const loadTicket = validateLoadTicket(input.scaleTicket);
+  const loadTicket = validateLoadTicket(input.loadTicket);
   const messages = [volume.message, loadTicket.message].filter((m): m is string => !!m);
-  return { ok: volume.ok && loadTicket.ok, tonnage: volume, scaleTicket: loadTicket, messages };
+  return { ok: volume.ok && loadTicket.ok, volume, loadTicket, messages };
 }
 /** Prefill: last haul volume entered for the call sign, else the Nominal Load in tenths (Req 3.3). */
 export function prefillTenths(lastTenths: number | null, nominalTons?: number | null): number | null {

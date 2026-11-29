@@ -285,6 +285,16 @@ export function plantMissingMessage(): string {
   return "Plant is not selected. Select the destination plant, then tap Confirm.";
 }
 
+// Plant Picker (haul-cubic-yards Req 11.1, 11.2, 11.5). Plant and quarry names come from the runtime config `sites`.
+export const plantPickerLabels = {
+  title: "SELECT PLANT",
+  plants: "Destination plant",
+  quarries: "Source quarry",
+  confirm: "CONFIRM",
+  confirming: "SENDING",
+  cancel: "CANCEL",
+} as const;
+
 // Pour Complete Entry Screen (task 18.5; Req 35.2, 35.10, 35.15).
 export const pourLabels = {
   title: "POUR COMPLETE",
@@ -318,6 +328,7 @@ export const driverScreenNames = {
   Main: "Status",
   AudioFault: "Audio fault",
   HaulEntry: "Haul entry",
+  PlantPicker: "Select plant",
   PourEntry: "Pour complete",
   NoTicketNotice: "No ticket",
   Directions: "Directions",

@@ -5,7 +5,7 @@
 // dialog sends it again. A repeat of a submission the server already applied therefore returns the first result and
 // changes nothing (Req 30.7). A 409 means the ID was first recorded for another entry: the first request changed
 // nothing, so the session takes a new ID and the next press of APPLY sends that one (Req 30.19).
-import { parseTonnageTenths, validateEntry, type HaulVolumeBoundsTenths } from "../../driver/haul-validation";
+import { parseHaulVolumeTenths, validateEntry, type HaulVolumeBoundsTenths } from "../../driver/haul-validation";
 import type { Wire } from "../../server/sync/messages";
 import { newCorrectionId } from "../correction-id";
 import type { DashboardApi } from "./api";
@@ -37,9 +37,9 @@ export function parseTonnageText(text: string): number {
   const m = /^(\d+)(?:\.(\d*))?$/.exec(t);
   if (!m) return Number.NaN;
   const frac = m[2] ?? "";
-  if (frac.length <= 1) return parseTonnageTenths(t);
+  if (frac.length <= 1) return parseHaulVolumeTenths(t);
   const rest = frac.slice(1);
-  if (/^0+$/.test(rest)) return parseTonnageTenths(`${m[1]}.${frac[0]}`);
+  if (/^0+$/.test(rest)) return parseHaulVolumeTenths(`${m[1]}.${frac[0]}`);
   return Number(`${m[1]}${frac[0]}.${rest}`);
 }
 

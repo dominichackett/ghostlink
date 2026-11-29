@@ -642,7 +642,7 @@ describe("DriverController Haul Entry flow (task 18.2; Req 29.1-29.15)", () => {
     const h = setup({ callSign: "TM-01" });
     await h.start();
     expect(h.c.haulEntryDefaults()).toBeNull();
-    expect(await h.c.confirmHaulEntry({ tenths: 100, scaleTicket: "", source: TAPANA })).toEqual({
+    expect(await h.c.confirmHaulEntry({ tenths: 100, loadTicket: "", source: TAPANA })).toEqual({
       kind: "ignored",
       reason: "NOT_AVAILABLE",
     });
@@ -655,19 +655,19 @@ describe("DriverController Haul Entry flow (task 18.2; Req 29.1-29.15)", () => {
     h.c.setRoute({ source: TAPANA, destination: 3 });
     const before = h.storage.getItem(ROUTE_KEY);
 
-    const high = await h.c.confirmHaulEntry({ tenths: 999, scaleTicket: "", source: TAPANA });
+    const high = await h.c.confirmHaulEntry({ tenths: 999, loadTicket: "", source: TAPANA });
     expect(high.kind).toBe("invalid");
-    expect(high.kind === "invalid" && high.tonnage).toMatch(/99\.9\s*yd³/);
-    expect(high.kind === "invalid" && high.tonnage).toMatch(/above the 24\.0\s*yd³ maximum/);
+    expect(high.kind === "invalid" && high.volume).toMatch(/99\.9\s*yd³/);
+    expect(high.kind === "invalid" && high.volume).toMatch(/above the 24\.0\s*yd³ maximum/);
 
-    const empty = await h.c.confirmHaulEntry({ tenths: null, scaleTicket: "", source: TAPANA });
-    expect(empty.kind === "invalid" && empty.tonnage).toMatch(/0\.0\s*yd³/);
+    const empty = await h.c.confirmHaulEntry({ tenths: null, loadTicket: "", source: TAPANA });
+    expect(empty.kind === "invalid" && empty.volume).toMatch(/0\.0\s*yd³/);
 
-    const badTicket = await h.c.confirmHaulEntry({ tenths: 185, scaleTicket: "A B", source: TAPANA });
-    expect(badTicket.kind === "invalid" && badTicket.scaleTicket).toContain("16");
-    expect(badTicket.kind === "invalid" && badTicket.tonnage).toBeUndefined();
+    const badTicket = await h.c.confirmHaulEntry({ tenths: 185, loadTicket: "A B", source: TAPANA });
+    expect(badTicket.kind === "invalid" && badTicket.loadTicket).toContain("16");
+    expect(badTicket.kind === "invalid" && badTicket.volume).toBeUndefined();
 
-    const noSource = await h.c.confirmHaulEntry({ tenths: 185, scaleTicket: "", source: null });
+    const noSource = await h.c.confirmHaulEntry({ tenths: 185, loadTicket: "", source: null });
     expect(noSource.kind === "invalid" && noSource.source).toContain("Source is not selected");
 
     expect(h.posts).toHaveLength(0);
@@ -679,7 +679,7 @@ describe("DriverController Haul Entry flow (task 18.2; Req 29.1-29.15)", () => {
     const h = setup({ callSign: "TD-01" });
     await h.start();
     h.c.setRoute({ source: TAPANA, destination: 3 });
-    const r = await h.c.confirmHaulEntry({ tenths: 185, scaleTicket: "T-1042", source: MARACAS });
+    const r = await h.c.confirmHaulEntry({ tenths: 185, loadTicket: "T-1042", source: MARACAS });
     expect(r.kind).toBe("sent");
     expect(h.posts).toHaveLength(1);
     const f = statusOf(h.posts[0]);
@@ -700,12 +700,12 @@ describe("DriverController Haul Entry flow (task 18.2; Req 29.1-29.15)", () => {
     await same.start();
     same.c.setRoute({ source: TAPANA, destination: 4 });
     const stored = same.storage.getItem(ROUTE_KEY);
-    expect((await same.c.confirmHaulEntry({ tenths: 160, scaleTicket: "", source: TAPANA })).kind).toBe("sent");
+    expect((await same.c.confirmHaulEntry({ tenths: 160, loadTicket: "", source: TAPANA })).kind).toBe("sent");
     expect(same.storage.getItem(ROUTE_KEY)).toBe(stored);
 
     const none = setup({ callSign: "TD-01" });
     await none.start();
-    expect((await none.c.confirmHaulEntry({ tenths: 160, scaleTicket: "", source: TAPANA })).kind).toBe("sent");
+    expect((await none.c.confirmHaulEntry({ tenths: 160, loadTicket: "", source: TAPANA })).kind).toBe("sent");
     expect(statusOf(none.posts[0]).header.source).toBe(TAPANA);
     // With no route the chosen source becomes the route source. The destination stays unset (0), so the Plant Picker
     // still asks for a plant at DUMPED_AT_HOPPER (haul-cubic-yards Req 11.4).
@@ -821,7 +821,7 @@ describe("DriverController Plant Picker flow (haul-cubic-yards Req 11.1-11.6)", 
   it("end to end after Haul Entry: the stored source is used and only the plant is asked for (Req 11.4)", async () => {
     const h = setup({ callSign: "TD-01" });
     await h.start();
-    expect((await h.c.confirmHaulEntry({ tenths: 160, scaleTicket: "", source: MARACAS })).kind).toBe("sent");
+    expect((await h.c.confirmHaulEntry({ tenths: 160, loadTicket: "", source: MARACAS })).kind).toBe("sent");
     expect(await h.c.tapStatus(StatusCode.DUMPED_AT_HOPPER)).toEqual({ kind: "open", screen: "plantPicker" });
     expect(h.c.plantPickerDefaults()).toMatchObject({ source: MARACAS, needsSource: false });
 
@@ -917,7 +917,7 @@ describe("DriverController start-up and the old tonnage key (haul-cubic-yards Re
   it("confirmHaulEntry writes ghostlink_last_haul_volume and never ghostlink_last_tonnage", async () => {
     const h = setup({ callSign: "TD-01" });
     await h.start();
-    expect((await h.c.confirmHaulEntry({ tenths: 185, scaleTicket: "T-1", source: 1 })).kind).toBe("sent");
+    expect((await h.c.confirmHaulEntry({ tenths: 185, loadTicket: "T-1", source: 1 })).kind).toBe("sent");
     expect(JSON.parse(h.storage.getItem("ghostlink_last_haul_volume") as string)).toEqual({ callSign: "TD-01", tenths: 185 });
     expect(h.storage.getItem("ghostlink_last_tonnage")).toBeNull();
   });

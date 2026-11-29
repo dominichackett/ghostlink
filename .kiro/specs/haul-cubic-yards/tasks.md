@@ -217,75 +217,75 @@ Rules that apply to every task:
 - [x] 9. Checkpoint - Server logic
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 10. Driver App logic
-  - [-] 10.1 Rename haul validation to haul volume
+- [x] 10. Driver App logic
+  - [x] 10.1 Rename haul validation to haul volume
     - In `src/driver/haul-validation.ts` rename `TonnageBoundsTenths` to `HaulVolumeBoundsTenths`, `TonnageError` to `HaulVolumeError`, `validateScaleTicket` to `validateLoadTicket`, and use `haulVolumeMessages`. Keep `boundsFromTons` and the tenths arithmetic
     - Update `tests/driver/haul-validation.test.ts` for the new names and `yd³` text
     - _Requirements: 3.4, 3.5, 3.6, 3.10_
 
-  - [-]* 10.2 Write property test for the haul entry acceptance rule
+  - [x]* 10.2 Write property test for the haul entry acceptance rule
     - Rename `tests/driver/haul-validation.property.test.ts` content to the new names and unit text
     - **Property 5: Haul Entry acceptance rule**
     - **Validates: Requirements 3.4, 3.5, 3.10**
 
-  - [-]* 10.3 Write property test for the haul entry prefill rule
+  - [x]* 10.3 Write property test for the haul entry prefill rule
     - In `tests/driver/haul-validation.property.test.ts`
     - **Property 6: Haul Entry prefill rule**
     - **Validates: Requirements 3.3**
 
-  - [-] 10.4 Store the last haul volume under the new key
+  - [x] 10.4 Store the last haul volume under the new key
     - In `src/driver/session-store.ts` replace `LAST_TONNAGE_KEY` with `LAST_HAUL_VOLUME_KEY = "ghostlink_last_haul_volume"` and rename the getter and setter. Remove the old `ghostlink_last_tonnage` key once at startup and never parse it
     - Update `tests/driver/session-store.test.ts` to assert the new key and that the old key is never read as a haul volume
     - _Requirements: 2.6, 2.7_
 
-  - [-] 10.5 Use haul volume in the Haul Entry controller path
+  - [x] 10.5 Use haul volume in the Haul Entry controller path
     - In `src/driver/ui/driver-controller.ts` use the renamed payload fields and session methods in `haulEntryDefaults` and `confirmHaulEntry`. Persist the volume only after the frame is handed to the Transport Selector, and store the selected source as the route source when no route is stored
     - Update `src/driver/frame-assembler.ts` types if needed
     - _Requirements: 3.1, 3.3, 3.7, 3.8, 11.4_
 
-  - [-] 10.6 Add the plant picker gate and confirm path
+  - [x] 10.6 Add the plant picker gate and confirm path
     - In `driver-controller.ts` make the `DUMPED_AT_HOPPER` branch of `tapStatus` return `{ kind: "open", screen: "plantPicker" }` when the route has no destination or its source is not `TAPANA_QTZ` or `MARACAS_LMS`, otherwise send at once
     - Add `plantPickerDefaults()` and `confirmPlantPicker({ source, destination })`: on confirm store the route and send through the existing `buildStatus`/`transmit` path, and keep the stored route unchanged on cancel or a failed send
     - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.6_
 
-  - [-]* 10.7 Write property test for the plant picker gate
+  - [x]* 10.7 Write property test for the plant picker gate
     - Create `tests/driver/plant-picker.property.test.ts`
     - **Property 17: Plant Picker gate agrees with the stored route**
     - **Validates: Requirements 11.1, 11.6**
 
-  - [-]* 10.8 Write property test for plant picker confirm and cancel
+  - [x]* 10.8 Write property test for plant picker confirm and cancel
     - In `tests/driver/plant-picker.property.test.ts`, including a failing send
     - **Property 18: Plant Picker confirm stores the route and sends; cancel leaves it unchanged**
     - **Validates: Requirements 11.2, 11.3, 11.4, 11.5**
 
-  - [-]* 10.9 Write unit tests for the controller
+  - [x]* 10.9 Write unit tests for the controller
     - In `tests/driver/driver-controller.test.ts` cover each case of Requirement 11 (no route, non-quarry source, full route, confirm, cancel, failed send) and that `confirmHaulEntry` writes the new storage key
     - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 14.4_
 
 - [ ] 11. Driver App screens
-  - [~] 11.1 Update the Haul Entry screen text
+  - [-] 11.1 Update the Haul Entry screen text
     - In `src/driver/ui/HaulEntry.tsx` and `HaulEntry.module.css` use `haulLabels`, the label "HAUL VOLUME" with `yd³`, the field "Load ticket number" with the hint "Optional", and `yd³` in the messages. Remove the words "net tonnage", "tonnes" and "tons"
     - Keep targets at 56 px or more and the layout free of scrolling at 360x640 and 640x360. Use tokens only
     - _Requirements: 1.1, 1.4, 3.2, 3.6, 3.9, 10.4, 13.1_
 
-  - [~] 11.2 Build the Plant Picker screen
+  - [-] 11.2 Build the Plant Picker screen
     - Create `src/driver/ui/PlantPicker.tsx` and `PlantPicker.module.css` as a `<main data-screen="PlantPicker">` with a title, a plant `Select` of the six Destination Plants by name, a quarry `Select` shown only when the stored source is not a quarry, and Confirm and Cancel buttons. Confirm is disabled until the required choices are made
     - Use the Radix wrappers in `src/ui/primitives/`, tokens only, icons only from the registry, copy from `src/copy/terms.ts`, targets of 64 px or more, focus on the title when it opens and back on the `DUMPED_AT_HOPPER` button when it closes, no scrolling at 360x640 and 640x360
     - _Requirements: 11.1, 11.2, 11.3, 11.5, 11.7, 13.1, 13.5_
 
-  - [~] 11.3 Register and route the Plant Picker
+  - [-] 11.3 Register and route the Plant Picker
     - Add `"plantPicker"` to `DriverScreenId` and `SCREEN_RENDERERS` in `src/driver/ui/screen-router.ts`, and render the open intent from `DriverShell`
     - Add `{ id: "PlantPicker", app: "driver", module: "src/driver/ui/PlantPicker.tsx" }` to `src/design/screens.ts`
     - Update `tests/design/checklist.test.ts` so `PlantPicker` is checked
     - _Requirements: 11.8, 13.2_
 
-  - [~] 11.4 Write the UI review records
+  - [-] 11.4 Write the UI review records
     - Create `docs/ui-review/PlantPicker.md` from `docs/ui-review-checklist.md`, fully completed
     - Update `docs/ui-review/HaulEntry.md` and `docs/ui-review/Main.md` for the unit change
     - Run `npm run check:ui-review`
     - _Requirements: 13.2_
 
-  - [~] 11.5 Update and add Driver Playwright specs
+  - [-] 11.5 Update and add Driver Playwright specs
     - Update `tests/e2e/driver/haul-entry.spec.ts`, `main.spec.ts`, `a11y.spec.ts`, `ui-review.spec.ts` and `screen-reader.spec.ts` for `yd³` text and the renamed labels
     - Add `tests/e2e/driver/plant-picker.spec.ts` covering open, confirm and cancel, axe-core with no serious or critical violations in `driver-day` and `driver-night`, and the no-scroll check at 360x640 and 640x360
     - Servers use `BLANK_DB_ENV`, and no host other than the GhostLink server is requested. Do not update baselines in this task

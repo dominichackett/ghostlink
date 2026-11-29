@@ -110,7 +110,7 @@ test.describe("status button activation paths (Req 45.1, 45.9, 49.1)", () => {
     expect(framesOf(frames, StatusCode.LOADED), "nothing is sent before CONFIRM").toHaveLength(0);
     // detail 1 and no pointerdown or mousedown: a screen reader's tap on a key, not a ghost tap.
     for (const k of ["1", "8"]) await bareClick(page.locator(`[data-screen="HaulEntry"] [data-key="${k}"]`), 1);
-    await expect(page.locator('[data-screen="HaulEntry"] output')).toHaveText(/^18\s*t$/);
+    await expect(page.locator('[data-screen="HaulEntry"] output')).toHaveText(/^18\s*yd³$/);
     await bareClick(page.getByRole("button", { name: "CONFIRM", exact: true }), 1);
     await expect(confirmed(page)).toBeVisible({ timeout: 15_000 });
     await settle(page);

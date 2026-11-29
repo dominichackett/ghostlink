@@ -132,7 +132,9 @@ test.describe("driver app accessibility", () => {
   });
 
   test("keyboard: Enter and Space send a status, Space toggles beaconing", async ({ page }, testInfo) => {
-    await openScreen(page, testInfo, { callSign: "DUMP-01" }, "Main");
+    // The third button is DUMPED AT HOPPER. With a stored route (TAPANA_QTZ to CONCRETE_PLANT_1) it sends at once
+    // instead of opening the Plant Picker (haul-cubic-yards Req 11.6).
+    await openScreen(page, testInfo, { callSign: "DUMP-01", route: { source: 0x01, destination: 0x20 } }, "Main");
     const buttons = page.locator('[data-part="status-buttons"] button');
     await expect(buttons).toHaveCount(4);
     await buttons.nth(1).focus();

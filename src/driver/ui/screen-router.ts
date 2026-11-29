@@ -9,16 +9,13 @@ import { CancelNotice } from "./CancelNotice";
 import { Directions } from "./Directions";
 import { HaulEntry } from "./HaulEntry";
 import { NoTicketNotice } from "./NoTicketNotice";
+import { PlantPicker } from "./PlantPicker";
 import { PourEntry } from "./PourEntry";
 import { TicketView } from "./TicketView";
 
 export type DriverScreenId =
   | "haulEntry"
-  /**
-   * Plant Picker (haul-cubic-yards Req 11). The id exists so the controller's open intent type-checks. No renderer is
-   * registered until task 11.3, so `router.open("plantPicker")` returns false and the shell stays on `Main` with the
-   * "needs an entry screen" notice. Nothing is sent. Task 11.3 registers the renderer.
-   */
+  /** Plant Picker: opened by DUMPED AT HOPPER when the route has no plant or no quarry (haul-cubic-yards Req 11.1, 11.8). */
   | "plantPicker"
   | "pourEntry"
   | "noTicketNotice"
@@ -43,10 +40,12 @@ export type DriverScreenRenderer = (props: DriverScreenProps) => ReactNode;
 
 /**
  * Registry filled by the screen tasks. Add one entry per screen. This file has no JSX, so entries use `createElement`.
- * Task 18.2 registered `haulEntry`; task 18.3 registered `directions`, `ticketView` and `cancelNotice`; task 18.5 registered `pourEntry` and `noTicketNotice`.
+ * Task 18.2 registered `haulEntry`; task 18.3 registered `directions`, `ticketView` and `cancelNotice`; task 18.5 registered `pourEntry` and `noTicketNotice`;
+ * haul-cubic-yards task 11.3 registered `plantPicker`.
  */
 export const SCREEN_RENDERERS: Partial<Record<DriverScreenId, DriverScreenRenderer>> = {
   haulEntry: (props) => createElement(HaulEntry, props),
+  plantPicker: (props) => createElement(PlantPicker, props),
   pourEntry: (props) => createElement(PourEntry, props),
   noTicketNotice: (props) => createElement(NoTicketNotice, props),
   directions: (props) => createElement(Directions, props),

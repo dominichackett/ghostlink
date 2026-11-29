@@ -23,7 +23,8 @@ import { expectDriverTargets, expectNoOverlaps, openDriver, publicConfigFixture,
 import { lime, neutral, themes, type ThemeName } from "../../../src/design/tokens";
 
 // Haul Entry Screen (task 18.2; Req 5.10, 29.1-29.15, 43.4, 45.1, 45.2, 45.8, 45.14, 48.4, 48.6, 49.3, 49.7, 50.2, 50.3,
-// 50.8). Runs in the four driver projects (day/night, portrait/landscape) with DUMP-01. The server is stubbed with
+// 50.8; haul-cubic-yards Req 1.1, 3.1-3.9, 13.3, 13.5, 13.6). The haul volume is in yd³: the fixture config gives DUMP-01
+// a nominal load of 16.0 yd³ and bounds of 8.0 to 24.0 yd³. Runs in the four driver projects (day/night, portrait/landscape) with DUMP-01. The server is stubbed with
 // `page.route` on relative paths. Visual snapshots (Req 50.3-50.5): `haul-entry-prefilled`, `haul-entry-invalid` and
 // `haul-entry-confirmed` (Main with the confirmation line after the confirm tap) under __screenshots__/<project>/.
 
@@ -181,7 +182,7 @@ async function reviewChecks(page: Page, external: { assertNone: () => void }, te
   await expectAxeNoViolations(page);
   await expectDocumentBasics(page);
 
-  // Font sizes and primary labels (UI-45.14): exactly the title and the entered tonnage value, at least 24 px. The
+  // Font sizes and primary labels (UI-45.14): exactly the title and the entered haul volume, at least 24 px. The
   // confirm button is a button label, not a primary label; its size is checked on its own below.
   const f = await measureFonts(page, "body");
   expect(f.min.px, `smallest text: ${f.min.desc}`).toBeGreaterThanOrEqual(MIN_FONT_PX);
@@ -281,16 +282,18 @@ async function reviewChecks(page: Page, external: { assertNone: () => void }, te
 test.describe("haul entry screen", () => {
   test.setTimeout(120_000);
 
-  test("prefilled: nominal tonnage, source of the stored route, nothing sent (Req 29.1-29.4, 29.13, 29.14)", async ({ page }, testInfo) => {
+  test("prefilled: nominal haul volume, source of the stored route, nothing sent (Req 29.1-29.4, 29.13, 29.14; haul-cubic-yards Req 3.2, 3.3)", async ({ page }, testInfo) => {
     const { external, loaded } = await openHaulEntry(page, testInfo);
     await waitForScreen(page, "HaulEntry");
-    // Req 29.3: no earlier entry, so the nominal load of DUMP-01 (20 t) is the prefill.
-    expect((await entryText(page)).replace(/\s/g, "")).toBe("20.0t");
+    // haul-cubic-yards Req 3.3: no earlier entry, so the nominal load of DUMP-01 (16.0 yd³) is the prefill.
+    expect((await entryText(page)).replace(/\s/g, "")).toBe("16.0yd³");
+    await expect(page.getByText("HAUL VOLUME", { exact: true })).toBeVisible();
     // Req 29.4: the stored route source (TAPANA_QTZ) is selected and shown with its material name.
     await expect(page.getByRole("combobox", { name: "Source" })).toContainText("Quartzite");
     await expect(page.locator('[data-part="context"]')).toContainText("DUMP-01");
     await expect(page.locator('[data-part="context"]')).toContainText("TAPANA_QTZ");
-    await expect(page.getByLabel("Scale ticket number")).toHaveValue("");
+    await expect(page.getByLabel("Load ticket number")).toHaveValue("");
+    await expect(page.getByText("Optional", { exact: true })).toBeVisible();
     // Req 29.1: the frame is withheld, and the beacons keep running (Req 29.14).
     await page.waitForTimeout(500);
     expect(loaded()).toEqual([]);
@@ -304,7 +307,7 @@ test.describe("haul entry screen", () => {
     await waitForScreen(page, "HaulEntry");
     // The touch that opened the screen sends a click and mousedown to the key under the finger. Give them time to arrive.
     await page.waitForTimeout(500);
-    expect((await entryText(page)).replace(/\s/g, ""), "no stray digit: the prefill is intact").toBe("20.0t");
+    expect((await entryText(page)).replace(/\s/g, ""), "no stray digit: the prefill is intact").toBe("16.0yd³");
     const focus = await page.evaluate(() => {
       const a = document.activeElement;
       return { inKeypad: !!a?.closest("[data-key]") || a?.hasAttribute("data-key"), tag: a?.tagName ?? "" };
@@ -313,26 +316,26 @@ test.describe("haul entry screen", () => {
     expect(loaded(), "nothing sent").toEqual([]);
     // A real tap on a key still works.
     await key(page, "1");
-    expect((await entryText(page)).replace(/\s/g, "")).toBe("1t");
+    expect((await entryText(page)).replace(/\s/g, "")).toBe("1yd³");
     external.assertNone();
   });
 
   test("invalid entry: the message names the failed rule and the limit, nothing is sent (Req 29.10)", async ({ page }, testInfo) => {
     const { external, loaded } = await openHaulEntry(page, testInfo);
     await waitForScreen(page, "HaulEntry");
-    // The first key replaces the prefill: 99.9 t is above the 30.0 t maximum of DUMP-01.
+    // The first key replaces the prefill: 99.9 yd³ is above the 24.0 yd³ maximum of DUMP-01.
     await typeEntry(page, "99.9");
-    expect((await entryText(page)).replace(/\s/g, "")).toBe("99.9t");
+    expect((await entryText(page)).replace(/\s/g, "")).toBe("99.9yd³");
     await confirmButton(page).tap();
     const alert = page.locator('[data-screen="HaulEntry"] [role="alert"]');
     await expect(alert).toBeVisible();
     const text = ((await alert.textContent()) ?? "").replace(/\s/g, " ");
-    expect(text).toMatch(/Net tonnage 99\.9[\s\u00a0]?t is above the 30\.0[\s\u00a0]?t maximum\. Enter 30\.0[\s\u00a0]?t or less\./);
+    expect(text).toMatch(/Haul volume 99\.9[\s\u00a0]yd³ is above the 24\.0[\s\u00a0]yd³ maximum\. Enter 24\.0[\s\u00a0]yd³ or less\./);
     expect(text, "names only the failed rule").not.toContain("minimum");
     await expect(page.locator('[data-screen="HaulEntry"] output')).toHaveAttribute("aria-invalid", "true");
     await page.waitForTimeout(500);
     expect(loaded(), "no frame is sent").toEqual([]);
-    expect(await stored(page, "ghostlink_last_tonnage"), "nothing is stored").toBeNull();
+    expect(await stored(page, "ghostlink_last_haul_volume"), "nothing is stored").toBeNull();
     await expect(page.locator('[data-screen="HaulEntry"]')).toBeVisible();
     await snap(page, "haul-entry-invalid");
     await reviewChecks(page, external, testInfo, "invalid");
@@ -342,7 +345,7 @@ test.describe("haul entry screen", () => {
     await expect(alert).toHaveCount(0);
   });
 
-  test("confirmed: one tap sends LOADED, stores the tonnage and Main shows the confirmation (Req 29.6-29.9, 29.15)", async ({ page }, testInfo) => {
+  test("confirmed: one tap sends LOADED, stores the haul volume and Main shows the confirmation (Req 29.6-29.9, 29.15)", async ({ page }, testInfo) => {
     const { external, loaded } = await openHaulEntry(page, testInfo);
     await waitForScreen(page, "HaulEntry");
     await confirmButton(page).tap();
@@ -351,22 +354,23 @@ test.describe("haul entry screen", () => {
     expect(loaded()[0]).toEqual({
       source: ROUTE.source,
       destination: ROUTE.destination,
-      payload: { tonnageTenths: 200, scaleTicket: "" },
+      payload: { volumeTenths: 160, loadTicket: "" },
     });
     const confirmed = page.locator('div[data-mode="confirmed"]');
     await expect(confirmed).toContainText(new RegExp(`SENT: ${LOADED_LABEL} / (INTERNET|VHF)`), { timeout: 15_000 });
-    expect(JSON.parse((await stored(page, "ghostlink_last_tonnage")) as string)).toEqual({ callSign: "DUMP-01", tenths: 200 });
+    expect(JSON.parse((await stored(page, "ghostlink_last_haul_volume")) as string)).toEqual({ callSign: "DUMP-01", tenths: 160 });
+    expect(await stored(page, "ghostlink_last_tonnage"), "the old key is never written").toBeNull();
     expect(JSON.parse((await stored(page, "ghostlink_route")) as string), "unchanged source leaves the route as it was").toEqual(ROUTE);
     await snap(page, "haul-entry-confirmed");
     await commonChecks(page, external, false);
   });
 
-  test("entry: the first key replaces the prefill, the source and scale ticket are sent and stored (Req 29.5, 29.7, 29.8, 29.9)", async ({ page }, testInfo) => {
+  test("entry: the first key replaces the prefill, the source and load ticket are sent and stored (Req 29.5, 29.7, 29.8, 29.9; haul-cubic-yards Req 3.4, 3.7)", async ({ page }, testInfo) => {
     const { external, loaded } = await openHaulEntry(page, testInfo);
     await waitForScreen(page, "HaulEntry");
     await typeEntry(page, "18.57");
-    expect((await entryText(page)).replace(/\s/g, ""), "one digit after the point at most").toBe("18.5t");
-    await page.getByLabel("Scale ticket number").fill("T-1042");
+    expect((await entryText(page)).replace(/\s/g, ""), "one digit after the point at most").toBe("18.5yd³");
+    await page.getByLabel("Load ticket number").fill("T-1042");
     await page.getByRole("combobox", { name: "Source" }).tap();
     const options = page.getByRole("option");
     await expect(options).toHaveText(["Quartzite", "Blue limestone"]);
@@ -379,24 +383,24 @@ test.describe("haul entry screen", () => {
     expect(loaded()[0]).toEqual({
       source: SourceCode.MARACAS_LMS,
       destination: ROUTE.destination,
-      payload: { tonnageTenths: 185, scaleTicket: "T-1042" },
+      payload: { volumeTenths: 185, loadTicket: "T-1042" },
     });
-    expect(JSON.parse((await stored(page, "ghostlink_last_tonnage")) as string)).toEqual({ callSign: "DUMP-01", tenths: 185 });
+    expect(JSON.parse((await stored(page, "ghostlink_last_haul_volume")) as string)).toEqual({ callSign: "DUMP-01", tenths: 185 });
     expect(JSON.parse((await stored(page, "ghostlink_route")) as string)).toEqual({ source: SourceCode.MARACAS_LMS, destination: ROUTE.destination });
 
     // The next entry starts from what was stored.
     await expect(page.locator('div[data-mode="idle"]')).toBeVisible({ timeout: 15_000 });
     await page.locator('[data-part="status-buttons"] button').first().tap();
     await waitForScreen(page, "HaulEntry");
-    expect((await entryText(page)).replace(/\s/g, "")).toBe("18.5t");
+    expect((await entryText(page)).replace(/\s/g, "")).toBe("18.5yd³");
     await expect(page.getByRole("combobox", { name: "Source" })).toContainText("Blue limestone");
     await commonChecks(page, external);
   });
 
-  test("scale ticket: an invalid number keeps the screen open and sends nothing (Req 29.11)", async ({ page }, testInfo) => {
+  test("load ticket: an invalid number keeps the screen open and sends nothing (Req 29.11; haul-cubic-yards Req 3.6)", async ({ page }, testInfo) => {
     const { external, loaded } = await openHaulEntry(page, testInfo);
     await waitForScreen(page, "HaulEntry");
-    const field = page.getByLabel("Scale ticket number");
+    const field = page.getByLabel("Load ticket number");
     await field.fill("T 1042!");
     await confirmButton(page).tap();
     const alert = page.locator('[data-screen="HaulEntry"] [role="alert"]');
@@ -411,7 +415,7 @@ test.describe("haul entry screen", () => {
     await expect(alert).toHaveCount(0);
     await confirmButton(page).tap();
     await expect.poll(() => loaded().length, { timeout: 15_000 }).toBe(1);
-    expect((loaded()[0].payload as { scaleTicket: string }).scaleTicket).toBe("T-1042");
+    expect((loaded()[0].payload as { loadTicket: string }).loadTicket).toBe("T-1042");
   });
 
   test("cancel: returns to Main, sends nothing and changes nothing (Req 29.12)", async ({ page }, testInfo) => {
@@ -424,7 +428,7 @@ test.describe("haul entry screen", () => {
     await waitForScreen(page, "Main");
     await page.waitForTimeout(500);
     expect(loaded()).toEqual([]);
-    expect(await stored(page, "ghostlink_last_tonnage")).toBeNull();
+    expect(await stored(page, "ghostlink_last_haul_volume")).toBeNull();
     expect(JSON.parse((await stored(page, "ghostlink_route")) as string)).toEqual(ROUTE);
     await expect(page.locator('[data-screen="HaulEntry"]')).toHaveCount(0);
     await commonChecks(page, external, false);

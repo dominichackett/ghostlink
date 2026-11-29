@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  boundsFromTons, parseTonnageTenths, prefillTenths, validateEntry, validateHaulEntry, validateLoadTicket,
+  boundsFromTons, parseHaulVolumeTenths, prefillTenths, validateEntry, validateHaulEntry, validateLoadTicket,
 } from "../../src/driver/haul-validation";
 const bounds = { minTenths: 100, maxTenths: 300 };
 describe("validateEntry (Req 3.4, 3.5, 3.10)", () => {
@@ -55,11 +55,11 @@ describe("validateEntry (Req 3.4, 3.5, 3.10)", () => {
   it("converts config yd³ values to tenths and parses keypad text", () => {
     expect(boundsFromTons(10, 30.1)).toEqual({ minTenths: 100, maxTenths: 301 });
     expect(boundsFromTons(null, undefined)).toEqual({ minTenths: null, maxTenths: null });
-    expect(parseTonnageTenths("18.5")).toBe(185);
-    expect(parseTonnageTenths("18")).toBe(180);
-    expect(parseTonnageTenths("18.")).toBe(180);
-    expect(parseTonnageTenths("18.55")).toBeNaN();
-    expect(parseTonnageTenths("abc")).toBeNaN();
+    expect(parseHaulVolumeTenths("18.5")).toBe(185);
+    expect(parseHaulVolumeTenths("18")).toBe(180);
+    expect(parseHaulVolumeTenths("18.")).toBe(180);
+    expect(parseHaulVolumeTenths("18.55")).toBeNaN();
+    expect(parseHaulVolumeTenths("abc")).toBeNaN();
   });
 });
 describe("validateLoadTicket (Req 3.6)", () => {
@@ -76,10 +76,10 @@ describe("validateLoadTicket (Req 3.6)", () => {
 });
 describe("validateHaulEntry and prefill", () => {
   it("fails when either field fails and collects messages", () => {
-    const r = validateHaulEntry({ tenths: 0, scaleTicket: "!" }, bounds);
+    const r = validateHaulEntry({ tenths: 0, loadTicket: "!" }, bounds);
     expect(r.ok).toBe(false);
     expect(r.messages).toHaveLength(2);
-    expect(validateHaulEntry({ tenths: 185, scaleTicket: "T-1" }, bounds).ok).toBe(true);
+    expect(validateHaulEntry({ tenths: 185, loadTicket: "T-1" }, bounds).ok).toBe(true);
   });
   it("prefills the last haul volume, else the Nominal Load (Req 3.3)", () => {
     expect(prefillTenths(185, 20)).toBe(185);

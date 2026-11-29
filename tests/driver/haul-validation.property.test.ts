@@ -4,7 +4,7 @@ import {
   validateEntry,
   validateLoadTicket,
   validateHaulEntry,
-  parseTonnageTenths,
+  parseHaulVolumeTenths,
   prefillTenths,
   boundsFromTons,
 } from "../../src/driver/haul-validation";
@@ -60,13 +60,13 @@ describe("Feature: haul-cubic-yards, Property 5: Haul Entry acceptance rule", ()
       fc.property(textArb, optBound, optBound, (text, min, max) => {
         const m = /^(\d+)(?:\.(\d?))?$/.exec(text.trim());
         const expectedTenths = m ? Number(m[1]) * 10 + Number(m[2] ?? 0) : Number.NaN;
-        const r = validateEntry(parseTonnageTenths(text), { minTenths: min, maxTenths: max });
+        const r = validateEntry(parseHaulVolumeTenths(text), { minTenths: min, maxTenths: max });
         expect(r.ok).toBe(Number.isNaN(expectedTenths) ? false : oracle(expectedTenths, min, max));
       }),
       runs,
     );
-    expect(parseTonnageTenths("18.55")).toBeNaN();
-    expect(parseTonnageTenths("18.5")).toBe(185);
+    expect(parseHaulVolumeTenths("18.55")).toBeNaN();
+    expect(parseHaulVolumeTenths("18.5")).toBe(185);
   });
 
   it("an out-of-bounds rejection names the entered value and the violated bound in yd³", () => {
@@ -152,7 +152,7 @@ describe("Feature: haul-cubic-yards, Property 5: Haul Entry acceptance rule", ()
     fc.assert(
       fc.property(boundsArb, fc.integer({ min: 1, max: 65535 }), ticketArb, ({ min, max }, t, ticket) => {
         const b = { minTenths: min, maxTenths: max };
-        const r = validateHaulEntry({ tenths: t, scaleTicket: ticket }, b);
+        const r = validateHaulEntry({ tenths: t, loadTicket: ticket }, b);
         expect(r.ok).toBe(oracle(t, min, max));
         // Out-of-bounds but structurally valid volume still encodes (Req 2.4), so ingest has no volume 400.
         const dec = decodeLoadedPayload(encodeLoadedPayload({ volumeTenths: t, loadTicket: ticket }));

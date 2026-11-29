@@ -140,12 +140,23 @@
   min-height: var(--size-target);
 }
 
+/* The "Optional" hint under the load ticket field (haul-cubic-yards Req 3.6) costs about 20 px, so portrait rows are 8 px
+   apart instead of 12 px (five gaps, 20 px saved). The three-line load ticket error still fits 360x640. */
+@media (orientation: portrait) {
+  .screen {
+    gap: var(--space-3) var(--space-4);
+  }
+}
+
 /* Landscape: context on the left, values in the middle, keypad on the right. The 4 x 56 + 3 x 12 = 260 px keypad and
    the 64 px confirm do not fit one 336 px column, so the confirm sits under the values and the keypad has its own column. */
 @media (orientation: landscape) {
   .screen {
     grid-template: "title value keypad" auto "context value keypad" auto "source value keypad" auto "ticket value keypad" 1fr "cancel confirm keypad" auto / minmax(0, 1fr) minmax(0, 1fr) auto;
     padding-block: var(--space-3);
+
+    /* 8 px between rows instead of 12 px: the "Optional" hint adds about 20 px to the left column (haul-cubic-yards Req 3.6). */
+    gap: var(--space-3) var(--space-4);
   }
 
   .keypad {

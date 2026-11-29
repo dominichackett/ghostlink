@@ -20,6 +20,7 @@ export const SCREENS: readonly ScreenEntry[] = [
   { id: "CallSignSelect", app: "driver", module: "src/driver/ui/CallSignSelect.tsx" },
   { id: "Main", app: "driver", module: "src/driver/ui/Main.tsx" },
   { id: "HaulEntry", app: "driver", module: "src/driver/ui/HaulEntry.tsx" },
+  { id: "PlantPicker", app: "driver", module: "src/driver/ui/PlantPicker.tsx" },
   { id: "PourEntry", app: "driver", module: "src/driver/ui/PourEntry.tsx" },
   { id: "NoTicketNotice", app: "driver", module: "src/driver/ui/NoTicketNotice.tsx" },
   { id: "Directions", app: "driver", module: "src/driver/ui/Directions.tsx" },
