@@ -40,13 +40,13 @@ function Level({ cell }: { cell: StockCell | null }) {
 const level = (name: AggregateName) => (r: InventoryRow) => r[name]?.levelTenths ?? null;
 
 const COLUMNS: readonly DataTableColumn<InventoryRow>[] = [
-  { id: "plant", header: inventoryLabels.plant, kind: "text", value: (r) => r.plantName, weight: 1.7 },
+  { id: "plant", header: inventoryLabels.plant, kind: "text", value: (r) => r.plantName, weight: 1.43 },
   {
-    id: "quartzite", header: inventoryLabels.quartzite, kind: "number", value: level("QUARTZITE"), weight: 1.4,
+    id: "quartzite", header: inventoryLabels.quartzite, kind: "number", value: level("QUARTZITE"), weight: 1.485,
     render: (r) => <Level cell={r.QUARTZITE} />,
   },
   {
-    id: "limestone", header: inventoryLabels.limestone, kind: "number", value: level("LIMESTONE"), weight: 1.4,
+    id: "limestone", header: inventoryLabels.limestone, kind: "number", value: level("LIMESTONE"), weight: 1.485,
     render: (r) => <Level cell={r.LIMESTONE} />,
   },
 ];

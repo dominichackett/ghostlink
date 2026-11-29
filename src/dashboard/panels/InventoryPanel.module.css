@@ -4,9 +4,12 @@
   font-size: var(--text-xs);
 }
 
+/* The cell clips its overflow and right-aligns the level, so a level that is too wide loses its left end. The level, the
+   mark and the icon therefore never shrink (a shrunk icon has zero width and the LOW shape disappears, Req 44.1). */
 .level {
   display: inline-flex;
-  gap: var(--space-3);
+  flex-shrink: 0;
+  gap: var(--space-1);
   align-items: center;
   justify-content: flex-end;
 }
@@ -14,11 +17,16 @@
 /* The row stays one 28 px line: the icon and the word sit left of the number. */
 .low {
   display: inline-flex;
-  gap: var(--space-2);
+  flex-shrink: 0;
+  gap: var(--space-1);
   align-items: center;
   color: var(--color-severity-warning);
   font-family: var(--font-sans);
   font-size: var(--text-xs);
   font-weight: var(--weight-bold);
   letter-spacing: var(--tracking-caps);
+}
+
+.low > svg {
+  flex-shrink: 0;
 }

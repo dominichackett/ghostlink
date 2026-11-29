@@ -202,6 +202,9 @@ describe("InventoryPanel markup (Req 8.2, 8.3, 8.4)", () => {
     expect(flat).toContain("80.0 yd³");
     expect(flat).toContain("150.0 yd³");
     expect(flat).toContain("LOW");
+    // The low mark carries its warning icon, one in the whole table because only one level is low (Req 44.1).
+    expect(out.match(/<svg\b/g) ?? []).toHaveLength(1);
+    expect(out).toMatch(/<span class="[^"]*low[^"]*"><svg\b/);
   });
 
   it("renders the loading, error, empty and offline states", () => {

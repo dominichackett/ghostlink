@@ -340,11 +340,11 @@ Rules that apply to every task:
     - Extend `tests/ui/screen-reader-copy.test.ts` so `yd³` is spoken as "cubic yards"
     - _Requirements: 10.7, 13.8_
 
-- [~] 15. Checkpoint - All code and tests
+- [x] 15. Checkpoint - All code and tests
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 16. Playwright baselines
-  - [~] 16.1 Regenerate the baselines that show tonnes
+  - [x] 16.1 Regenerate the baselines that show tonnes
     - Run `npm run worklets`, then update only the affected specs with `npx playwright test <spec files> --update-snapshots` for the Driver projects (`driver-day-portrait`, `driver-night-portrait`, `driver-day-landscape`, `driver-night-landscape`) and the Dashboard projects (`dash-dark`, `dash-light`, `dash-dark-compact`, `dash-light-compact`) as each spec applies
     - Expected changes: `driver/haul-entry`, `driver/main`, new `driver/plant-picker`, `dashboard/alerts-inventory-logs`, `dashboard/console-shell`, `dashboard/console-layout` and `dashboard/fleet-map-frames` if they show a haul volume, stockpile or changed label, and `dashboard/settings` if it shows a `yd³` field
     - Run `git status` and `git diff --stat` and review each changed image. Revert any baseline that changed for a reason other than the unit or label change. Keep committed baselines of unchanged screens

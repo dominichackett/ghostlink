@@ -345,6 +345,14 @@ test.describe("inventory panel", () => {
     expect(rows[2]![1]).toBe("NO LEVEL");
     expect(rows[2]![2]).toBe("180.0 yd³");
     await expect(gridRows(page, "Inventory").first().locator("svg")).toHaveCount(1); // the LOW icon
+    // The icon is not shrunk to zero width and not clipped by its cell, which clips its overflow at the left (Req 44.1).
+    const box = await gridRows(page, "Inventory").first().evaluate((r) => {
+      const s = r.querySelector("svg")!.getBoundingClientRect();
+      const c = r.querySelector("svg")!.closest('[role="gridcell"]')!.getBoundingClientRect();
+      return { width: s.width, clipped: c.left - s.left };
+    });
+    expect(box.width).toBeGreaterThan(0);
+    expect(box.clipped).toBeLessThanOrEqual(0);
     await expect(inventoryPanel(page)).toContainText(/UPDATED \d\d:\d\d:\d\d/);
   });
 });
