@@ -280,6 +280,11 @@ export function haulSourceMissingMessage(): string {
   return "Source is not selected. Select the source quarry, then tap Confirm.";
 }
 
+/** Plant picker confirmed without a Destination Plant (haul-cubic-yards Req 11.1, 11.2). Nothing is sent. */
+export function plantMissingMessage(): string {
+  return "Plant is not selected. Select the destination plant, then tap Confirm.";
+}
+
 // Pour Complete Entry Screen (task 18.5; Req 35.2, 35.10, 35.15).
 export const pourLabels = {
   title: "POUR COMPLETE",

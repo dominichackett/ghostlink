@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 import {
   validateEntry,
-  validateScaleTicket,
+  validateLoadTicket,
   validateHaulEntry,
   parseTonnageTenths,
   prefillTenths,
@@ -10,12 +10,10 @@ import {
 } from "../../src/driver/haul-validation";
 import { MAX_SCALE_TICKET_LEN } from "../../src/protocol/constants";
 import { encodeLoadedPayload, decodeLoadedPayload } from "../../src/protocol/loaded-payload";
-
 // Independent oracle: tenths are accepted iff 1..65535 and within inclusive bounds.
 const fmt = (tenths: number) => `${Math.floor(tenths / 10)}.${tenths % 10}\u00a0yd³`; // formatQuantity uses a no-break space
 const oracle = (t: number, min: number | null, max: number | null) =>
   Number.isInteger(t) && t >= 1 && t <= 65535 && (min === null || t >= min) && (max === null || t <= max);
-
 const boundsArb = fc
   .tuple(fc.integer({ min: 1, max: 65535 }), fc.integer({ min: 1, max: 65535 }))
   .map(([a, b]) => ({ min: Math.min(a, b), max: Math.max(a, b) }));
@@ -24,9 +22,9 @@ const ticketChars = "ABCxyz019-";
 const ticketArb = fc.string({ unit: fc.constantFrom(...ticketChars.split("")), minLength: 0, maxLength: 16 });
 const runs = { numRuns: 200 };
 
-// Feature: radio-kiro, Property 19: Haul entry validation accepts exactly the valid values
-// **Validates: Requirements 12.22, 29.5, 29.10, 29.11**
-describe("Property 19: Haul entry validation accepts exactly the valid values", () => {
+// Feature: haul-cubic-yards, Property 5: Haul Entry acceptance rule
+// **Validates: Requirements 3.4, 3.5, 3.10**
+describe("Feature: haul-cubic-yards, Property 5: Haul Entry acceptance rule", () => {
   it("validateEntry accepts iff the tenths are a positive integer in the inclusive bounds", () => {
     fc.assert(
       fc.property(
@@ -52,7 +50,26 @@ describe("Property 19: Haul entry validation accepts exactly the valid values", 
     );
   });
 
-  it("out-of-range rejection names the entered value and the range with units", () => {
+  it("keypad text is accepted iff it is a decimal with at most one digit that lands in the bounds", () => {
+    const textArb = fc.oneof(
+      fc.tuple(fc.nat(7000), fc.option(fc.integer({ min: 0, max: 9 }), { nil: undefined })).map(([i, d]) => (d === undefined ? `${i}` : `${i}.${d}`)),
+      fc.tuple(fc.nat(999), fc.nat(99)).map(([i, d]) => `${i}.${String(d).padStart(2, "0")}`),
+      fc.string({ unit: fc.constantFrom(..."0123456789.-x ".split("")), maxLength: 8 }),
+    );
+    fc.assert(
+      fc.property(textArb, optBound, optBound, (text, min, max) => {
+        const m = /^(\d+)(?:\.(\d?))?$/.exec(text.trim());
+        const expectedTenths = m ? Number(m[1]) * 10 + Number(m[2] ?? 0) : Number.NaN;
+        const r = validateEntry(parseTonnageTenths(text), { minTenths: min, maxTenths: max });
+        expect(r.ok).toBe(Number.isNaN(expectedTenths) ? false : oracle(expectedTenths, min, max));
+      }),
+      runs,
+    );
+    expect(parseTonnageTenths("18.55")).toBeNaN();
+    expect(parseTonnageTenths("18.5")).toBe(185);
+  });
+
+  it("an out-of-bounds rejection names the entered value and the violated bound in yd³", () => {
     fc.assert(
       fc.property(boundsArb, fc.integer({ min: 1, max: 65535 }), ({ min, max }, t) => {
         fc.pre(t < min || t > max);
@@ -90,7 +107,7 @@ describe("Property 19: Haul entry validation accepts exactly the valid values", 
     );
   });
 
-  it("boundsFromTons converts config tonnes to inclusive tenths", () => {
+  it("boundsFromTons converts config yd³ values to inclusive tenths", () => {
     fc.assert(
       fc.property(fc.integer({ min: 1, max: 3000 }), fc.integer({ min: 1, max: 3000 }), (a, b) => {
         const [lo, hi] = [Math.min(a, b), Math.max(a, b)];
@@ -100,7 +117,7 @@ describe("Property 19: Haul entry validation accepts exactly the valid values", 
     );
   });
 
-  it("validateScaleTicket accepts exactly 0-16 characters of letters, digits and hyphen", () => {
+  it("validateLoadTicket accepts exactly 0-16 characters of letters, digits and hyphen", () => {
     expect(MAX_SCALE_TICKET_LEN).toBe(16);
     fc.assert(
       fc.property(
@@ -111,7 +128,7 @@ describe("Property 19: Haul entry validation accepts exactly the valid values", 
         ),
         (s) => {
           const expected = s.length <= 16 && [...s].every((c) => /[A-Za-z0-9-]/.test(c));
-          const r = validateScaleTicket(s);
+          const r = validateLoadTicket(s);
           expect(r.ok).toBe(expected);
           if (!r.ok) {
             expect(["TOO_LONG", "BAD_CHARACTER"]).toContain(r.error);
@@ -123,48 +140,12 @@ describe("Property 19: Haul entry validation accepts exactly the valid values", 
     );
   });
 
-  it("scale ticket length boundary: 16 accepted, 17 rejected as TOO_LONG", () => {
-    expect(validateScaleTicket("A".repeat(16)).ok).toBe(true);
-    const r = validateScaleTicket("A".repeat(17));
+  it("load ticket length boundary: 16 accepted, 17 rejected as TOO_LONG", () => {
+    expect(validateLoadTicket("A".repeat(16)).ok).toBe(true);
+    const r = validateLoadTicket("A".repeat(17));
     expect(r.ok).toBe(false);
     expect(r.error).toBe("TOO_LONG");
-    expect(validateScaleTicket("").ok).toBe(true);
-  });
-
-  it("parseTonnageTenths matches an independent parser", () => {
-    fc.assert(
-      fc.property(
-        fc.oneof(
-          fc.tuple(fc.nat(6553), fc.option(fc.integer({ min: 0, max: 9 }), { nil: undefined })).map(([i, d]) => (d === undefined ? `${i}` : `${i}.${d}`)),
-          fc.tuple(fc.nat(999), fc.nat(99)).map(([i, d]) => `${i}.${String(d).padStart(2, "0")}`),
-          fc.string({ unit: fc.constantFrom(..."0123456789.-x ".split("")), maxLength: 8 }),
-        ),
-        (text) => {
-          const m = /^(\d+)(?:\.(\d?))?$/.exec(text.trim());
-          const expected = m ? Number(m[1]) * 10 + Number(m[2] ?? 0) : Number.NaN;
-          const got = parseTonnageTenths(text);
-          if (Number.isNaN(expected)) expect(got).toBeNaN();
-          else expect(got).toBe(expected);
-        },
-      ),
-      runs,
-    );
-    expect(parseTonnageTenths("18.55")).toBeNaN();
-    expect(parseTonnageTenths("18.5")).toBe(185);
-  });
-
-  it("prefillTenths returns the last entered tonnage, otherwise the nominal load", () => {
-    fc.assert(
-      fc.property(
-        fc.option(fc.integer({ min: 1, max: 65535 }), { nil: null }),
-        fc.integer({ min: 1, max: 3000 }),
-        (last, nominalTenths) => {
-          const got = prefillTenths(last, nominalTenths / 10);
-          expect(got).toBe(last ?? nominalTenths);
-        },
-      ),
-      runs,
-    );
+    expect(validateLoadTicket("").ok).toBe(true);
   });
 
   it("an accepted entry encodes as a LOADED payload and decodes to the same tenths and ticket", () => {
@@ -173,12 +154,35 @@ describe("Property 19: Haul entry validation accepts exactly the valid values", 
         const b = { minTenths: min, maxTenths: max };
         const r = validateHaulEntry({ tenths: t, scaleTicket: ticket }, b);
         expect(r.ok).toBe(oracle(t, min, max));
-        // Out-of-range but structurally valid tonnage still encodes (Req 3.17), so ingest has no tonnage 400.
+        // Out-of-bounds but structurally valid volume still encodes (Req 2.4), so ingest has no volume 400.
         const dec = decodeLoadedPayload(encodeLoadedPayload({ volumeTenths: t, loadTicket: ticket }));
         expect(dec.ok).toBe(true);
         if (dec.ok) expect(dec.value).toEqual({ volumeTenths: t, loadTicket: ticket });
       }),
       runs,
     );
+  });
+});
+
+// Feature: haul-cubic-yards, Property 6: Haul Entry prefill rule
+// **Validates: Requirements 3.3**
+describe("Feature: haul-cubic-yards, Property 6: Haul Entry prefill rule", () => {
+  it("prefillTenths returns the stored last haul volume, else the Nominal Load in tenths, else null", () => {
+    fc.assert(
+      fc.property(
+        fc.option(fc.integer({ min: 1, max: 65535 }), { nil: null }),
+        fc.option(fc.integer({ min: 1, max: 3000 }), { nil: null }),
+        (last, nominalTenths) => {
+          const got = prefillTenths(last, nominalTenths === null ? null : nominalTenths / 10);
+          expect(got).toBe(last ?? nominalTenths);
+        },
+      ),
+      runs,
+    );
+  });
+
+  it("an absent Nominal Load (undefined) gives null when nothing is stored", () => {
+    expect(prefillTenths(null, undefined)).toBeNull();
+    expect(prefillTenths(null, null)).toBeNull();
   });
 });

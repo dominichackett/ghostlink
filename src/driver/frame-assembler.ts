@@ -55,9 +55,12 @@ export interface BeaconInput {
 export class FrameAssembler {
   constructor(private readonly deps: AssemblerDeps) {}
 
-  /** `EN_ROUTE`, `DUMPED_AT_HOPPER`, `RETURNING` (Req 5.2, 5.3). */
-  buildStatus(status: PlainStatus): Promise<AssembledFrame> {
-    return this.build(status, new Uint8Array(0));
+  /**
+   * `EN_ROUTE`, `DUMPED_AT_HOPPER`, `RETURNING` (Req 5.2, 5.3). The Plant Picker passes the route it has just chosen so
+   * the frame carries it while the stored route stays as it was until the frame is handed over (haul-cubic-yards Req 11.2, 11.5).
+   */
+  buildStatus(status: PlainStatus, route?: { source: number; destination: number }): Promise<AssembledFrame> {
+    return this.build(status, new Uint8Array(0), { source: route?.source, destination: route?.destination });
   }
 
   /**
@@ -101,7 +104,7 @@ export class FrameAssembler {
   private async build(
     status: StatusCodeValue,
     payload: Uint8Array,
-    opts: { source?: number } = {},
+    opts: { source?: number; destination?: number } = {},
   ): Promise<AssembledFrame> {
     const fix = await this.deps.geo.getFix();
     return this.assemble(status, payload, fix, opts);
@@ -112,7 +115,7 @@ export class FrameAssembler {
     status: StatusCodeValue,
     payload: Uint8Array,
     fix: GpsFix | null,
-    opts: { source?: number },
+    opts: { source?: number; destination?: number },
   ): AssembledFrame {
     const { session, now } = this.deps;
     const callSign = session.getCallSign();
@@ -126,7 +129,7 @@ export class FrameAssembler {
       {
         callSign,
         source: opts.source ?? route?.source ?? 0,
-        destination: route?.destination ?? 0,
+        destination: opts.destination ?? route?.destination ?? 0,
         status,
         lat,
         lon,

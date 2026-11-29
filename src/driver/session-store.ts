@@ -5,7 +5,9 @@ import { MAX_SEQ } from "../protocol/constants";
 
 export const CALL_SIGN_KEY = "ghostlink_call_sign";
 export const ROUTE_KEY = "ghostlink_route";
-export const LAST_TONNAGE_KEY = "ghostlink_last_tonnage";
+export const LAST_HAUL_VOLUME_KEY = "ghostlink_last_haul_volume";
+/** Key of the former tonne entry. It is removed at startup and never read (haul-cubic-yards Req 2.7). */
+export const LEGACY_LAST_TONNAGE_KEY = "ghostlink_last_tonnage";
 export const BEACON_PAUSED_KEY = "ghostlink_beacon_paused";
 export const SEQ_KEY_PREFIX = "ghostlink_seq_";
 
@@ -24,7 +26,18 @@ export interface Route {
 }
 
 export class SessionStore {
-  constructor(private readonly storage: KeyValueStorage) {}
+  /**
+   * Removes the former `ghostlink_last_tonnage` entry once, here at startup, and never parses it: a tonne value must not
+   * prefill a cubic yard field (haul-cubic-yards Req 2.6, 2.7). Only that one key is touched. Call sign, route, outbox,
+   * tickets and sequence numbers stay as they are.
+   */
+  constructor(private readonly storage: KeyValueStorage) {
+    try {
+      storage.removeItem(LEGACY_LAST_TONNAGE_KEY);
+    } catch {
+      // Storage that refuses a removal still works for the new key. The old value is never read.
+    }
+  }
 
   getCallSign(): string | null {
     const v = this.storage.getItem(CALL_SIGN_KEY);
@@ -56,9 +69,9 @@ export class SessionStore {
     this.storage.setItem(ROUTE_KEY, JSON.stringify({ source: route.source, destination: route.destination }));
   }
 
-  /** Last Net Tonnage in tenths entered for this call sign, or null (Req 29.3). */
-  getLastTonnageTenths(callSign: string): number | null {
-    const raw = this.storage.getItem(LAST_TONNAGE_KEY);
+  /** Last haul volume in tenths of a cubic yard entered for this call sign, or null (Req 29.3; haul-cubic-yards Req 2.6). */
+  getLastHaulVolumeTenths(callSign: string): number | null {
+    const raw = this.storage.getItem(LAST_HAUL_VOLUME_KEY);
     if (!raw) return null;
     try {
       const v = JSON.parse(raw) as { callSign?: unknown; tenths?: unknown };
@@ -70,8 +83,8 @@ export class SessionStore {
     }
   }
 
-  setLastTonnageTenths(callSign: string, tenths: number): void {
-    this.storage.setItem(LAST_TONNAGE_KEY, JSON.stringify({ callSign, tenths }));
+  setLastHaulVolumeTenths(callSign: string, tenths: number): void {
+    this.storage.setItem(LAST_HAUL_VOLUME_KEY, JSON.stringify({ callSign, tenths }));
   }
 
   isBeaconPaused(): boolean {

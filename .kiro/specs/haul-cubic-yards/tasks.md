@@ -131,134 +131,134 @@ Rules that apply to every task:
 - [x] 6. Checkpoint - Migrations and cutover storage
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 7. Ingest: haul volume check and pre-cutover flag
-  - [-] 7.1 Extend the alert helpers
+- [x] 7. Ingest: haul volume check and pre-cutover flag
+  - [x] 7.1 Extend the alert helpers
     - In `src/server/agent/alerts.ts` let `TonnageReviewInput` carry `preCutover: true` as an alternative to `reportedTenths`, `minTenths` and `maxTenths`
     - Add `hasPreCutoverReview(repo, loadedFrameId)` beside `hasTonnageReview` (true when a `TONNAGE_REVIEW` alert on that frame has `detail.preCutover === true`)
     - Add `raiseDumpUnrouted(repo, input, events)` that inserts one `DUMP_UNROUTED` alert keyed by Frame ID with `detail { sourceCode, destCode }`, relying on the `uq_alerts_type_frame` index
     - _Requirements: 2.5, 12.2, 12.3, 12.4_
 
-  - [-] 7.2 Flag pre-cutover and out-of-bounds `LOADED` frames at ingest
+  - [x] 7.2 Flag pre-cutover and out-of-bounds `LOADED` frames at ingest
     - In `src/server/ingest/ingest-service.ts` rename `checkTonnage` to `checkHaulVolume` (reads `volumeTenths`) and add `isPreCutover(frame, cfg)` comparing the frame timestamp with `cfg.derived.haulUnitCutoverAt`
     - Check pre-cutover first. When true, store the frame with `volumeInBounds = null` and raise the Haul Review Alert with `{ preCutover: true }` in the same transaction. Otherwise keep the out-of-bounds rule (accept, store, alert, HTTP 200)
     - The agent layer must not read the cutover time or compare timestamps
     - Update `tests/server/ingest-service.test.ts` for the renames and add a pre-cutover example using the fixture helper
     - _Requirements: 2.5, 4.1, 4.2, 4.3_
 
-  - [-]* 7.3 Write property test for out-of-bounds haul volume at ingest
+  - [x]* 7.3 Write property test for out-of-bounds haul volume at ingest
     - Rename `tests/server/out-of-bounds-tonnage.property.test.ts` to `out-of-bounds-haul-volume.property.test.ts` and cover every `volumeTenths` from 0 to 65535
     - **Property 11: Out-of-bounds Haul Volume is accepted and flagged, never rejected**
     - **Validates: Requirements 4.1, 4.2, 4.3, 14.3**
 
-- [ ] 8. Crew Agent: haul volume decision, unrouted dumps, corrections
-  - [-] 8.1 Replace `decideTonnage` with `decideHaulVolume`
+- [x] 8. Crew Agent: haul volume decision, unrouted dumps, corrections
+  - [x] 8.1 Replace `decideTonnage` with `decideHaulVolume`
     - In `src/server/agent/inventory.ts` return `ENTERED`, `ESTIMATED` or `PRE_CUTOVER` as in the design. `PRE_CUTOVER` is chosen only from `hasPreCutoverReview` on the linked frame
     - In `onDumpedAtHopper`, when the decision is `PRE_CUTOVER`, write no `tonnage_log` row, call no `addInventory`, publish no event, and leave the alert unresolved
     - Rename `TonnageDecision` to `HaulVolumeDecision` and update the callers
     - _Requirements: 2.5, 4.4, 4.5, 5.1, 5.2, 5.3, 6.1_
 
-  - [-] 8.2 Raise `DUMP_UNROUTED` when the aggregate or plant is unknown
+  - [x] 8.2 Raise `DUMP_UNROUTED` when the aggregate or plant is unknown
     - In `onDumpedAtHopper`, when `aggregateForSource` or `plantForDestination` is undefined, call `raiseDumpUnrouted` inside the ingest transaction, write no Haul Log entry and no Stockpile change, then return. Collect the broadcast event and publish only after commit
     - Keep the frame row stored, the load status recorded and the open `LOADED` frame consumed before the check
     - Raise no alert for a quarry source and a plant destination
     - _Requirements: 12.1, 12.2, 12.3, 12.4, 12.8, 12.9, 5.7_
 
-  - [-]* 8.3 Write property test for pre-cutover frames
+  - [x]* 8.3 Write property test for pre-cutover frames
     - Create `tests/server/pre-cutover-haul.property.test.ts` using `withHaulUnitCutoverAt`
     - **Property 8: Pre-cutover `LOADED` frame adds nothing and is flagged**
     - **Validates: Requirements 2.5, 4.4, 4.5, 5.2, 6.1**
 
-  - [-]* 8.4 Write property test for stockpile and Haul Log agreement
+  - [x]* 8.4 Write property test for stockpile and Haul Log agreement
     - Extend `tests/server/inventory.property.test.ts`
     - **Property 9: Stockpile equals the sum of its Haul Log entries**
     - **Validates: Requirements 5.1, 5.2, 5.3, 6.1**
 
-  - [-]* 8.5 Write property test for re-ingest idempotence
+  - [x]* 8.5 Write property test for re-ingest idempotence
     - Extend `tests/server/ingest-idempotence.property.test.ts`
     - **Property 10: Re-ingesting a frame changes the Stockpile once**
     - **Validates: Requirements 5.1, 5.2**
 
-  - [-]* 8.6 Write property test for unrouted dumps writing nothing
+  - [x]* 8.6 Write property test for unrouted dumps writing nothing
     - Create `tests/server/dump-unrouted.property.test.ts`
     - **Property 14: Unrouted `DUMPED_AT_HOPPER` writes no Haul Log entry or Stockpile change**
     - **Validates: Requirements 12.1, 12.2**
 
-  - [-]* 8.7 Write property test for one Unrouted Dump Alert per Frame ID
+  - [x]* 8.7 Write property test for one Unrouted Dump Alert per Frame ID
     - In `tests/server/dump-unrouted.property.test.ts`
     - **Property 15: At most one Unrouted Dump Alert per Frame ID**
     - **Validates: Requirements 12.3**
 
-  - [-]* 8.8 Write property test that routed dumps raise no alert
+  - [x]* 8.8 Write property test that routed dumps raise no alert
     - In `tests/server/dump-unrouted.property.test.ts`
     - **Property 16: A routed `DUMPED_AT_HOPPER` never raises an Unrouted Dump Alert**
     - **Validates: Requirements 12.9**
 
-  - [-]* 8.9 Write unit tests for the unrouted and pre-cutover cases
+  - [x]* 8.9 Write unit tests for the unrouted and pre-cutover cases
     - In `tests/server/inventory.test.ts` cover the Unrouted Dump Alert for no destination, a non-plant destination, no source, a non-quarry source and a duplicate frame, the unrouted-and-pre-cutover case, and the `decideHaulVolume` cases (linked and clean, linked with a pre-cutover alert, not linked). Use the fixture config only
     - _Requirements: 12.1, 12.3, 12.8, 14.4_
 
-  - [-] 8.10 Move corrections and low-stock text to haul volume wording
+  - [x] 8.10 Move corrections and low-stock text to haul volume wording
     - In `src/server/agent/corrections.ts` route error messages through the renamed `haulVolumeMessages` and `alert-text.ts` functions so they say "haul volume" and `yd³`. Logic, `tonnageBoundsTenths` and `MAX_TENTHS` stay
     - Make the low-stock alert text in `src/copy/alert-text.ts` state level and threshold in `yd³`
     - Confirm `GET /api/inventory` and `GET /api/reports` return tenths and state `yd³` in their descriptions
     - Update `tests/server/corrections.test.ts` and `tests/server/low-stock.property.test.ts` unit literals
     - _Requirements: 5.5, 5.8, 6.5, 7.5, 7.6, 7.9, 10.6_
 
-  - [-]* 8.11 Write property test for correction stockpile difference
+  - [x]* 8.11 Write property test for correction stockpile difference
     - Extend `tests/server/tonnage-correction.property.test.ts`
     - **Property 12: Haul Volume Correction changes the Stockpile by exactly the difference**
     - **Validates: Requirements 7.2, 7.4, 14.2**
 
-  - [-]* 8.12 Write property test for rejected corrections
+  - [x]* 8.12 Write property test for rejected corrections
     - Extend `tests/server/correction-validation.property.test.ts`
     - **Property 13: Invalid or out-of-bounds Haul Volume Correction changes nothing**
     - **Validates: Requirements 7.5**
 
-- [~] 9. Checkpoint - Server logic
+- [x] 9. Checkpoint - Server logic
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 10. Driver App logic
-  - [~] 10.1 Rename haul validation to haul volume
+  - [-] 10.1 Rename haul validation to haul volume
     - In `src/driver/haul-validation.ts` rename `TonnageBoundsTenths` to `HaulVolumeBoundsTenths`, `TonnageError` to `HaulVolumeError`, `validateScaleTicket` to `validateLoadTicket`, and use `haulVolumeMessages`. Keep `boundsFromTons` and the tenths arithmetic
     - Update `tests/driver/haul-validation.test.ts` for the new names and `yd³` text
     - _Requirements: 3.4, 3.5, 3.6, 3.10_
 
-  - [ ]* 10.2 Write property test for the haul entry acceptance rule
+  - [-]* 10.2 Write property test for the haul entry acceptance rule
     - Rename `tests/driver/haul-validation.property.test.ts` content to the new names and unit text
     - **Property 5: Haul Entry acceptance rule**
     - **Validates: Requirements 3.4, 3.5, 3.10**
 
-  - [ ]* 10.3 Write property test for the haul entry prefill rule
+  - [-]* 10.3 Write property test for the haul entry prefill rule
     - In `tests/driver/haul-validation.property.test.ts`
     - **Property 6: Haul Entry prefill rule**
     - **Validates: Requirements 3.3**
 
-  - [~] 10.4 Store the last haul volume under the new key
+  - [-] 10.4 Store the last haul volume under the new key
     - In `src/driver/session-store.ts` replace `LAST_TONNAGE_KEY` with `LAST_HAUL_VOLUME_KEY = "ghostlink_last_haul_volume"` and rename the getter and setter. Remove the old `ghostlink_last_tonnage` key once at startup and never parse it
     - Update `tests/driver/session-store.test.ts` to assert the new key and that the old key is never read as a haul volume
     - _Requirements: 2.6, 2.7_
 
-  - [~] 10.5 Use haul volume in the Haul Entry controller path
+  - [-] 10.5 Use haul volume in the Haul Entry controller path
     - In `src/driver/ui/driver-controller.ts` use the renamed payload fields and session methods in `haulEntryDefaults` and `confirmHaulEntry`. Persist the volume only after the frame is handed to the Transport Selector, and store the selected source as the route source when no route is stored
     - Update `src/driver/frame-assembler.ts` types if needed
     - _Requirements: 3.1, 3.3, 3.7, 3.8, 11.4_
 
-  - [~] 10.6 Add the plant picker gate and confirm path
+  - [-] 10.6 Add the plant picker gate and confirm path
     - In `driver-controller.ts` make the `DUMPED_AT_HOPPER` branch of `tapStatus` return `{ kind: "open", screen: "plantPicker" }` when the route has no destination or its source is not `TAPANA_QTZ` or `MARACAS_LMS`, otherwise send at once
     - Add `plantPickerDefaults()` and `confirmPlantPicker({ source, destination })`: on confirm store the route and send through the existing `buildStatus`/`transmit` path, and keep the stored route unchanged on cancel or a failed send
     - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.6_
 
-  - [ ]* 10.7 Write property test for the plant picker gate
+  - [-]* 10.7 Write property test for the plant picker gate
     - Create `tests/driver/plant-picker.property.test.ts`
     - **Property 17: Plant Picker gate agrees with the stored route**
     - **Validates: Requirements 11.1, 11.6**
 
-  - [ ]* 10.8 Write property test for plant picker confirm and cancel
+  - [-]* 10.8 Write property test for plant picker confirm and cancel
     - In `tests/driver/plant-picker.property.test.ts`, including a failing send
     - **Property 18: Plant Picker confirm stores the route and sends; cancel leaves it unchanged**
     - **Validates: Requirements 11.2, 11.3, 11.4, 11.5**
 
-  - [ ]* 10.9 Write unit tests for the controller
+  - [-]* 10.9 Write unit tests for the controller
     - In `tests/driver/driver-controller.test.ts` cover each case of Requirement 11 (no route, non-quarry source, full route, confirm, cancel, failed send) and that `confirmHaulEntry` writes the new storage key
     - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 14.4_
 

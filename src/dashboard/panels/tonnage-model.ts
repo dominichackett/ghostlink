@@ -1,6 +1,6 @@
 // Pure model of the tonnage log (Req 10.3, 10.5, 10.6, 30.12). No React and no browser dependency, so Node tests drive
 // it directly. Tonnage is integer tenths of a tonne.
-import { boundsFromTons, type TonnageBoundsTenths } from "../../driver/haul-validation";
+import { boundsFromTons, type HaulVolumeBoundsTenths } from "../../driver/haul-validation";
 import { DestinationCode, SourceCode } from "../../protocol/types";
 import type { Wire } from "../../server/sync/messages";
 import type { CorrectionTarget } from "./tonnage-correction";
@@ -129,7 +129,7 @@ export function buildAuditRows(audit: readonly Wire[]): AuditRow[] {
 }
 
 /** Tonnage Bounds of the call sign's Vehicle Class in tenths, from the System Configuration (Req 30.9). */
-export function boundsOf(config: TonnageConfig, callSign: string): TonnageBoundsTenths {
+export function boundsOf(config: TonnageConfig, callSign: string): HaulVolumeBoundsTenths {
   const cls = config.callSigns[callSign]?.vehicleClass;
   const vc = cls ? config.vehicleClasses[cls] : undefined;
   return boundsFromTons(vc?.minTons, vc?.maxTons);

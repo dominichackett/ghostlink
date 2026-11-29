@@ -1,9 +1,9 @@
-﻿import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
-  boundsFromTons, parseTonnageTenths, prefillTenths, validateEntry, validateHaulEntry, validateScaleTicket,
+  boundsFromTons, parseTonnageTenths, prefillTenths, validateEntry, validateHaulEntry, validateLoadTicket,
 } from "../../src/driver/haul-validation";
 const bounds = { minTenths: 100, maxTenths: 300 };
-describe("validateEntry (Req 29.5, 29.10)", () => {
+describe("validateEntry (Req 3.4, 3.5, 3.10)", () => {
   it("accepts bounds inclusively", () => {
     expect(validateEntry(100, bounds).ok).toBe(true);
     expect(validateEntry(300, bounds).ok).toBe(true);
@@ -52,7 +52,7 @@ describe("validateEntry (Req 29.5, 29.10)", () => {
     expect(validateEntry(65535, {}).ok).toBe(true);
     expect(validateEntry(65536, {}).ok).toBe(false);
   });
-  it("converts config tonnes to tenths and parses keypad text", () => {
+  it("converts config yd³ values to tenths and parses keypad text", () => {
     expect(boundsFromTons(10, 30.1)).toEqual({ minTenths: 100, maxTenths: 301 });
     expect(boundsFromTons(null, undefined)).toEqual({ minTenths: null, maxTenths: null });
     expect(parseTonnageTenths("18.5")).toBe(185);
@@ -62,16 +62,16 @@ describe("validateEntry (Req 29.5, 29.10)", () => {
     expect(parseTonnageTenths("abc")).toBeNaN();
   });
 });
-describe("validateScaleTicket (Req 29.11)", () => {
+describe("validateLoadTicket (Req 3.6)", () => {
   it("accepts 0-16 letters, digits and hyphens", () => {
-    for (const v of ["", "AB-12", "a".repeat(16)]) expect(validateScaleTicket(v).ok).toBe(true);
+    for (const v of ["", "AB-12", "a".repeat(16)]) expect(validateLoadTicket(v).ok).toBe(true);
   });
   it("rejects 17 characters and other characters", () => {
-    expect(validateScaleTicket("a".repeat(17)).error).toBe("TOO_LONG");
-    expect(validateScaleTicket("AB 12").error).toBe("BAD_CHARACTER");
-    expect(validateScaleTicket("AB_12").ok).toBe(false);
-    expect(validateScaleTicket("AB12\n").ok).toBe(false);
-    expect(validateScaleTicket("AB12").message).toBeUndefined();
+    expect(validateLoadTicket("a".repeat(17)).error).toBe("TOO_LONG");
+    expect(validateLoadTicket("AB 12").error).toBe("BAD_CHARACTER");
+    expect(validateLoadTicket("AB_12").ok).toBe(false);
+    expect(validateLoadTicket("AB12\n").ok).toBe(false);
+    expect(validateLoadTicket("AB12").message).toBeUndefined();
   });
 });
 describe("validateHaulEntry and prefill", () => {
@@ -81,7 +81,7 @@ describe("validateHaulEntry and prefill", () => {
     expect(r.messages).toHaveLength(2);
     expect(validateHaulEntry({ tenths: 185, scaleTicket: "T-1" }, bounds).ok).toBe(true);
   });
-  it("prefills last tonnage, else nominal (Req 29.3)", () => {
+  it("prefills the last haul volume, else the Nominal Load (Req 3.3)", () => {
     expect(prefillTenths(185, 20)).toBe(185);
     expect(prefillTenths(null, 20)).toBe(200);
     expect(prefillTenths(null, null)).toBeNull();

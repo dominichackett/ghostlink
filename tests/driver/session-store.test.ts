@@ -13,19 +13,62 @@ describe("SessionStore", () => {
     expect(s.getCallSign()).toBeNull();
   });
 
-  it("round-trips route, tonnage and the paused flag", () => {
+  it("round-trips route, last haul volume and the paused flag", () => {
     const st = memoryStorage();
     const s = new SessionStore(st);
     s.setRoute({ source: 1, destination: 0x20 });
-    s.setLastTonnageTenths("DT-01", 185);
+    s.setLastHaulVolumeTenths("DT-01", 185);
     s.setBeaconPaused(true);
     const again = new SessionStore(st);
     expect(again.getRoute()).toEqual({ source: 1, destination: 0x20 });
-    expect(again.getLastTonnageTenths("DT-01")).toBe(185);
-    expect(again.getLastTonnageTenths("DT-02")).toBeNull();
+    expect(again.getLastHaulVolumeTenths("DT-01")).toBe(185);
+    expect(again.getLastHaulVolumeTenths("DT-02")).toBeNull();
     expect(again.isBeaconPaused()).toBe(true);
-    expect(st.data.has("ghostlink_last_tonnage")).toBe(true);
+    expect(st.data.get("ghostlink_last_haul_volume")).toBe(JSON.stringify({ callSign: "DT-01", tenths: 185 }));
+    expect(st.data.has("ghostlink_last_tonnage")).toBe(false);
     expect(st.data.get("ghostlink_beacon_paused")).toBe("true");
+  });
+
+  it("removes the old ghostlink_last_tonnage key at startup, never reads it, and keeps every other key (Req 2.7)", () => {
+    const st = memoryStorage();
+    const seq = seqKey("DT-01");
+    const kept: Array<[string, string]> = [
+      ["ghostlink_call_sign", "DT-01"],
+      ["ghostlink_route", JSON.stringify({ source: 1, destination: 0x20 })],
+      ["ghostlink_beacon_paused", "false"],
+      [seq, "7"],
+      ["ghostlink_outbox_marker", "x"],
+      ["ghostlink_tickets_marker", "y"],
+    ];
+    for (const [k, v] of kept) st.data.set(k, v);
+    st.data.set("ghostlink_last_tonnage", JSON.stringify({ callSign: "DT-01", tenths: 185 }));
+
+    const s = new SessionStore(st);
+
+    expect(st.data.has("ghostlink_last_tonnage")).toBe(false);
+    expect(s.getLastHaulVolumeTenths("DT-01")).toBeNull();
+    for (const [k, v] of kept) expect(st.data.get(k)).toBe(v);
+    expect(s.getCallSign()).toBe("DT-01");
+    expect(s.getRoute()).toEqual({ source: 1, destination: 0x20 });
+    expect(s.peekSeq("DT-01")).toBe(7);
+    // A second start is a no-op.
+    new SessionStore(st);
+    expect(st.data.size).toBe(kept.length);
+  });
+
+  it("does not read a stored tonne value even when it is put back after startup", () => {
+    const st = memoryStorage();
+    const s = new SessionStore(st);
+    st.data.set("ghostlink_last_tonnage", JSON.stringify({ callSign: "DT-01", tenths: 185 }));
+    expect(s.getLastHaulVolumeTenths("DT-01")).toBeNull();
+  });
+
+  it("starts when the storage refuses the removal", () => {
+    const st = memoryStorage();
+    st.removeItem = () => {
+      throw new Error("denied");
+    };
+    expect(() => new SessionStore(st)).not.toThrow();
   });
 
   it("increments the Sequence Number per call sign, persists it, and wraps 65535 to 0", () => {

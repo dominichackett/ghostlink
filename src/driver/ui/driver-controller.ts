@@ -5,7 +5,7 @@
 // (Req 1.6, 4.1-4.5, 5.1-5.14, 15.1, 15.3, 17.1-17.4, 22.1, 22.9, 24.1-24.10, 25.1-25.8, 33.1-33.3, 33.21, 45.3-45.12)
 
 import { ReturnReason } from "../../protocol/return-reasons";
-import { SourceCode, StatusCode } from "../../protocol/types";
+import { DestinationCode, SourceCode, StatusCode } from "../../protocol/types";
 import type { LoadedPayload, PourCompletePayload } from "../../protocol/types";
 import { TICKET_STATUS_LABEL_KEYS, type TicketStatusLabelKey } from "../../../config/config-schema";
 import { formatLocalTime } from "../../copy/format";
@@ -16,6 +16,7 @@ import {
   configUnavailableMessage,
   gpsNoFix,
   haulSourceMissingMessage,
+  plantMissingMessage,
   statusLabelDisplay,
   statusNotSentMessage,
   vhfReceiptOffMessage,
@@ -33,7 +34,7 @@ import {
   type GpsStatus,
   type WakeLockLike,
 } from "../geo-service";
-import { boundsFromTons, prefillTenths, validateHaulEntry, type TonnageBoundsTenths } from "../haul-validation";
+import { boundsFromTons, prefillTenths, validateHaulEntry, type HaulVolumeBoundsTenths } from "../haul-validation";
 import { Outbox, type OutboxStorage } from "../outbox";
 import { PourEntryStore, pourPrefill, type PourPrefill } from "../pour-entry-store";
 import { pourConfigFrom, validatePourEntry, type PourEntryError } from "../pour-validation";
@@ -148,7 +149,7 @@ export interface DriverViewModel {
   callSignChoices: CallSignChoice[];
   /** False when the stored call sign is not in the config: no button set can be chosen. */
   callSignProvisioned: boolean;
-  vehicle: { kind: VehicleKind; nominalTons: number | null; haulBounds: TonnageBoundsTenths } | null;
+  vehicle: { kind: VehicleKind; nominalTons: number | null; haulBounds: HaulVolumeBoundsTenths } | null;
   /** Buttons of the Vehicle Class in lifecycle order (Req 5.1, 5.11). Empty without a provisioned call sign. */
   buttons: StatusButtonView[];
   /** A Status Transmission is in progress: the only reason buttons are disabled besides `audioFault` (Req 5.7). */
@@ -221,7 +222,46 @@ const EMPTY_VIEW: DriverViewModel = {
 
 // --- Actions ------------------------------------------------------------------------------------------------------
 
-export type OpenScreen = "haulEntry" | "pourEntry" | "noTicketNotice";
+export type OpenScreen = "haulEntry" | "plantPicker" | "pourEntry" | "noTicketNotice";
+
+/** Quarry source codes a route may hold when `DUMPED_AT_HOPPER` is sent at once (haul-cubic-yards Req 11.5). */
+const QUARRY_SOURCES: readonly number[] = [SourceCode.TAPANA_QTZ, SourceCode.MARACAS_LMS];
+/** The six Destination Plants (haul-cubic-yards Req 11.1), in code order. */
+const DESTINATION_PLANTS: readonly number[] = Object.entries(DestinationCode)
+  .filter(([name]) => name !== "DOWNLINK")
+  .map(([, code]) => code as number);
+
+/** Whether `route` can carry a `DUMPED_AT_HOPPER` frame: a quarry source and a Destination Plant (Req 11.1, 11.5, 11.6). */
+export function isDumpRoute(route: Route | null): route is Route {
+  return route !== null && QUARRY_SOURCES.includes(route.source) && DESTINATION_PLANTS.includes(route.destination);
+}
+
+/** Starting values of the Plant Picker, read when `DUMPED_AT_HOPPER` was tapped without a complete route (Req 11.1, 11.5). */
+export interface PlantPickerDefaults {
+  callSign: string;
+  /** Stored quarry source, or null when the route is absent or its source is not a quarry. */
+  source: number | null;
+  /** True when the screen must also ask for the quarry (Req 11.5). */
+  needsSource: boolean;
+  /** Stored Destination Plant, or null when the route has none. */
+  destination: number | null;
+  /** The six Destination Plant codes. The screen shows their names. */
+  plants: readonly number[];
+  /** The quarry codes offered when `needsSource` is true. */
+  quarries: readonly number[];
+}
+
+export interface PlantPickerInput {
+  /** Chosen quarry. Optional when the stored route already has one. */
+  source?: number | null;
+  /** Chosen Destination Plant. */
+  destination: number | null;
+}
+
+export type PlantPickerResult =
+  | StatusTapResult
+  /** Nothing was sent and the route is unchanged. Each message names the missing choice (Req 11.1, 11.5). */
+  | { kind: "invalid"; destination?: string; source?: string };
 
 /** Starting values of the Pour Complete Entry Screen, read when `POUR_COMPLETE` was tapped (Req 35.3, 35.14, 35.18). */
 export interface PourEntryDefaults {
@@ -253,15 +293,15 @@ export type PourConfirmResult =
 
 export interface HaulEntryDefaults {
   callSign: string;
-  /** Prefill in tenths of a tonne, or null when there is neither a last entry nor a nominal load. */
+  /** Prefill in tenths of a cubic yard, or null when there is neither a last entry nor a nominal load. */
   tenths: number | null;
   /** Source code of the stored route, or null when no route is stored. */
   source: number | null;
-  bounds: TonnageBoundsTenths;
+  bounds: HaulVolumeBoundsTenths;
 }
 
 export interface HaulEntryInput {
-  /** Entered Net Tonnage in tenths, null when the entry is empty. */
+  /** Entered haul volume in tenths of a cubic yard, null when the entry is empty. */
   tenths: number | null;
   scaleTicket: string;
   source: number | null;
@@ -625,6 +665,10 @@ export class DriverController {
     const kind = cfg.callSigns[callSign].kind;
     if (code === StatusCode.LOADED && kind === "DUMP") return { kind: "open", screen: "haulEntry" };
     if (code === StatusCode.POUR_COMPLETE) return this.openPour(callSign);
+    // A dump without a quarry source and a Destination Plant cannot be booked: ask first, send nothing (Req 11.1, 11.5).
+    if (code === StatusCode.DUMPED_AT_HOPPER && kind === "DUMP" && !isDumpRoute(m.session.getRoute())) {
+      return { kind: "open", screen: "plantPicker" };
+    }
 
     switch (code) {
       case StatusCode.ARRIVED_ON_SITE:
@@ -644,7 +688,7 @@ export class DriverController {
     }
   }
 
-  /** Haul Entry confirm (18.2): sends `LOADED` with the tonnage payload and the chosen source (Req 29.7-29.9). */
+  /** Haul Entry confirm (18.2): sends `LOADED` with the haul volume payload and the chosen source (Req 29.7-29.9). */
   sendLoaded(payload: LoadedPayload, source?: number): Promise<StatusTapResult> {
     const m = this.m;
     if (!m) return Promise.resolve({ kind: "ignored", reason: "NO_CALL_SIGN" });
@@ -652,7 +696,7 @@ export class DriverController {
   }
 
   /**
-   * Starting values of the Haul Entry Screen: the last tonnage entered for this call sign, else the nominal load, and
+   * Starting values of the Haul Entry Screen: the last haul volume entered for this call sign, else the nominal load, and
    * the source of the stored route (Req 29.3, 29.4). Null when there is no call sign or the vehicle is not a dump truck.
    */
   haulEntryDefaults(): HaulEntryDefaults | null {
@@ -664,7 +708,7 @@ export class DriverController {
     if (!c || c.kind !== "DUMP") return null;
     return {
       callSign,
-      tenths: prefillTenths(m.session.getLastTonnageTenths(callSign), c.nominalTons),
+      tenths: prefillTenths(m.session.getLastHaulVolumeTenths(callSign), c.nominalTons),
       source: m.session.getRoute()?.source ?? null,
       bounds: boundsFromTons(c.minTons, c.maxTons),
     };
@@ -673,8 +717,10 @@ export class DriverController {
   /**
    * Haul Entry confirm (Req 29.6-29.12). Invalid values send nothing and return the messages (Req 29.10, 29.11).
    * A valid entry is sent as `LOADED` with the chosen source. Only after the frame was handed to the Transport Selector
-   * is the tonnage stored as `ghostlink_last_tonnage`, and a source that differs from the stored route becomes the
-   * source of the route (the destination is kept). A failed send persists nothing.
+   * is the haul volume stored as `ghostlink_last_haul_volume` (haul-cubic-yards Req 3.7, 3.8). The chosen source becomes
+   * the source of the route: it replaces a different stored source and keeps the destination, and with no route stored
+   * it creates one with destination 0, which still asks for a plant at `DUMPED_AT_HOPPER` (Req 11.4). A failed send
+   * persists nothing.
    */
   async confirmHaulEntry(input: HaulEntryInput): Promise<HaulConfirmResult> {
     const m = this.m;
@@ -694,9 +740,64 @@ export class DriverController {
     const tenths = input.tenths as number;
     const result = await this.sendLoaded({ volumeTenths: tenths, loadTicket: input.scaleTicket }, source);
     if (result.kind === "sent") {
-      m.session.setLastTonnageTenths(defaults.callSign, tenths);
+      m.session.setLastHaulVolumeTenths(defaults.callSign, tenths);
       const route = m.session.getRoute();
-      if (route && route.source !== source) m.session.setRoute({ source, destination: route.destination });
+      if (!route) m.session.setRoute({ source, destination: 0 });
+      else if (route.source !== source) m.session.setRoute({ source, destination: route.destination });
+      this.refresh();
+    }
+    return result;
+  }
+
+  /**
+   * Starting values of the Plant Picker (haul-cubic-yards Req 11.1, 11.5). Null when there is no call sign or the
+   * vehicle is not a dump truck. The picker is cancelled by closing it: nothing was stored or sent when it opened, so
+   * there is nothing to undo (Req 11.3).
+   */
+  plantPickerDefaults(): PlantPickerDefaults | null {
+    const m = this.m;
+    const cfg = this.config;
+    const callSign = m?.session.getCallSign() ?? null;
+    if (!m || !cfg || !callSign || cfg.callSigns[callSign]?.kind !== "DUMP") return null;
+    const route = m.session.getRoute();
+    const source = route && QUARRY_SOURCES.includes(route.source) ? route.source : null;
+    return {
+      callSign,
+      source,
+      needsSource: source === null,
+      destination: route && DESTINATION_PLANTS.includes(route.destination) ? route.destination : null,
+      plants: DESTINATION_PLANTS,
+      quarries: QUARRY_SOURCES,
+    };
+  }
+
+  /**
+   * Plant Picker confirm (haul-cubic-yards Req 11.2, 11.5). A missing or unknown plant, or a missing quarry when the
+   * stored route has none, sends nothing and returns the message. Otherwise the `DUMPED_AT_HOPPER` frame is built with
+   * the chosen route and handed to the Transport Selector through `transmit`. The route is stored only after that
+   * hand-over, so a failed or ignored send leaves the stored route exactly as it was (Req 11.3, 11.5).
+   */
+  async confirmPlantPicker(input: PlantPickerInput): Promise<PlantPickerResult> {
+    const m = this.m;
+    const defaults = this.plantPickerDefaults();
+    if (!m || !defaults) return { kind: "ignored", reason: "NOT_AVAILABLE" };
+    const destination = input.destination;
+    const source = input.source ?? defaults.source;
+    const destinationOk = destination !== null && DESTINATION_PLANTS.includes(destination);
+    const sourceOk = source !== null && source !== undefined && QUARRY_SOURCES.includes(source);
+    if (!destinationOk || !sourceOk) {
+      return {
+        kind: "invalid",
+        destination: destinationOk ? undefined : plantMissingMessage(),
+        source: sourceOk ? undefined : haulSourceMissingMessage(),
+      };
+    }
+    const route: Route = { source, destination };
+    const result = await this.transmitGuarded(StatusCode.DUMPED_AT_HOPPER, () =>
+      this.buildAndSend(m.assembler.buildStatus(StatusCode.DUMPED_AT_HOPPER, route)),
+    );
+    if (result.kind === "sent") {
+      m.session.setRoute(route);
       this.refresh();
     }
     return result;
@@ -861,7 +962,7 @@ export class DriverController {
   }
 
   /** Bounds and reasons the entry screens validate against (Req 29.5, 35.18). */
-  entryRules(): { haulBounds: TonnageBoundsTenths; pour: ReturnType<typeof pourConfigFrom> } | null {
+  entryRules(): { haulBounds: HaulVolumeBoundsTenths; pour: ReturnType<typeof pourConfigFrom> } | null {
     const cfg = this.config;
     const callSign = this.m?.session.getCallSign();
     if (!cfg || !callSign) return null;

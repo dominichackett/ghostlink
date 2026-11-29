@@ -3,7 +3,7 @@ import { testConfig as systemConfig } from "../fixtures/test-config";
 import { parseFrame } from "../../src/protocol/frame";
 import { StatusCode } from "../../src/protocol/types";
 import { MemoryStorage, STORE } from "../../src/driver/outbox";
-import { CALL_SIGN_KEY, LAST_TONNAGE_KEY, ROUTE_KEY } from "../../src/driver/session-store";
+import { CALL_SIGN_KEY, LAST_HAUL_VOLUME_KEY, ROUTE_KEY } from "../../src/driver/session-store";
 import { CONFIRMATION_MS } from "../../src/driver/feedback-service";
 import type { GeoPositionLike, GeolocationLike } from "../../src/driver/geo-service";
 import type { EventSourceLike } from "../../src/driver/ticket-receiver";
@@ -334,6 +334,8 @@ describe("button sets and tap routing (Req 5.1, 5.2, 5.10-5.13)", () => {
     await h.start();
     expect(await h.c.tapStatus(StatusCode.LOADED)).toEqual({ kind: "open", screen: "haulEntry" });
     expect(h.posts).toHaveLength(0);
+    // With a complete route DUMPED_AT_HOPPER is sent at once (haul-cubic-yards Req 11.6).
+    h.c.setRoute({ source: 1, destination: 0x20 });
     for (const code of [StatusCode.EN_ROUTE, StatusCode.DUMPED_AT_HOPPER, StatusCode.RETURNING]) {
       const r = await h.c.tapStatus(code);
       expect(r.kind).toBe("sent");
@@ -619,7 +621,7 @@ describe("DriverController Haul Entry flow (task 18.2; Req 29.1-29.15)", () => {
   const TAPANA = 1;
   const MARACAS = 2;
 
-  it("prefills the nominal load, then the last tonnage for this call sign, and the source of the stored route (Req 29.3, 29.4)", async () => {
+  it("prefills the Nominal Load, then the last haul volume for this call sign, and the source of the stored route (Req 3.3, 29.4)", async () => {
     const h = setup({ callSign: "TD-01" });
     await h.start();
     expect(h.c.haulEntryDefaults()).toEqual({
@@ -629,10 +631,10 @@ describe("DriverController Haul Entry flow (task 18.2; Req 29.1-29.15)", () => {
       bounds: { minTenths: 80, maxTenths: 240 },
     });
     h.c.setRoute({ source: MARACAS, destination: 3 });
-    h.storage.setItem(LAST_TONNAGE_KEY, JSON.stringify({ callSign: "TD-01", tenths: 185 }));
+    h.storage.setItem(LAST_HAUL_VOLUME_KEY, JSON.stringify({ callSign: "TD-01", tenths: 185 }));
     expect(h.c.haulEntryDefaults()).toMatchObject({ tenths: 185, source: MARACAS });
-    // A last tonnage of another call sign is not used.
-    h.storage.setItem(LAST_TONNAGE_KEY, JSON.stringify({ callSign: "TD-02", tenths: 111 }));
+    // A last haul volume of another call sign is not used.
+    h.storage.setItem(LAST_HAUL_VOLUME_KEY, JSON.stringify({ callSign: "TD-02", tenths: 111 }));
     expect(h.c.haulEntryDefaults()).toMatchObject({ tenths: 160 });
   });
 
@@ -669,11 +671,11 @@ describe("DriverController Haul Entry flow (task 18.2; Req 29.1-29.15)", () => {
     expect(noSource.kind === "invalid" && noSource.source).toContain("Source is not selected");
 
     expect(h.posts).toHaveLength(0);
-    expect(h.storage.getItem(LAST_TONNAGE_KEY)).toBeNull();
+    expect(h.storage.getItem(LAST_HAUL_VOLUME_KEY)).toBeNull();
     expect(h.storage.getItem(ROUTE_KEY)).toBe(before);
   });
 
-  it("sends a valid entry with the chosen source, then persists the tonnage and the changed source (Req 29.7-29.9, 29.15)", async () => {
+  it("sends a valid entry with the chosen source, then persists the haul volume and the changed source (Req 3.7, 3.8, 29.7-29.9)", async () => {
     const h = setup({ callSign: "TD-01" });
     await h.start();
     h.c.setRoute({ source: TAPANA, destination: 3 });
@@ -685,7 +687,7 @@ describe("DriverController Haul Entry flow (task 18.2; Req 29.1-29.15)", () => {
     expect(f.header.source).toBe(MARACAS);
     expect(f.header.destination).toBe(3);
     expect(f.body.payload).toEqual({ volumeTenths: 185, loadTicket: "T-1042" });
-    expect(JSON.parse(h.storage.getItem(LAST_TONNAGE_KEY) as string)).toEqual({ callSign: "TD-01", tenths: 185 });
+    expect(JSON.parse(h.storage.getItem(LAST_HAUL_VOLUME_KEY) as string)).toEqual({ callSign: "TD-01", tenths: 185 });
     expect(JSON.parse(h.storage.getItem(ROUTE_KEY) as string)).toEqual({ source: MARACAS, destination: 3 });
     expect(view(h).route).toEqual({ source: MARACAS, destination: 3 });
     expect(view(h).confirmation?.text).toContain("LOADED");
@@ -705,15 +707,18 @@ describe("DriverController Haul Entry flow (task 18.2; Req 29.1-29.15)", () => {
     await none.start();
     expect((await none.c.confirmHaulEntry({ tenths: 160, scaleTicket: "", source: TAPANA })).kind).toBe("sent");
     expect(statusOf(none.posts[0]).header.source).toBe(TAPANA);
-    expect(none.storage.getItem(ROUTE_KEY)).toBeNull();
-    expect(none.storage.getItem(LAST_TONNAGE_KEY)).not.toBeNull();
+    // With no route the chosen source becomes the route source. The destination stays unset (0), so the Plant Picker
+    // still asks for a plant at DUMPED_AT_HOPPER (haul-cubic-yards Req 11.4).
+    expect(JSON.parse(none.storage.getItem(ROUTE_KEY) as string)).toEqual({ source: TAPANA, destination: 0 });
+    expect(none.storage.getItem(LAST_HAUL_VOLUME_KEY)).not.toBeNull();
+    expect(await none.c.tapStatus(StatusCode.DUMPED_AT_HOPPER)).toEqual({ kind: "open", screen: "plantPicker" });
   });
 
   it("opening and cancelling the screen changes nothing (Req 29.1, 29.12)", async () => {
     const h = setup({ callSign: "TD-01" });
     await h.start();
     h.c.setRoute({ source: TAPANA, destination: 3 });
-    const keys = [ROUTE_KEY, LAST_TONNAGE_KEY, CALL_SIGN_KEY].map((k) => [k, h.storage.getItem(k)]);
+    const keys = [ROUTE_KEY, LAST_HAUL_VOLUME_KEY, CALL_SIGN_KEY].map((k) => [k, h.storage.getItem(k)]);
     expect(await h.c.tapStatus(StatusCode.LOADED)).toEqual({ kind: "open", screen: "haulEntry" });
     h.c.haulEntryDefaults();
     expect(h.posts).toHaveLength(0);
@@ -726,6 +731,195 @@ describe("DriverController Haul Entry flow (task 18.2; Req 29.1-29.15)", () => {
     await h.c.tapStatus(StatusCode.LOADED);
     h.c.haulEntryDefaults();
     expect(view(h).beaconing).toBe("ACTIVE");
+  });
+});
+
+describe("DriverController Plant Picker flow (haul-cubic-yards Req 11.1-11.6)", () => {
+  const TAPANA = 1;
+  const MARACAS = 2;
+  const PLANT_1 = 0x20;
+  const PLANT_4 = 0x23;
+  const dumped = (h: Harness) => h.posts.map(statusOf).filter((f) => f.header.status === StatusCode.DUMPED_AT_HOPPER);
+  const snapshotKeys = (h: Harness) => [ROUTE_KEY, LAST_HAUL_VOLUME_KEY, CALL_SIGN_KEY].map((k) => h.storage.getItem(k));
+
+  it("opens the Plant Picker and sends nothing when no route is stored (Req 11.1)", async () => {
+    const h = setup({ callSign: "TD-01" });
+    await h.start();
+    const tx = h.txBytes.length;
+    expect(await h.c.tapStatus(StatusCode.DUMPED_AT_HOPPER)).toEqual({ kind: "open", screen: "plantPicker" });
+    expect(h.posts).toHaveLength(0);
+    expect(h.txBytes).toHaveLength(tx);
+    expect(h.storage.getItem(ROUTE_KEY)).toBeNull();
+  });
+
+  it("opens the Plant Picker for a non-quarry source, and for a quarry source without a plant (Req 11.1, 11.5)", async () => {
+    const h = setup({ callSign: "TD-01" });
+    await h.start();
+    for (const route of [
+      { source: 0, destination: PLANT_1 },
+      { source: 0x99, destination: PLANT_1 },
+      { source: TAPANA, destination: 0 },
+      { source: TAPANA, destination: 0x99 },
+    ]) {
+      h.c.setRoute(route);
+      expect(await h.c.tapStatus(StatusCode.DUMPED_AT_HOPPER)).toEqual({ kind: "open", screen: "plantPicker" });
+    }
+    expect(h.posts).toHaveLength(0);
+  });
+
+  it("sends at once with one tap while a quarry source and a plant are stored (Req 11.6)", async () => {
+    const h = setup({ callSign: "TD-01" });
+    await h.start();
+    h.c.setRoute({ source: MARACAS, destination: PLANT_4 });
+    expect((await h.c.tapStatus(StatusCode.DUMPED_AT_HOPPER)).kind).toBe("sent");
+    expect(dumped(h)).toHaveLength(1);
+    expect(dumped(h)[0].header).toMatchObject({ source: MARACAS, destination: PLANT_4 });
+  });
+
+  it("offers the six plants, and the quarry only when the stored source is not a quarry (Req 11.1, 11.5)", async () => {
+    const h = setup({ callSign: "TD-01" });
+    await h.start();
+    const none = h.c.plantPickerDefaults();
+    expect(none).toMatchObject({ callSign: "TD-01", source: null, needsSource: true, destination: null });
+    expect(none?.plants).toEqual([0x10, 0x20, 0x21, 0x22, 0x23, 0x24]);
+    expect(none?.quarries).toEqual([TAPANA, MARACAS]);
+
+    h.c.setRoute({ source: MARACAS, destination: 0 });
+    expect(h.c.plantPickerDefaults()).toMatchObject({ source: MARACAS, needsSource: false, destination: null });
+    h.c.setRoute({ source: 0, destination: PLANT_1 });
+    expect(h.c.plantPickerDefaults()).toMatchObject({ source: null, needsSource: true, destination: PLANT_1 });
+
+    const mix = setup({ callSign: "TM-01" });
+    await mix.start();
+    expect(mix.c.plantPickerDefaults()).toBeNull();
+    expect(await mix.c.confirmPlantPicker({ source: TAPANA, destination: PLANT_1 })).toEqual({
+      kind: "ignored",
+      reason: "NOT_AVAILABLE",
+    });
+    expect(mix.posts).toHaveLength(0);
+  });
+
+  it("end to end: no route, tap opens the picker, confirm stores the route and sends with the destination, not 0 (Req 11.2)", async () => {
+    const h = setup({ callSign: "TD-01" });
+    await h.start();
+    expect(await h.c.tapStatus(StatusCode.DUMPED_AT_HOPPER)).toEqual({ kind: "open", screen: "plantPicker" });
+    expect(h.posts).toHaveLength(0);
+
+    const r = await h.c.confirmPlantPicker({ source: TAPANA, destination: PLANT_1 });
+
+    expect(r.kind).toBe("sent");
+    expect(dumped(h)).toHaveLength(1);
+    expect(dumped(h)[0].header).toMatchObject({ source: TAPANA, destination: PLANT_1 });
+    expect(JSON.parse(h.storage.getItem(ROUTE_KEY) as string)).toEqual({ source: TAPANA, destination: PLANT_1 });
+    expect(view(h).route).toEqual({ source: TAPANA, destination: PLANT_1 });
+    // The next dump goes with one tap and the same destination.
+    expect((await h.c.tapStatus(StatusCode.DUMPED_AT_HOPPER)).kind).toBe("sent");
+    expect(dumped(h)).toHaveLength(2);
+    expect(dumped(h)[1].header.destination).toBe(PLANT_1);
+  });
+
+  it("end to end after Haul Entry: the stored source is used and only the plant is asked for (Req 11.4)", async () => {
+    const h = setup({ callSign: "TD-01" });
+    await h.start();
+    expect((await h.c.confirmHaulEntry({ tenths: 160, scaleTicket: "", source: MARACAS })).kind).toBe("sent");
+    expect(await h.c.tapStatus(StatusCode.DUMPED_AT_HOPPER)).toEqual({ kind: "open", screen: "plantPicker" });
+    expect(h.c.plantPickerDefaults()).toMatchObject({ source: MARACAS, needsSource: false });
+
+    expect((await h.c.confirmPlantPicker({ destination: PLANT_4 })).kind).toBe("sent");
+    expect(dumped(h)[0].header).toMatchObject({ source: MARACAS, destination: PLANT_4 });
+    expect(JSON.parse(h.storage.getItem(ROUTE_KEY) as string)).toEqual({ source: MARACAS, destination: PLANT_4 });
+  });
+
+  it("replaces a non-quarry stored source with the chosen quarry (Req 11.5)", async () => {
+    const h = setup({ callSign: "TD-01" });
+    await h.start();
+    h.c.setRoute({ source: 0, destination: PLANT_1 });
+    expect((await h.c.confirmPlantPicker({ source: MARACAS, destination: PLANT_4 })).kind).toBe("sent");
+    expect(dumped(h)[0].header).toMatchObject({ source: MARACAS, destination: PLANT_4 });
+    expect(JSON.parse(h.storage.getItem(ROUTE_KEY) as string)).toEqual({ source: MARACAS, destination: PLANT_4 });
+  });
+
+  it("an incomplete confirm sends nothing, stores nothing and names the missing choice (Req 11.1, 11.5)", async () => {
+    const h = setup({ callSign: "TD-01" });
+    await h.start();
+    const before = snapshotKeys(h);
+
+    const noPlant = await h.c.confirmPlantPicker({ source: TAPANA, destination: null });
+    expect(noPlant).toMatchObject({ kind: "invalid" });
+    expect(noPlant.kind === "invalid" && noPlant.destination).toContain("Plant is not selected");
+    expect(noPlant.kind === "invalid" && noPlant.source).toBeUndefined();
+
+    const notAPlant = await h.c.confirmPlantPicker({ source: TAPANA, destination: 0x99 });
+    expect(notAPlant.kind === "invalid" && notAPlant.destination).toContain("Plant is not selected");
+
+    const noSource = await h.c.confirmPlantPicker({ destination: PLANT_1 });
+    expect(noSource.kind === "invalid" && noSource.source).toContain("Source is not selected");
+    expect(noSource.kind === "invalid" && noSource.destination).toBeUndefined();
+
+    expect(h.posts).toHaveLength(0);
+    expect(snapshotKeys(h)).toEqual(before);
+  });
+
+  it("cancel: opening and reading the defaults changes no stored key and sends nothing (Req 11.3)", async () => {
+    const h = setup({ callSign: "TD-01" });
+    await h.start();
+    h.c.setRoute({ source: 0, destination: PLANT_1 });
+    const before = snapshotKeys(h);
+    expect(await h.c.tapStatus(StatusCode.DUMPED_AT_HOPPER)).toEqual({ kind: "open", screen: "plantPicker" });
+    h.c.plantPickerDefaults();
+    expect(h.posts).toHaveLength(0);
+    expect(snapshotKeys(h)).toEqual(before);
+    expect(view(h).route).toEqual({ source: 0, destination: PLANT_1 });
+  });
+
+  it("a failed send leaves the stored route as it was (Req 11.5)", async () => {
+    const h = setup({ callSign: "TD-01" });
+    await h.start();
+    h.c.setRoute({ source: 0, destination: PLANT_1 });
+    const before = h.storage.getItem(ROUTE_KEY);
+    const put = h.outboxStore.put.bind(h.outboxStore);
+    h.outboxStore.put = async (store, key, value) => {
+      if (store === STORE.outbox) throw new Error("disk full");
+      return put(store, key, value);
+    };
+
+    const r = await h.c.confirmPlantPicker({ source: MARACAS, destination: PLANT_4 });
+
+    expect(r.kind).toBe("failed");
+    expect(h.posts).toHaveLength(0);
+    expect(h.storage.getItem(ROUTE_KEY)).toBe(before);
+    expect(view(h).route).toEqual({ source: 0, destination: PLANT_1 });
+  });
+
+  it("an ignored confirm (busy or audio fault) leaves the stored route as it was", async () => {
+    const h = setup({ callSign: "TD-01", modemTx: { ok: false, reason: "AUDIO_FAULT", detail: "no worklet" } });
+    await h.start();
+    const before = snapshotKeys(h);
+    const r = await h.c.confirmPlantPicker({ source: TAPANA, destination: PLANT_1 });
+    expect(r.kind).toBe("ignored");
+    expect(snapshotKeys(h)).toEqual(before);
+    expect(h.posts).toHaveLength(0);
+  });
+});
+
+describe("DriverController start-up and the old tonnage key (haul-cubic-yards Req 2.6, 2.7)", () => {
+  it("removes ghostlink_last_tonnage once, never prefills from it, and keeps call sign and route", async () => {
+    const h = setup({ callSign: "TD-01" });
+    h.storage.setItem("ghostlink_last_tonnage", JSON.stringify({ callSign: "TD-01", tenths: 185 }));
+    h.storage.setItem(ROUTE_KEY, JSON.stringify({ source: 1, destination: 0x20 }));
+    await h.start();
+    expect(h.storage.getItem("ghostlink_last_tonnage")).toBeNull();
+    expect(h.storage.getItem(CALL_SIGN_KEY)).toBe("TD-01");
+    expect(JSON.parse(h.storage.getItem(ROUTE_KEY) as string)).toEqual({ source: 1, destination: 0x20 });
+    expect(h.c.haulEntryDefaults()).toMatchObject({ tenths: 160 });
+  });
+
+  it("confirmHaulEntry writes ghostlink_last_haul_volume and never ghostlink_last_tonnage", async () => {
+    const h = setup({ callSign: "TD-01" });
+    await h.start();
+    expect((await h.c.confirmHaulEntry({ tenths: 185, scaleTicket: "T-1", source: 1 })).kind).toBe("sent");
+    expect(JSON.parse(h.storage.getItem("ghostlink_last_haul_volume") as string)).toEqual({ callSign: "TD-01", tenths: 185 });
+    expect(h.storage.getItem("ghostlink_last_tonnage")).toBeNull();
   });
 });
 
@@ -836,7 +1030,7 @@ describe("DriverController Pour Complete flow (task 18.5; Req 5.13, 35.1-35.18)"
     const h = setup({ callSign: "TM-01" });
     await h.start();
     await deliver(h);
-    const keys = [ROUTE_KEY, LAST_TONNAGE_KEY, CALL_SIGN_KEY].map((k) => [k, h.storage.getItem(k)]);
+    const keys = [ROUTE_KEY, LAST_HAUL_VOLUME_KEY, CALL_SIGN_KEY].map((k) => [k, h.storage.getItem(k)]);
     const sent = h.posts.length;
     await h.c.tapStatus(StatusCode.POUR_COMPLETE);
     // Cancel is a close in the UI: no controller call. Beacons and the Active Ticket are untouched.

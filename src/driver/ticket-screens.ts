@@ -10,6 +10,7 @@ import { buildDirectionsView, type Destination } from "./directions";
 /** Screens of the Driver App that a status button or a control opens (mirrors `DriverScreenId`). */
 export type TicketScreenId =
   | "haulEntry"
+  | "plantPicker"
   | "pourEntry"
   | "noTicketNotice"
   | "directions"

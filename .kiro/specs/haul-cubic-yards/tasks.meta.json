@@ -235,6 +235,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795976362881
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795977140089
       }
     ],
     "7.2 Flag pre-cutover and out-of-bounds `LOADED` frames at ingest": [
@@ -247,6 +252,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795976364222
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795977141371
       }
     ],
     "8.1 Replace `decideTonnage` with `decideHaulVolume`": [
@@ -259,6 +269,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795976365950
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795977142919
       }
     ],
     "8.2 Raise `DUMP_UNROUTED` when the aggregate or plant is unknown": [
@@ -271,6 +286,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795976366351
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795977143853
       }
     ],
     "8.10 Move corrections and low-stock text to haul volume wording": [
@@ -283,6 +303,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795976373839
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795977151230
       }
     ],
     "9. Checkpoint - Server logic": [
@@ -290,6 +315,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795973313524
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795977157821
       }
     ],
     "10.1 Rename haul validation to haul volume": [
@@ -297,6 +327,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795973313642
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795977164051
       }
     ],
     "10.4 Store the last haul volume under the new key": [
@@ -304,6 +339,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795973313746
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795977166923
       }
     ],
     "10.5 Use haul volume in the Haul Entry controller path": [
@@ -311,6 +351,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795973313859
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795977167991
       }
     ],
     "10.6 Add the plant picker gate and confirm path": [
@@ -318,6 +363,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795973313944
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795977168881
       }
     ],
     "11.1 Update the Haul Entry screen text": [
@@ -570,6 +620,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795976364496
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795977141941
       }
     ],
     "8.3 Write property test for pre-cutover frames": [
@@ -577,6 +632,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795976367380
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795977144863
       }
     ],
     "8.4 Write property test for stockpile and Haul Log agreement": [
@@ -584,6 +644,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795976368346
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795977145967
       }
     ],
     "8.5 Write property test for re-ingest idempotence": [
@@ -591,6 +656,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795976369417
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795977146625
       }
     ],
     "8.6 Write property test for unrouted dumps writing nothing": [
@@ -598,6 +668,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795976369945
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795977147122
       }
     ],
     "8.7 Write property test for one Unrouted Dump Alert per Frame ID": [
@@ -605,6 +680,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795976371363
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795977148627
       }
     ],
     "8.8 Write property test that routed dumps raise no alert": [
@@ -612,6 +692,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795976372242
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795977149147
       }
     ],
     "8.9 Write unit tests for the unrouted and pre-cutover cases": [
@@ -619,6 +704,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795976373337
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795977150291
       }
     ],
     "8.11 Write property test for correction stockpile difference": [
@@ -626,6 +716,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795976375373
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795977152287
       }
     ],
     "8.12 Write property test for rejected corrections": [
@@ -633,6 +728,60 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795976375593
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795977152536
+      }
+    ],
+    "7. Ingest: haul volume check and pre-cutover flag": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795977141531
+      }
+    ],
+    "8. Crew Agent: haul volume decision, unrouted dumps, corrections": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795977151322
+      }
+    ],
+    "10.2 Write property test for the haul entry acceptance rule": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795977165137
+      }
+    ],
+    "10.3 Write property test for the haul entry prefill rule": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795977166068
+      }
+    ],
+    "10.7 Write property test for the plant picker gate": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795977169882
+      }
+    ],
+    "10.8 Write property test for plant picker confirm and cancel": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795977171064
+      }
+    ],
+    "10.9 Write unit tests for the controller": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795977171330
       }
     ]
   }

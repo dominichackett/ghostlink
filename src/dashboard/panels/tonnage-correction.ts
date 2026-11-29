@@ -5,7 +5,7 @@
 // dialog sends it again. A repeat of a submission the server already applied therefore returns the first result and
 // changes nothing (Req 30.7). A 409 means the ID was first recorded for another entry: the first request changed
 // nothing, so the session takes a new ID and the next press of APPLY sends that one (Req 30.19).
-import { parseTonnageTenths, validateEntry, type TonnageBoundsTenths } from "../../driver/haul-validation";
+import { parseTonnageTenths, validateEntry, type HaulVolumeBoundsTenths } from "../../driver/haul-validation";
 import type { Wire } from "../../server/sync/messages";
 import { newCorrectionId } from "../correction-id";
 import type { DashboardApi } from "./api";
@@ -20,7 +20,7 @@ export interface CorrectionTarget {
   /** Current tonnage in tenths, when the dashboard holds the entry. */
   currentTenths: number | null;
   /** Tonnage Bounds of the call sign's Vehicle Class. The server checks them again (Req 30.9). */
-  bounds: TonnageBoundsTenths;
+  bounds: HaulVolumeBoundsTenths;
 }
 
 export interface FieldErrors {
@@ -59,7 +59,7 @@ export interface ValidInput {
 
 /** Client-side checks that mirror the server, with one message per failed rule (Req 30.4, 30.9). */
 export function validateCorrection(
-  tonnageText: string, dispatcher: string, bounds: TonnageBoundsTenths,
+  tonnageText: string, dispatcher: string, bounds: HaulVolumeBoundsTenths,
 ): { ok: true; value: ValidInput } | { ok: false; errors: FieldErrors } {
   const errors: FieldErrors = {};
   const tenths = parseTonnageText(tonnageText);

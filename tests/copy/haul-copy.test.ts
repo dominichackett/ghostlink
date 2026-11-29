@@ -5,7 +5,7 @@ import {
   haulAuditEmpty, haulLabels, haulVolumeDialogDescription, haulVolumeDialogHint, haulVolumeDialogLabels, haulVolumeMessages,
   haulVolumeOutOfRange, logTabLabels, terms,
 } from "../../src/copy/terms";
-import { validateScaleTicket } from "../../src/driver/haul-validation";
+import { validateLoadTicket } from "../../src/driver/haul-validation";
 import { DestinationCode, SourceCode } from "../../src/protocol/types";
 
 const NB = "\u00A0";
@@ -58,8 +58,8 @@ describe("haul volume terms (haul-cubic-yards Req 10.1, 10.4)", () => {
 
 describe("load ticket number validation messages", () => {
   it("names only the rule that failed (Req 10.6)", () => {
-    const long = validateScaleTicket("a".repeat(17)).message ?? "";
-    const bad = validateScaleTicket("AB 12").message ?? "";
+    const long = validateLoadTicket("a".repeat(17)).message ?? "";
+    const bad = validateLoadTicket("AB 12").message ?? "";
     expect(long).toContain("Load ticket number");
     expect(long).toContain("longer than 16 characters");
     expect(long).not.toContain("other than a letter");
