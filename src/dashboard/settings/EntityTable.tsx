@@ -53,7 +53,7 @@ export function EntityTable({ part, rows, onAction }: EntityTableProps) {
         header: fieldLabel(part.id, f.key).toUpperCase(),
         kind: f.input === "number" ? "number" : f.key === "vehicleClass" || f.key === "kind" ? "code" : "text",
         value: (r) => (f.input === "number" ? (typeof r.values[f.key] === "number" ? (r.values[f.key] as number) : null) : String(r.values[f.key] ?? "")),
-        render: (r) => (f.input === "number" ? cellText(f, r.values[f.key]) : String(r.values[f.key] ?? "")),
+        render: (r) => (f.input === "number" ? cellText(f, r.values[f.key], r.values) : String(r.values[f.key] ?? "")),
         weight: f.key === "name" || f.key === "label" ? 2 : 1,
       });
     }

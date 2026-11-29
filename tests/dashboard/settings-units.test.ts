@@ -34,7 +34,7 @@ describe("displayToStored", () => {
   it("rejects text that is not a number in that unit", () => {
     const bad: [string, SettingsUnit][] = [
       ["", "t"], ["  ", "t"], ["abc", "t"], ["18.55", "t"], ["12.505", "TTD"], ["1,5", "t"], ["1e3", "min"], ["+5", "min"],
-      ["5.", "t"], [".5", "t"], ["-", "min"], ["18 t", "t"], ["0x10", "min"], ["1.5", "min"], ["1 000", "min"],
+      ["5.", "t"], [".5", "t"], ["-", "min"], ["18 yd³", "t"], ["18 t", "t"], ["0x10", "min"], ["1.5", "min"], ["1 000", "min"],
       ["10.1234567", "deg"],
     ];
     for (const [text, unit] of bad) expect(displayToStored(text, unit), `${text} ${unit}`).toBeNull();
@@ -122,7 +122,10 @@ describe("round trips", () => {
 
 describe("unit symbols", () => {
   it("are the units of Req 7.7", () => {
-    for (const u of ["min", "t", "m³", "TTD", "s", "ms", "km/h", "days", "deg"] as const) expect(unitSymbol(u)).toBe(u);
+    for (const u of ["min", "m³", "TTD", "s", "ms", "km/h", "days", "deg"] as const) expect(unitSymbol(u)).toBe(u);
+    // The key `t` stays, and its symbol is cubic yards (haul-cubic-yards Req 8.7).
+    expect(unitSymbol("t")).toBe("yd³");
+    expect(UNIT_SPECS.t).toMatchObject({ decimals: 1, minDecimals: 1, integer: false });
     expect(unitSymbol("none")).toBe("");
   });
 });

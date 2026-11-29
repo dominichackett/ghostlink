@@ -21,7 +21,13 @@ export interface FieldDescriptor {
   /** Smallest and largest value the server accepts, shown as the range hint. Set only where `validateConfig` has the rule. */
   min?: number;
   max?: number;
-  /** Granularity of the stored value, in display units: 0.1 for tonnes, 0.01 for TTD. */
+  /**
+   * Replaces `unit` when another field of the same entity has the given value. The vehicle class nominal field is shared
+   * by DUMP and READY_MIX classes, and a READY_MIX class shows it in m³ with its stored value unchanged
+   * (haul-cubic-yards Req 8.10, Decision 11). Resolve with `resolveUnit` before reading `unit`.
+   */
+  unitWhen?: { key: string; equals: string; unit: SettingsUnit };
+  /** Granularity of the stored value, in display units: 0.1 for cubic yards and m³, 0.01 for TTD. */
   step?: number;
   /** Longest text, for `text` fields. */
   maxLength?: number;
@@ -78,7 +84,7 @@ export const PARTS: readonly PartDescriptor[] = [
     identity: { key: "name", input: "text" },
     fields: [
       { key: "kind", input: "select", options: ["DUMP", "READY_MIX"] },
-      tons("nominalTons"), tons("minTons", { optional: true }), tons("maxTons", { optional: true }),
+      tons("nominalTons", { unitWhen: { key: "kind", equals: "READY_MIX", unit: "m³" } }), tons("minTons", { optional: true }), tons("maxTons", { optional: true }),
     ],
   },
   {
@@ -166,6 +172,17 @@ export const PARTS: readonly PartDescriptor[] = [
   },
 ];
 
+/**
+ * The field with its unit settled for one entity: `unitWhen` applied against `values` (the entity or its text draft), and
+ * dropped. A field with no `unitWhen` is returned as it is.
+ */
+export function resolveUnit(field: FieldDescriptor, values: Readonly<Record<string, unknown>>): FieldDescriptor {
+  const w = field.unitWhen;
+  if (!w) return field;
+  const { unitWhen: _dropped, ...rest } = field;
+  return values[w.key] === w.equals ? { ...rest, unit: w.unit } : rest;
+}
+
 /** Navigation order of the Settings Area: the four tables, then the forms (Req 10.2). */
 export const PART_IDS: readonly PartId[] = PARTS.map((p) => p.id);
 
@@ -178,13 +195,13 @@ export function partLabel(id: PartId): string {
   return PART_COPY[id].label;
 }
 
-/** Label of a field, for example `Nominal tonnage`. */
+/** Label of a field, for example `Nominal haul volume`. */
 export function fieldLabel(part: PartId, key: string): string {
   return PART_COPY[part].fields[key]?.label ?? key;
 }
 
 /**
- * The range hint of a field in its unit, for example `16 to 248 bytes`, `0 or more t`, or `-90 to 90 deg`. Undefined when
+ * The range hint of a field in its unit, for example `16 to 248 bytes`, `0 or more yd³`, or `-90 to 90 deg`. Undefined when
  * the server has no range rule for the field (Req 7.10).
  */
 export function rangeText(field: FieldDescriptor): string | undefined {

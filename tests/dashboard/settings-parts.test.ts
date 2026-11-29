@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PART_COPY } from "../../src/copy/settings-parts";
-import { fieldLabel, PART_IDS, PARTS, partLabel, partOf, rangeText } from "../../src/dashboard/settings/parts";
+import { fieldLabel, PART_IDS, PARTS, partLabel, partOf, rangeText, resolveUnit } from "../../src/dashboard/settings/parts";
+import { unitSymbol } from "../../src/dashboard/settings/units";
 import { ENTRY_IDS } from "../../src/dashboard/settings/SettingsArea";
 import { CONFIG_PARTS, entityValue, type ConfigPart } from "../../src/server/config/config-changes";
 import { testConfig } from "../fixtures/test-config";
@@ -79,6 +80,33 @@ describe("part descriptors", () => {
     expect(partOf("pour")!.fields.find((f) => f.key === "siteRatePerMinuteTTD")).toMatchObject({ unit: "TTD/min", step: 0.01 });
   });
 
+  it("show dump bounds and low-stock thresholds in yd³, and every ready-mix field in m³ (Req 8.7, 8.10)", () => {
+    const unitOf = (part: string, key: string) => {
+      const f = partOf(part as never)!.fields.find((x) => x.key === key)!;
+      return (values: Record<string, unknown>) => resolveUnit(f, values).unit;
+    };
+    for (const key of ["nominalTons", "minTons", "maxTons"]) expect(unitOf("vehicleClasses", key)({ kind: "DUMP" })).toBe("t");
+    expect(unitOf("vehicleClasses", "nominalTons")({ kind: "READY_MIX" })).toBe("m³");
+    expect(unitOf("vehicleClasses", "nominalTons")({})).toBe("t");
+    expect(unitOf("callSigns", "nominalTons")({})).toBe("t");
+    expect(unitOf("lowStock", "tons")({})).toBe("t");
+    for (const k of ["maxVolumeM3"]) expect(unitOf("tickets", k)({})).toBe("m³");
+    for (const k of ["volumeToleranceM3"]) expect(unitOf("pour", k)({})).toBe("m³");
+    // Every field that keeps the key `t` is drawn with the symbol yd³, and no other unit draws it.
+    const symbols = PARTS.flatMap((p) => p.fields.filter((f) => f.unit === "t").map((f) => unitSymbol(f.unit!)));
+    expect(symbols.length).toBeGreaterThan(0);
+    expect(new Set(symbols)).toEqual(new Set(["yd³"]));
+    expect(rangeText(resolveUnit(partOf("vehicleClasses")!.fields.find((f) => f.key === "nominalTons")!, { kind: "READY_MIX" }))).toBe("0 or more m³");
+  });
+
+  it("label the haul volume fields of the vehicle classes, call signs and thresholds (Req 8.7, 10.5)", () => {
+    expect(fieldLabel("vehicleClasses", "nominalTons")).toBe("Nominal haul volume");
+    expect(fieldLabel("vehicleClasses", "minTons")).toBe("Minimum haul volume");
+    expect(fieldLabel("vehicleClasses", "maxTons")).toBe("Maximum haul volume");
+    expect(PART_COPY.vehicleClasses.summary).toContain("haul volume limits");
+    expect(PART_COPY.vehicleClasses.summary).not.toMatch(/tonnage/i);
+  });
+
   it("are listed in the navigation after the tables, with Accounts and Audit last (Req 10.2)", () => {
     expect(ENTRY_IDS).toHaveLength(17);
     expect(ENTRY_IDS.slice(0, 4)).toEqual(["vehicleClasses", "callSigns", "sites", "returnReasons"]);
@@ -89,7 +117,7 @@ describe("part descriptors", () => {
 describe("rangeText", () => {
   it("states the range in the unit of the field", () => {
     expect(rangeText({ key: "a", input: "number", unit: "bytes", min: 16, max: 248 })).toBe("16 to 248 bytes");
-    expect(rangeText({ key: "a", input: "number", unit: "t", min: 0 })).toBe("0 or more t");
+    expect(rangeText({ key: "a", input: "number", unit: "t", min: 0 })).toBe("0 or more yd³");
     expect(rangeText({ key: "a", input: "number", unit: "deg", max: 90 })).toBe("90 or less deg");
     expect(rangeText({ key: "a", input: "number", unit: "ms" })).toBeUndefined();
     expect(rangeText({ key: "a", input: "text" })).toBeUndefined();

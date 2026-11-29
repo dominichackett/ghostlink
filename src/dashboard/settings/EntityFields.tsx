@@ -11,7 +11,7 @@ import { NumberInput } from "../../ui/NumberInput";
 import { Select } from "../../ui/primitives/Select";
 import { Switch } from "../../ui/primitives/Switch";
 import { TextInput } from "../../ui/TextInput";
-import { fieldLabel, rangeText, type FieldDescriptor, type PartId } from "./parts";
+import { fieldLabel, rangeText, resolveUnit, type FieldDescriptor, type PartId } from "./parts";
 import type { Draft, FieldErrorMap } from "./entity-model";
 import { UNIT_SPECS, unitSymbol } from "./units";
 import styles from "./SettingsFields.module.css";
@@ -48,7 +48,8 @@ export function EntityFields({
 }: EntityFieldsProps) {
   const content = (
     <>
-      {fields.map((f) => {
+      {fields.map((descriptor) => {
+        const f = resolveUnit(descriptor, draft);
         const label = labelFor ? labelFor(f) : fieldLabel(part, f.key);
         const error = errors[f.key];
         const live = f.key !== focusField;

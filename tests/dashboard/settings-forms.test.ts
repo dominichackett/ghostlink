@@ -9,6 +9,7 @@ import {
 import { latestConfigChange, passwordErrorFields, rootView } from "../../src/dashboard/settings/settings-model";
 import { SignInFormView, validateSignIn, type SignInFormViewProps } from "../../src/dashboard/settings/SignInForm";
 import { describeFailure } from "../../src/dashboard/settings/admin-api";
+import { REFERENCE_NAMES } from "../../src/copy/settings-forms";
 import { SCREENS } from "../../src/design/screens";
 import { existsSync } from "node:fs";
 
@@ -244,5 +245,11 @@ describe("Settings root view (task 17.5)", () => {
     expect(entry).toEqual({ id: "Settings", app: "dashboard", module: "src/dashboard/settings/SettingsArea.tsx" });
     expect(existsSync(entry!.module)).toBe(true);
     expect(existsSync("src/app/dashboard/settings/page.tsx")).toBe(true);
+  });
+});
+
+describe("reference count names (haul-cubic-yards Req 10.5)", () => {
+  it("keep the internal table name tonnage_log and its operator wording", () => {
+    expect(REFERENCE_NAMES.tonnage_log).toBe("tonnage log entries");
   });
 });

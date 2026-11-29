@@ -4,7 +4,7 @@
 // saved, invalid with a message per field, version conflict, confirmation required, session ended, offline, or failed.
 // No I/O and no React, so the decisions are tested without a browser.
 import { ENTITY_NOUN, entityDialogCopy as E, REFERENCE_NAMES } from "../../copy/settings-forms";
-import { fieldLabel, partOf, rangeText, type FieldDescriptor, type PartDescriptor, type PartId } from "./parts";
+import { fieldLabel, partOf, rangeText, resolveUnit, type FieldDescriptor, type PartDescriptor, type PartId } from "./parts";
 import type { AdminError, ApiResult, ConfigView, FieldMessage, ReferenceCountMap } from "./admin-api";
 import { displayToStored, storedToDisplay, unitSymbol } from "./units";
 
@@ -203,7 +203,7 @@ export function fieldText(field: FieldDescriptor, value: unknown): string {
 
 export function draftOf(fields: readonly FieldDescriptor[], values: Rec): Draft {
   const out: Draft = {};
-  for (const f of fields) out[f.key] = fieldText(f, values[f.key]);
+  for (const f of fields) out[f.key] = fieldText(resolveUnit(f, values), values[f.key]);
   return out;
 }
 
@@ -236,8 +236,9 @@ export type FieldErrorMap = Record<string, string>;
 export function valueFromDraft(part: PartId, fields: readonly FieldDescriptor[], draft: Draft): { value: Rec; errors: FieldErrorMap } {
   const value: Rec = {};
   const errors: FieldErrorMap = {};
-  for (const f of fields) {
-    if (f.readOnly) continue;
+  for (const field of fields) {
+    if (field.readOnly) continue;
+    const f = resolveUnit(field, draft);
     const label = fieldLabel(part, f.key);
     const text = (draft[f.key] ?? "").trim();
     const unit = f.unit ? unitSymbol(f.unit) || undefined : undefined;
@@ -407,9 +408,10 @@ export function classifyOutcome(
   }
 }
 
-/** Display text of a stored value in a table cell, with its unit (`18.5 t`). */
-export function cellText(field: FieldDescriptor, value: unknown): string {
-  if (field.input === "boolean") return value === true ? "ON" : "OFF";
+/** Display text of a stored value in a table cell, with its unit (`18.5 yd³`). `entity` settles a unit that depends on another field. */
+export function cellText(descriptor: FieldDescriptor, value: unknown, entity: Rec = {}): string {
+  if (descriptor.input === "boolean") return value === true ? "ON" : "OFF";
+  const field = resolveUnit(descriptor, entity);
   const t = fieldText(field, value);
   if (t === "") return "";
   const unit = field.unit ? unitSymbol(field.unit) : "";

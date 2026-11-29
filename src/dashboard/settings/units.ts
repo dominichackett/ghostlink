@@ -4,7 +4,7 @@
 // into that API number without floating-point drift, and `storedToDisplay` turns it back into text, so the two are
 // inverses on every value the unit can hold (Property 4). Pure functions: no I/O, no locale.
 
-/** Display units of the Settings forms. The first nine are those of Req 7.7. */
+/** Display units of the Settings forms. The first nine are those of Req 7.7. The key `t` shows as `yd³`. */
 export type SettingsUnit =
   | "min" | "t" | "m³" | "TTD" | "s" | "ms" | "km/h" | "days" | "deg"
   | "TTD/min" | "lux" | "bytes" | "frames" | "attempts" | "none";
@@ -33,7 +33,8 @@ export const UNIT_SPECS: Readonly<Record<SettingsUnit, UnitSpec>> = {
   attempts: whole("attempts"),
   none: whole(""),
   "km/h": { symbol: "km/h", decimals: 1, minDecimals: 0, integer: false },
-  t: { symbol: "t", decimals: 1, minDecimals: 1, integer: false },
+  // The key stays `t` (internal, Decision 8). Dump haul volumes and stockpiles are in cubic yards (haul-cubic-yards Req 8.7).
+  t: { symbol: "yd³", decimals: 1, minDecimals: 1, integer: false },
   "m³": { symbol: "m³", decimals: 1, minDecimals: 1, integer: false },
   TTD: { symbol: "TTD", decimals: 2, minDecimals: 2, integer: false },
   "TTD/min": { symbol: "TTD/min", decimals: 2, minDecimals: 2, integer: false },

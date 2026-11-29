@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { alertRowLabels, dashboardLabels, unitDescription } from "../../src/copy/terms";
+import { unitSymbol } from "../../src/dashboard/settings/units";
 import { newAnnouncements, type AlertItem } from "../../src/ui/alerts/severity";
 
 // Screen-reader copy and batching of the Alert Area (UI-49.1; Req 46.7, 49.1).
@@ -36,7 +37,9 @@ describe("screen reader copy", () => {
   });
 
   it("speaks the units of the number inputs", () => {
-    expect(unitDescription("t")).toBe("Unit: tonnes");
+    expect(unitDescription("yd³")).toBe("Unit: cubic yards");
+    expect(unitDescription(unitSymbol("t"))).toBe("Unit: cubic yards");
+    expect(unitDescription("t")).toBe("Unit: t"); // tonnes are no longer spoken: no dump quantity has the symbol t
     expect(unitDescription("m³")).toBe("Unit: cubic metres");
     expect(unitDescription("deg")).toBe("Unit: degrees");
     expect(unitDescription("min")).toBe("Unit: min");

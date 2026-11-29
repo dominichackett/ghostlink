@@ -21,13 +21,13 @@ export interface PartCopy {
 export const PART_COPY: Readonly<Record<PartId, PartCopy>> = {
   vehicleClasses: {
     label: "Vehicle classes",
-    summary: "Vehicle classes set the tonnage limits of each call sign. The class name is its permanent key.",
+    summary: "Vehicle classes set the haul volume limits of each call sign. The class name is its permanent key.",
     identityLabel: "Class name",
     fields: {
       kind: { label: "Kind", hint: "Dump trucks haul aggregate. Ready-mix trucks carry concrete. The kind is fixed while a call sign uses the class." },
-      nominalTons: { label: "Nominal tonnage" },
-      minTons: { label: "Minimum tonnage", hint: "Required for a dump class." },
-      maxTons: { label: "Maximum tonnage", hint: "Required for a dump class." },
+      nominalTons: { label: "Nominal haul volume" },
+      minTons: { label: "Minimum haul volume", hint: "Required for a dump class." },
+      maxTons: { label: "Maximum haul volume", hint: "Required for a dump class." },
     },
   },
   callSigns: {
@@ -36,7 +36,7 @@ export const PART_COPY: Readonly<Record<PartId, PartCopy>> = {
     identityLabel: "Call sign",
     fields: {
       vehicleClass: { label: "Vehicle class" },
-      nominalTons: { label: "Nominal tonnage", hint: "Leave empty to use the vehicle class." },
+      nominalTons: { label: "Nominal haul volume", hint: "Leave empty to use the vehicle class." },
     },
   },
   sites: {

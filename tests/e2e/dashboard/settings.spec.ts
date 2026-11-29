@@ -194,12 +194,12 @@ test.describe("tables", () => {
     await expect(dialog.getByLabel("Call sign")).toHaveAttribute("readonly", "");
     await checkAxe(page);
 
-    const tons = dialog.getByLabel("Nominal tonnage");
+    const tons = dialog.getByLabel("Nominal haul volume");
     await tons.fill("abc");
     await dialog.getByRole("button", { name: "SAVE" }).click();
     await expect(tons).toBeFocused();
     await expect(tons).toHaveAttribute("aria-invalid", "true");
-    await expect(dialog).toContainText("Nominal tonnage is not a number in t");
+    await expect(dialog).toContainText("Nominal haul volume is not a number in yd³");
     expect(s.stub.to("config/callSigns")).toHaveLength(0);
 
     // 35 t is above the 30 t maximum of the class: the server refuses it with a message that names the field.
@@ -925,9 +925,9 @@ test.describe("UI review gates", () => {
     // A field error is the critical Severity Level with icon and text (UI-44.2, UI-44.3).
     await page.getByRole("button", { name: "EDIT call sign TD-01" }).click();
     const dialog = page.getByRole("dialog", { name: "EDIT CALL SIGN TD-01" });
-    await dialog.getByLabel("Nominal tonnage").fill("abc");
+    await dialog.getByLabel("Nominal haul volume").fill("abc");
     await dialog.getByRole("button", { name: "SAVE" }).click();
-    await expect(dialog.getByLabel("Nominal tonnage")).toHaveAttribute("aria-invalid", "true");
+    await expect(dialog.getByLabel("Nominal haul volume")).toHaveAttribute("aria-invalid", "true");
     await expect(dialog.locator('[data-part="field-error"] svg').first()).toBeVisible();
     await visualGates(page, '[role="dialog"]');
     await expectKeyboardOrderAndFocus(page, '[role="dialog"]', { readingOrder: true });

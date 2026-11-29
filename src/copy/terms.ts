@@ -454,10 +454,11 @@ export const channelLabels = {
   txOtherBrowser: "OTHER BROWSER",
 } as const;
 
-// Units as a screen reader should say them. The visible suffix stays `t`, `m³` or `deg` (Req 48.4, 49.1).
-const SPOKEN_UNITS: Readonly<Record<string, string>> = { t: "tonnes", "yd³": "cubic yards", "m³": "cubic metres", deg: "degrees" };
+// Units as a screen reader should say them, keyed by the visible suffix (`yd³`, `m³`, `deg`). `NumberInput` passes the
+// symbol, never the Settings unit key, so the internal key `t` has no entry (haul-cubic-yards Req 1.4, 13.8).
+const SPOKEN_UNITS: Readonly<Record<string, string>> = { "yd³": "cubic yards", "m³": "cubic metres", deg: "degrees" };
 
-/** Description of an input whose unit is drawn as a suffix, for example `Unit: tonnes`. Read after the field name. */
+/** Description of an input whose unit is drawn as a suffix, for example `Unit: cubic yards`. Read after the field name. */
 export function unitDescription(unit: string): string {
   return `Unit: ${SPOKEN_UNITS[unit] ?? unit}`;
 }

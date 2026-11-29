@@ -1,5 +1,10 @@
 {
-  "pbtResults": {},
+  "pbtResults": {
+    "2.5 Write property test for the Settings unit round trip": {
+      "status": "passed",
+      "lastRunTimestamp": 1795974999036
+    }
+  },
   "executionHistory": {
     "1.1 Rename the payload fields and fix every caller": [
       {
@@ -57,6 +62,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795973311713
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795974627407
       }
     ],
     "3.1 Set the Seed File placeholders and `yd³` validation messages": [
@@ -366,6 +376,13 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795974000290
+      }
+    ],
+    "2.5 Write property test for the Settings unit round trip": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795974628342
       }
     ]
   }

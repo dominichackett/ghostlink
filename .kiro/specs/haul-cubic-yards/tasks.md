@@ -58,13 +58,13 @@ Rules that apply to every task:
     - Update the importers so the project type-checks
     - _Requirements: 4.8, 10.1, 10.2, 10.3, 10.4, 10.6, 12.6_
 
-  - [~] 2.4 Switch the Settings unit symbol and labels
+  - [-] 2.4 Switch the Settings unit symbol and labels
     - In `src/dashboard/settings/units.ts` change `UNIT_SPECS.t.symbol` to `"yd³"`, keeping the key `t` and the decimals rules
     - In `src/copy/settings-parts.ts` change the labels to "Nominal haul volume", "Minimum haul volume", "Maximum haul volume" and the summary to "haul volume limits". Leave `src/copy/settings-forms.ts` `tonnage_log` as it is (Req 10.5)
     - Confirm the ready-mix fields still use `m³`
     - _Requirements: 8.7, 8.8, 8.10, 10.5_
 
-  - [ ]* 2.5 Write property test for the Settings unit round trip
+  - [-]* 2.5 Write property test for the Settings unit round trip
     - Create `tests/dashboard/units.property.test.ts`
     - **Property 2: Settings unit round trip**
     - **Validates: Requirements 8.7, 14.1**

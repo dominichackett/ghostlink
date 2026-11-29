@@ -16,10 +16,11 @@ import {
 } from "../../src/dashboard/settings/audit-model";
 import { ConfirmBody } from "../../src/dashboard/settings/ConfirmDialog";
 import {
-  blankDraft, changedEntities, classifyOutcome, countLines, draftOf, formEntities, isRemovable, keyFromText, mapChangeErrors,
+  blankDraft, cellText, changedEntities, classifyOutcome, countLines, draftOf, formEntities, isRemovable, keyFromText, mapChangeErrors,
   rowActions, rowsOf, sameDraft, valueFromDraft,
 } from "../../src/dashboard/settings/entity-model";
 import { EntityFormView } from "../../src/dashboard/settings/EntityDialog";
+import { EntityFields } from "../../src/dashboard/settings/EntityFields";
 import { MonoTimes } from "../../src/dashboard/settings/MonoTimes";
 import { ConflictNotice } from "../../src/dashboard/settings/Notices";
 import { PARTS, partOf } from "../../src/dashboard/settings/parts";
@@ -126,11 +127,34 @@ describe("keys and values of a table entry (Req 5.1, 5.3, 6.4, 7.3)", () => {
     const fields = part("vehicleClasses").fields;
     const r = valueFromDraft("vehicleClasses", fields, { kind: "", nominalTons: "18,5", minTons: "-1", maxTons: "x" });
     expect(Object.keys(r.errors).sort()).toEqual(["kind", "maxTons", "minTons", "nominalTons"]);
-    expect(r.errors.nominalTons).toContain("Nominal tonnage is not a number in t");
+    expect(r.errors.nominalTons).toContain("Nominal haul volume is not a number in yd³");
     expect(r.errors.minTons).toContain("outside the range");
     expect(r.errors.kind).toContain("not chosen");
     const empty = valueFromDraft("vehicleClasses", fields, blankDraft(fields));
-    expect(empty.errors.nominalTons).toBe(entityDialogCopy.fieldEmpty("Nominal tonnage", "t"));
+    expect(empty.errors.nominalTons).toBe(entityDialogCopy.fieldEmpty("Nominal haul volume", "yd³"));
+  });
+
+  it("shows the READY_MIX class nominal field in m³ and keeps its stored value, and a DUMP class in yd³ (Req 8.10)", () => {
+    const fields = part("vehicleClasses").fields;
+    const nominal = fields.find((f) => f.key === "nominalTons")!;
+    const mix = valueFromDraft("vehicleClasses", fields, { kind: "READY_MIX", nominalTons: "6.5", minTons: "", maxTons: "" });
+    expect(mix.errors).toEqual({});
+    expect(mix.value).toEqual({ kind: "READY_MIX", nominalTons: 6.5 });
+    expect(valueFromDraft("vehicleClasses", fields, { kind: "READY_MIX", nominalTons: "x", minTons: "", maxTons: "" }).errors.nominalTons)
+      .toContain("Nominal haul volume is not a number in m³");
+    expect(draftOf(fields, { kind: "READY_MIX", nominalTons: 6.5 }).nominalTons).toBe("6.5");
+    expect(cellText(nominal, 6.5, { kind: "READY_MIX" })).toBe("6.5\u00A0m³");
+    expect(cellText(nominal, 16, { kind: "DUMP" })).toBe("16.0\u00A0yd³");
+    expect(cellText(nominal, 16)).toBe("16.0\u00A0yd³");
+    const mixForm = renderToStaticMarkup(createElement(EntityFields, {
+      part: "vehicleClasses", fields, draft: { kind: "READY_MIX", nominalTons: "6.5", minTons: "", maxTons: "" }, onChange: () => undefined,
+    }));
+    expect(mixForm).toContain("Unit: cubic metres");
+    const dumpForm = renderToStaticMarkup(createElement(EntityFields, {
+      part: "vehicleClasses", fields, draft: { kind: "DUMP", nominalTons: "16.0", minTons: "8.0", maxTons: "24.0" }, onChange: () => undefined,
+    }));
+    expect(dumpForm).toContain("Unit: cubic yards");
+    expect(dumpForm).not.toContain("Unit: cubic metres");
   });
 
   it("round-trips the loaded value of every form part through its draft (Req 7.6, 7.7)", () => {
@@ -247,7 +271,7 @@ describe("entity dialog and singleton form markup (task 17.6, Req 10.6)", () => 
   });
 
   it("marks the fields in error, reads only the later ones as alerts, and keeps the first in tab order (Req 10.6)", () => {
-    const errors = { key: "Call sign is empty. Enter a call sign.", fields: { vehicleClass: "Vehicle class is not chosen. Choose one.", nominalTons: "Nominal tonnage is not a number in t. Enter a whole number." }, form: [] };
+    const errors = { key: "Call sign is empty. Enter a call sign.", fields: { vehicleClass: "Vehicle class is not chosen. Choose one.", nominalTons: "Nominal haul volume is not a number in yd³. Enter a whole number." }, form: [] };
     const html = renderToStaticMarkup(createElement(EntityFormView, { ...base, errors }));
     expect(html.match(/aria-invalid="true"/g)).toHaveLength(3);
     // The key field takes focus, so its message is its description. The two later messages are live alerts.
@@ -435,7 +459,9 @@ describe("audit view (task 17.8, Req 11.5-11.7)", () => {
 
   it("shows old and new values with the labels and units of the Settings forms (Req 11.7)", () => {
     expect(describeAuditValue("vehicleClasses", { kind: "DUMP", nominalTons: 20, minTons: 5, maxTons: 30 }))
-      .toBe("Kind DUMP, Nominal tonnage 20.0\u00A0t, Minimum tonnage 5.0\u00A0t, Maximum tonnage 30.0\u00A0t");
+      .toBe("Kind DUMP, Nominal haul volume 20.0\u00A0yd³, Minimum haul volume 5.0\u00A0yd³, Maximum haul volume 30.0\u00A0yd³");
+    // A ready-mix class shows its nominal value in m³ with the stored number unchanged (haul-cubic-yards Req 8.10).
+    expect(describeAuditValue("vehicleClasses", { kind: "READY_MIX", nominalTons: 6 })).toBe("Kind READY_MIX, Nominal haul volume 6.0\u00A0m³");
     expect(describeAuditValue("loadingSites", { freeMinutes: 60, ratePerMinuteTTD: 12.5 })).toBe("Free time 60\u00A0min, Demurrage rate 12.50\u00A0TTD/min");
     expect(describeAuditValue("callSigns", { vehicleClass: "DUMP_TRUCK", retired: true })).toBe("Vehicle class DUMP_TRUCK, retired yes");
     expect(describeAuditValue("ACCOUNT", { enabled: false, username: "bob" })).toBe("enabled no, username bob");
