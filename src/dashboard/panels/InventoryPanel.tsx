@@ -51,7 +51,7 @@ const COLUMNS: readonly DataTableColumn<InventoryRow>[] = [
   },
 ];
 
-/** Per-plant quartzite and limestone levels, in tonnes, with the low-stock mark (Req 8.2, 8.3, 8.4). */
+/** Per-plant quartzite and limestone levels, in yd³, with the low-stock mark (Req 8.2, 8.3, 8.4). */
 export function InventoryPanel({ rows, status, offline, lastUpdateMs, stateAction }: InventoryPanelProps) {
   return (
     <Panel panel="inventory" status={panelStatusFor(status, rows.length > 0)} offline={offline} lastUpdateMs={lastUpdateMs} stateAction={stateAction}>

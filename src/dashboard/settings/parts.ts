@@ -27,6 +27,12 @@ export interface FieldDescriptor {
    * (haul-cubic-yards Req 8.10, Decision 11). Resolve with `resolveUnit` before reading `unit`.
    */
   unitWhen?: { key: string; equals: string; unit: SettingsUnit };
+  /**
+   * Replaces `unit` when the vehicle class named by another field of the entity is of kind READY_MIX. The call sign nominal
+   * field follows the kind of its class, so a ready-mix call sign shows m³ and a dump call sign yd³ (haul-cubic-yards Req
+   * 8.10). It needs the kind of each class, which `resolveUnit` takes as `classKinds`. With none, the field keeps `unit`.
+   */
+  unitByClass?: { key: string; unit: SettingsUnit };
   /** Granularity of the stored value, in display units: 0.1 for cubic yards and m³, 0.01 for TTD. */
   step?: number;
   /** Longest text, for `text` fields. */
@@ -90,7 +96,7 @@ export const PARTS: readonly PartDescriptor[] = [
   {
     id: "callSigns", kind: "table", actions: ["add", "edit", "remove", "retire"],
     identity: { key: "callSign", input: "text", pattern: /^[A-Z0-9-]{1,8}$/, maxLength: 8 },
-    fields: [{ key: "vehicleClass", input: "select" }, tons("nominalTons", { optional: true })],
+    fields: [{ key: "vehicleClass", input: "select" }, tons("nominalTons", { optional: true, unitByClass: { key: "vehicleClass", unit: "m³" } })],
   },
   {
     id: "sites", kind: "table", actions: ["add", "edit", "remove"],
@@ -176,12 +182,23 @@ export const PARTS: readonly PartDescriptor[] = [
  * The field with its unit settled for one entity: `unitWhen` applied against `values` (the entity or its text draft), and
  * dropped. A field with no `unitWhen` is returned as it is.
  */
-export function resolveUnit(field: FieldDescriptor, values: Readonly<Record<string, unknown>>): FieldDescriptor {
-  const w = field.unitWhen;
-  if (!w) return field;
-  const { unitWhen: _dropped, ...rest } = field;
-  return values[w.key] === w.equals ? { ...rest, unit: w.unit } : rest;
+export function resolveUnit(
+  field: FieldDescriptor,
+  values: Readonly<Record<string, unknown>>,
+  classKinds?: ClassKinds,
+): FieldDescriptor {
+  const { unitWhen: w, unitByClass: c, ...rest } = field;
+  if (!w && !c) return field;
+  if (w && values[w.key] === w.equals) return { ...rest, unit: w.unit };
+  if (c) {
+    const name = values[c.key];
+    if (typeof name === "string" && classKinds?.[name] === "READY_MIX") return { ...rest, unit: c.unit };
+  }
+  return rest;
 }
+
+/** Kind of each vehicle class by name, `DUMP` or `READY_MIX`, from the live configuration. */
+export type ClassKinds = Readonly<Record<string, string>>;
 
 /** Navigation order of the Settings Area: the four tables, then the forms (Req 10.2). */
 export const PART_IDS: readonly PartId[] = PARTS.map((p) => p.id);

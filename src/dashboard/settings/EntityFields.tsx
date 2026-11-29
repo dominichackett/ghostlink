@@ -11,7 +11,7 @@ import { NumberInput } from "../../ui/NumberInput";
 import { Select } from "../../ui/primitives/Select";
 import { Switch } from "../../ui/primitives/Switch";
 import { TextInput } from "../../ui/TextInput";
-import { fieldLabel, rangeText, resolveUnit, type FieldDescriptor, type PartId } from "./parts";
+import { fieldLabel, rangeText, resolveUnit, type ClassKinds, type FieldDescriptor, type PartId } from "./parts";
 import type { Draft, FieldErrorMap } from "./entity-model";
 import { UNIT_SPECS, unitSymbol } from "./units";
 import styles from "./SettingsFields.module.css";
@@ -28,6 +28,8 @@ export interface EntityFieldsProps {
   labelFor?: (field: FieldDescriptor) => string;
   /** The field that takes focus on an error: its message is its description, so it is not a live alert. */
   focusField?: string;
+  /** Kind of each vehicle class, so a call sign nominal field shows the unit of its class (haul-cubic-yards Req 8.10). */
+  classKinds?: ClassKinds;
   /** Prefix of the `name` attributes, for a form with several entities. */
   scope?: string;
   disabled?: boolean;
@@ -44,12 +46,12 @@ export function hintOf(part: PartId, field: FieldDescriptor): string | undefined
 }
 
 export function EntityFields({
-  part, fields, draft, errors = {}, onChange, selectOptions = {}, labelFor, focusField, scope = "", disabled = false, bare = false,
+  part, fields, draft, errors = {}, onChange, selectOptions = {}, classKinds, labelFor, focusField, scope = "", disabled = false, bare = false,
 }: EntityFieldsProps) {
   const content = (
     <>
       {fields.map((descriptor) => {
-        const f = resolveUnit(descriptor, draft);
+        const f = resolveUnit(descriptor, draft, classKinds);
         const label = labelFor ? labelFor(f) : fieldLabel(part, f.key);
         const error = errors[f.key];
         const live = f.key !== focusField;

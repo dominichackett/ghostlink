@@ -16,7 +16,7 @@ export interface NumberInputProps
 /**
  * Numeric input with tabular figures and a unit suffix. It uses `type="text"` with `inputMode`
  * so the browser does not reformat the value. Range checks belong to the caller.
- * The visible suffix is hidden from the accessibility tree and replaced by a hidden description (`Unit: tonnes`), which
+ * The visible suffix is hidden from the accessibility tree and replaced by a hidden description (`Unit: cubic yards`), which
  * the input points to with `aria-describedby`, so the unit is spoken after the name (Req 49.1).
  */
 export function NumberInput({

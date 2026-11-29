@@ -25,7 +25,7 @@ export type ApiResult<T> = ApiSuccess<T> | ApiFailure;
 export interface TonnageCorrectionRequest {
   tonnageLogId: number;
   correctionId: string;
-  /** New tonnage in integer tenths of a tonne. */
+  /** New haul volume in integer tenths of a cubic yard. */
   newTenths: number;
   dispatcher: string;
 }

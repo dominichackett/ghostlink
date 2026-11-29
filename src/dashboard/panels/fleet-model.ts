@@ -38,7 +38,7 @@ export interface FleetRow {
   lastSeenMs: number | null;
   /** Whole minutes since the last frame or beacon. */
   ageMin: number | null;
-  /** Latest hauled tonnage of today, else the volume of the open ticket, in integer tenths. */
+  /** Latest haul volume of today, else the volume of the open ticket, in integer tenths. */
   loadTenths: number | null;
   loadUnit: "yd³" | "m³" | null;
 }

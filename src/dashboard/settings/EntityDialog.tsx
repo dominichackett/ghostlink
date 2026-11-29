@@ -20,7 +20,7 @@ import {
 } from "./entity-model";
 import { EntityFields } from "./EntityFields";
 import { ConflictNotice, ErrorNote, InfoNote } from "./Notices";
-import { type PartDescriptor } from "./parts";
+import { type ClassKinds, type PartDescriptor } from "./parts";
 import styles from "./SettingsFields.module.css";
 
 /** What the dialog asks the caller to send. The caller adds the part and `baseVersion`. */
@@ -39,6 +39,8 @@ export interface EntityFormViewProps {
   onChange: (key: string, value: string) => void;
   errors: FieldErrors & { key?: string };
   selectOptions: Readonly<Record<string, readonly string[]>>;
+  /** Kind of each vehicle class, for the unit of a call sign nominal volume (Req 8.10). */
+  classKinds?: ClassKinds;
   busy: boolean;
   conflict: { message: string; onReload: () => void } | null;
   error: string | null;
@@ -48,7 +50,7 @@ export interface EntityFormViewProps {
 
 /** Markup of the dialog body, driven by props so each state renders without a browser. */
 export function EntityFormView({
-  part, mode, entityKey, protocol, keyText, onKeyChange, draft, onChange, errors, selectOptions, busy, conflict, error, onSubmit, onCancel,
+  part, mode, entityKey, protocol, keyText, onKeyChange, draft, onChange, errors, selectOptions, classKinds, busy, conflict, error, onSubmit, onCancel,
 }: EntityFormViewProps) {
   const id = part.identity!;
   const copy = PART_COPY[part.id];
@@ -96,6 +98,7 @@ export function EntityFormView({
         errors={errors.fields}
         onChange={onChange}
         selectOptions={selectOptions}
+        classKinds={classKinds}
         focusField={focused}
         disabled={busy}
       />
@@ -118,6 +121,7 @@ export interface EntityFormProps {
   mode: "add" | "edit";
   row?: EntityRow;
   selectOptions: Readonly<Record<string, readonly string[]>>;
+  classKinds?: ClassKinds;
   send: SendChange;
   /** The change committed at `version`. The caller closes the dialog and refreshes. */
   onSaved: (version: number, changed: boolean) => void;
@@ -126,7 +130,7 @@ export interface EntityFormProps {
   onSessionEnded: () => void;
 }
 
-function EntityForm({ part, mode, row, selectOptions, send, onSaved, onCancel, onReload, onSessionEnded }: EntityFormProps) {
+function EntityForm({ part, mode, row, selectOptions, classKinds, send, onSaved, onCancel, onReload, onSessionEnded }: EntityFormProps) {
   const noun = part.id as TablePartId;
   const editable = part.fields.filter((f) => !f.readOnly);
   const [keyText, setKeyText] = useState("");
@@ -158,7 +162,7 @@ function EntityForm({ part, mode, row, selectOptions, send, onSaved, onCancel, o
       if ("error" in k) local.key = k.error;
       else key = k.key;
     }
-    const { value, errors: fieldErrors } = valueFromDraft(part.id, editable, draft);
+    const { value, errors: fieldErrors } = valueFromDraft(part.id, editable, draft, classKinds);
     local.fields = fieldErrors;
     if (local.key || Object.keys(fieldErrors).length > 0) {
       setErrors(local);
@@ -194,6 +198,7 @@ function EntityForm({ part, mode, row, selectOptions, send, onSaved, onCancel, o
         onChange={(k, v) => setDraft((d) => ({ ...d, [k]: v }))}
         errors={errors}
         selectOptions={selectOptions}
+        classKinds={classKinds}
         busy={busy}
         conflict={conflict ? { message: conflict.message, onReload } : null}
         error={error}

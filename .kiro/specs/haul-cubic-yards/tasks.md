@@ -262,70 +262,70 @@ Rules that apply to every task:
     - In `tests/driver/driver-controller.test.ts` cover each case of Requirement 11 (no route, non-quarry source, full route, confirm, cancel, failed send) and that `confirmHaulEntry` writes the new storage key
     - _Requirements: 11.1, 11.2, 11.3, 11.4, 11.5, 11.6, 14.4_
 
-- [ ] 11. Driver App screens
-  - [-] 11.1 Update the Haul Entry screen text
+- [x] 11. Driver App screens
+  - [x] 11.1 Update the Haul Entry screen text
     - In `src/driver/ui/HaulEntry.tsx` and `HaulEntry.module.css` use `haulLabels`, the label "HAUL VOLUME" with `yd³`, the field "Load ticket number" with the hint "Optional", and `yd³` in the messages. Remove the words "net tonnage", "tonnes" and "tons"
     - Keep targets at 56 px or more and the layout free of scrolling at 360x640 and 640x360. Use tokens only
     - _Requirements: 1.1, 1.4, 3.2, 3.6, 3.9, 10.4, 13.1_
 
-  - [-] 11.2 Build the Plant Picker screen
+  - [x] 11.2 Build the Plant Picker screen
     - Create `src/driver/ui/PlantPicker.tsx` and `PlantPicker.module.css` as a `<main data-screen="PlantPicker">` with a title, a plant `Select` of the six Destination Plants by name, a quarry `Select` shown only when the stored source is not a quarry, and Confirm and Cancel buttons. Confirm is disabled until the required choices are made
     - Use the Radix wrappers in `src/ui/primitives/`, tokens only, icons only from the registry, copy from `src/copy/terms.ts`, targets of 64 px or more, focus on the title when it opens and back on the `DUMPED_AT_HOPPER` button when it closes, no scrolling at 360x640 and 640x360
     - _Requirements: 11.1, 11.2, 11.3, 11.5, 11.7, 13.1, 13.5_
 
-  - [-] 11.3 Register and route the Plant Picker
+  - [x] 11.3 Register and route the Plant Picker
     - Add `"plantPicker"` to `DriverScreenId` and `SCREEN_RENDERERS` in `src/driver/ui/screen-router.ts`, and render the open intent from `DriverShell`
     - Add `{ id: "PlantPicker", app: "driver", module: "src/driver/ui/PlantPicker.tsx" }` to `src/design/screens.ts`
     - Update `tests/design/checklist.test.ts` so `PlantPicker` is checked
     - _Requirements: 11.8, 13.2_
 
-  - [-] 11.4 Write the UI review records
+  - [x] 11.4 Write the UI review records
     - Create `docs/ui-review/PlantPicker.md` from `docs/ui-review-checklist.md`, fully completed
     - Update `docs/ui-review/HaulEntry.md` and `docs/ui-review/Main.md` for the unit change
     - Run `npm run check:ui-review`
     - _Requirements: 13.2_
 
-  - [-] 11.5 Update and add Driver Playwright specs
+  - [x] 11.5 Update and add Driver Playwright specs
     - Update `tests/e2e/driver/haul-entry.spec.ts`, `main.spec.ts`, `a11y.spec.ts`, `ui-review.spec.ts` and `screen-reader.spec.ts` for `yd³` text and the renamed labels
     - Add `tests/e2e/driver/plant-picker.spec.ts` covering open, confirm and cancel, axe-core with no serious or critical violations in `driver-day` and `driver-night`, and the no-scroll check at 360x640 and 640x360
     - Servers use `BLANK_DB_ENV`, and no host other than the GhostLink server is requested. Do not update baselines in this task
     - _Requirements: 13.3, 13.5, 13.6_
 
-- [~] 12. Checkpoint - Driver App
+- [x] 12. Checkpoint - Driver App
   - Ensure all tests pass, ask the user if questions arise.
 
 - [ ] 13. Dispatch Dashboard
-  - [~] 13.1 Show haul volumes and stockpiles in `yd³`
+  - [-] 13.1 Show haul volumes and stockpiles in `yd³`
     - In `src/dashboard/panels/` (`tonnage-model.ts`, `TonnageLog.tsx`, `TonnageCorrectionDialog.tsx`, `InventoryPanel.tsx`, `inventory-model.ts`, `quantity.ts`) and `fleet-model.ts` use the renamed copy and show the Haul Volume, Load Ticket Number, source, corrected indicator, cumulative and `ESTIMATED` portion, stockpile and low-stock threshold in `yd³`. Keep file names and internal identifiers
     - The dialog title is "CORRECT HAUL VOLUME"
     - _Requirements: 1.1, 5.6, 6.3, 6.4, 7.1, 7.7, 10.2, 10.4_
 
-  - [~] 13.2 Rename the log tab label and keep its id
+  - [-] 13.2 Rename the log tab label and keep its id
     - In `src/dashboard/console/layout.ts` and `Console.tsx` show the label "HAULS" from the copy module while the tab id and slot key `logs:TONNAGE` stay
     - _Requirements: 10.2, 10.5_
 
-  - [~] 13.3 Add the Unrouted Dump and Haul Review alert display
+  - [-] 13.3 Add the Unrouted Dump and Haul Review alert display
     - In `src/ui/alerts/severity.ts` add `DUMP_UNROUTED` to `ALERT_TYPE_NAMES` and `SEVERITY_BY_TYPE` at `"warning"` (same as `TONNAGE_REVIEW`), and add the label override map so `TONNAGE_REVIEW` shows "HAUL REVIEW" and `DUMP_UNROUTED` shows "UNROUTED DUMP". The ready-mix "VOLUME REVIEW" stays
     - In `src/dashboard/fleet-state.ts` make `alertDetail` branch on `detail.preCutover === true` for `TONNAGE_REVIEW` and add the `DUMP_UNROUTED` case using `dumpUnroutedDetail`
     - Make `hasOpenAction` return false for `DUMP_UNROUTED`, and keep the Acknowledge control. Show the out-of-bounds alert with call sign, reported volume, bounds and a link to the correction control
     - _Requirements: 4.6, 4.7, 10.3, 12.5, 12.6_
 
-  - [~] 13.4 Check the Settings Area for the unit change
+  - [-] 13.4 Check the Settings Area for the unit change
     - Confirm the vehicle class, call sign and low-stock forms show `yd³` next to each dump field, a range hint and the Admin API message on the named field, the ready-mix nominal field shows `m³`, and the audit view shows old and new values in `yd³`
     - Fix any remaining `t` label in `src/dashboard/settings/` and `src/copy/`
     - _Requirements: 8.7, 8.8, 8.9, 8.10, 9.5_
 
-  - [~] 13.5 Update the Dashboard UI review records
+  - [-] 13.5 Update the Dashboard UI review records
     - Update `docs/ui-review/Console.md` and `docs/ui-review/TonnageCorrectionDialog.md` for the unit and label changes
     - Run `npm run check:ui-review`
     - _Requirements: 13.2_
 
-  - [~] 13.6 Update the Dashboard Playwright specs
+  - [-] 13.6 Update the Dashboard Playwright specs
     - Update `tests/e2e/dashboard/alerts-inventory-logs.spec.ts` with a `DUMP_UNROUTED` alert row, a pre-cutover Haul Review alert, the HAULS tab name and axe-core checks in `dash-dark` and `dash-light`. Update `console-layout.spec.ts`, `console-shell.spec.ts`, `settings.spec.ts`, `screen-reader.spec.ts` and `fleet-map-frames.spec.ts` where they show tonnes or the old labels
     - Servers use `BLANK_DB_ENV`. Check no scrolling at 1920x1080. Do not update baselines in this task
     - _Requirements: 13.3, 13.5, 13.6_
 
-  - [ ]* 13.7 Update the Dashboard unit tests
+  - [-]* 13.7 Update the Dashboard unit tests
     - Update `tests/dashboard/settings-entities.test.ts`, `dashboard-units.test.ts`, `tonnage-correction.test.ts`, `alerts-inventory-logs.test.ts`, `alerts-inventory-logs-render.test.ts` and `fleet-state.test.ts` for `yd³`, the HAULS label, and the `DUMP_UNROUTED` row and severity
     - _Requirements: 10.2, 10.3, 12.5, 14.7_
 

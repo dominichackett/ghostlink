@@ -223,7 +223,7 @@ test.describe("fleet panel", () => {
       expect(lastSeen, `${t.callSign} last seen`).toBe(`14:${String(32 - t.seenMinAgo).padStart(2, "0")}:00`);
       expect(lastSeen).toMatch(/^\d{2}:\d{2}:\d{2}$/);
       expect(age, `${t.callSign} age`).toBe(`${t.seenMinAgo} min`);
-      expect(load, `${t.callSign} load`).toBe(t.tonnageTenths === undefined ? (t.callSign === "MIX-01" ? "6.0 m³" : "") : "18.5 t");
+      expect(load, `${t.callSign} load`).toBe(t.tonnageTenths === undefined ? (t.callSign === "MIX-01" ? "6.0 m³" : "") : "18.5 yd³");
     }
     expect(nbsp(await fleet(page).textContent())).not.toMatch(/\b(AM|PM)\b/);
 

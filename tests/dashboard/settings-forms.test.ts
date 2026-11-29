@@ -249,7 +249,7 @@ describe("Settings root view (task 17.5)", () => {
 });
 
 describe("reference count names (haul-cubic-yards Req 10.5)", () => {
-  it("keep the internal table name tonnage_log and its operator wording", () => {
-    expect(REFERENCE_NAMES.tonnage_log).toBe("tonnage log entries");
+  it("keep the internal table name tonnage_log and say haul in the operator wording (Req 10.7)", () => {
+    expect(REFERENCE_NAMES.tonnage_log).toBe("haul log entries");
   });
 });

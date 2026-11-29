@@ -5,14 +5,14 @@
 // Retire open `ConfirmDialog` with the reference counts the server read (Req 10.8). When the server answers
 // `CONFIRM_REQUIRED` the dialog opens again with fresh counts and the open tickets and timers, and the change is sent a
 // second time with `confirmed: true` (Req 5.10). A version conflict offers the reload and sends nothing again (Req 10.7).
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { confirmCopy as C, ENTITY_NOUN, formCopy, formLabels as F, stateCopy } from "../../copy/settings-forms";
 import { Button } from "../../ui/Button";
 import { Icon } from "../../ui/icons/Icon";
 import type { ApiResult, ConfigChangeRequest, ConfigView } from "./admin-api";
 import { ConfirmDialog } from "./ConfirmDialog";
 import {
-  classifyOutcome, countLines, formEntities, openWorkOf, rowsOf, vehicleClassNames, type EntityRow, type RowAction,
+  classifyOutcome, classKindsOf, countLines, formEntities, openWorkOf, rowsOf, vehicleClassNames, type EntityRow, type RowAction,
   type TablePartId,
 } from "./entity-model";
 import type { EntryContext } from "./entry-context";
@@ -175,6 +175,7 @@ function TablePart({ part, ctx, view }: { part: PartDescriptor; ctx: EntryContex
   ) : null;
 
   const selectOptions = { vehicleClass: vehicleClassNames(view) };
+  const classKinds = useMemo(() => classKindsOf(view.config), [view.config]);
   const confirm = pending?.kind === "confirm" ? pending : null;
   const openWork = confirm && id === "callSigns" ? openWorkOf(confirm.row) : [];
   const dialogConflict = pending !== null && conflict !== null ? { message: conflict, onReload: reloadAfterConflict } : null;
@@ -190,7 +191,7 @@ function TablePart({ part, ctx, view }: { part: PartDescriptor; ctx: EntryContex
       {rows.length === 0 ? (
         <EntryState kind="empty" message={stateCopy.emptyTable(label, id)} action={addButton} />
       ) : (
-        <EntityTable part={part} rows={rows} onAction={onAction} />
+        <EntityTable part={part} rows={rows} classKinds={classKinds} onAction={onAction} />
       )}
       <EntityDialog
         open={pending?.kind === "add" || pending?.kind === "edit"}
@@ -198,6 +199,7 @@ function TablePart({ part, ctx, view }: { part: PartDescriptor; ctx: EntryContex
         mode={pending?.kind === "edit" ? "edit" : "add"}
         row={pending?.kind === "edit" ? pending.row : undefined}
         selectOptions={selectOptions}
+        classKinds={classKinds}
         send={send}
         onSaved={saved}
         onCancel={close}

@@ -1,7 +1,7 @@
 // Pure decisions of the audit view (ghostlink-admin-maps Req 11.5-11.7): the date filters in America/Port_of_Spain as the UTC
 // bounds the Admin API takes, and the old and new values of an entry in the units of the Settings forms.
 import { auditCopy } from "../../copy/settings-forms";
-import { fieldLabel, partOf, resolveUnit, type PartId } from "./parts";
+import { fieldLabel, partOf, resolveUnit, type ClassKinds, type PartId } from "./parts";
 import { storedToDisplay, unitSymbol } from "./units";
 
 /** Port of Spain is UTC-4 all year, with no daylight saving time. */
@@ -68,7 +68,7 @@ export function queryOf(f: AuditFilterText): { part?: string; entity?: string; a
 const isRec = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** `Nominal haul volume 18.5 yd³, Kind DUMP`: the value of an audit entry with the labels and units of the Settings form. */
-export function describeAuditValue(part: string, value: unknown): string {
+export function describeAuditValue(part: string, value: unknown, classKinds?: ClassKinds): string {
   if (value === null || value === undefined) return auditCopy.noValue;
   if (!isRec(value)) return String(value);
   const descriptor = partOf(part);
@@ -76,7 +76,7 @@ export function describeAuditValue(part: string, value: unknown): string {
   if (entries.length === 0) return auditCopy.noValue;
   return entries.map(([key, v]) => {
     const declared = descriptor?.fields.find((f) => f.key === key);
-    const field = declared ? resolveUnit(declared, value) : undefined;
+    const field = declared ? resolveUnit(declared, value, classKinds) : undefined;
     const label = descriptor && field ? fieldLabel(descriptor.id as PartId, key) : key;
     if (typeof v === "number" && field?.unit) {
       const symbol = unitSymbol(field.unit);

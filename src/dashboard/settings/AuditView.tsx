@@ -13,8 +13,9 @@ import { Select } from "../../ui/primitives/Select";
 import { TextInput } from "../../ui/TextInput";
 import type { AdminApi, AuditEntry } from "./admin-api";
 import { describeAuditValue, EMPTY_FILTER, queryOf, validateFilter, type AuditFilterText } from "./audit-model";
+import { classKindsOf } from "./entity-model";
 import { EntryState } from "./EntryState";
-import { PART_IDS, partLabel } from "./parts";
+import { PART_IDS, partLabel, type ClassKinds } from "./parts";
 import styles from "./AuditView.module.css";
 
 export const AUDIT_PAGE_SIZE = 100;
@@ -106,6 +107,15 @@ export function AuditView({ api, onSessionEnded }: AuditViewProps) {
 
   useEffect(() => { void fetchPage(applied, cursor); }, [fetchPage, applied, cursor]);
 
+  // The unit of a call sign nominal volume follows its class, so the audit view reads the kinds once. When the read fails the
+  // values show in yd³, and the page still lists the entries (haul-cubic-yards Req 8.9, 8.10).
+  const [classKinds, setClassKinds] = useState<ClassKinds>({});
+  useEffect(() => {
+    let live = true;
+    void api.config().then((r) => { if (live && r.ok) setClassKinds(classKindsOf(r.data.config)); }, () => undefined);
+    return () => { live = false; };
+  }, [api]);
+
   // The first field in error takes focus (Req 10.6, 49.2).
   useEffect(() => {
     if (!errors.from && !errors.to) return;
@@ -137,14 +147,14 @@ export function AuditView({ api, onSessionEnded }: AuditViewProps) {
     { id: "action", header: A.columns.action, kind: "text", value: (r) => r.action, weight: 0.9 },
     { id: "actor", header: A.columns.actor, kind: "text", value: (r) => r.actorName, weight: 1 },
     {
-      id: "old", header: A.columns.old, kind: "text", sortable: false, value: (r) => describeAuditValue(r.part, r.oldValue),
-      render: (r) => <span title={describeAuditValue(r.part, r.oldValue)}>{describeAuditValue(r.part, r.oldValue)}</span>, weight: 2.5,
+      id: "old", header: A.columns.old, kind: "text", sortable: false, value: (r) => describeAuditValue(r.part, r.oldValue, classKinds),
+      render: (r) => <span title={describeAuditValue(r.part, r.oldValue, classKinds)}>{describeAuditValue(r.part, r.oldValue, classKinds)}</span>, weight: 2.5,
     },
     {
-      id: "new", header: A.columns.new, kind: "text", sortable: false, value: (r) => describeAuditValue(r.part, r.newValue),
-      render: (r) => <span title={describeAuditValue(r.part, r.newValue)}>{describeAuditValue(r.part, r.newValue)}</span>, weight: 2.5,
+      id: "new", header: A.columns.new, kind: "text", sortable: false, value: (r) => describeAuditValue(r.part, r.newValue, classKinds),
+      render: (r) => <span title={describeAuditValue(r.part, r.newValue, classKinds)}>{describeAuditValue(r.part, r.newValue, classKinds)}</span>, weight: 2.5,
     },
-  ], []);
+  ], [classKinds]);
 
   const filtered = Object.keys(queryOf(applied)).length > 0;
   return (

@@ -33,9 +33,18 @@ export function hasOpenAction(alertType: AlertTypeName): boolean {
   return alertType === "TONNAGE_REVIEW" || alertType === "VOLUME_REVIEW";
 }
 
-/** Alert type in caps with spaces, for example `NO TX STATION`. */
+/**
+ * Labels that differ from the type name. The type ids stay (Req 10.5); only the words on screen change
+ * (haul-cubic-yards Req 10.3, 12.5). `VOLUME_REVIEW` keeps its name.
+ */
+export const ALERT_TYPE_LABEL_OVERRIDES: Partial<Record<AlertTypeName, string>> = {
+  TONNAGE_REVIEW: "HAUL REVIEW",
+  DUMP_UNROUTED: "UNROUTED DUMP",
+};
+
+/** Alert type in caps with spaces, for example `NO TX STATION`, or its override such as `HAUL REVIEW`. */
 export function alertTypeLabel(alertType: AlertTypeName): string {
-  return alertType.replace(/_/g, " ");
+  return ALERT_TYPE_LABEL_OVERRIDES[alertType] ?? alertType.replace(/_/g, " ");
 }
 
 export type AlertStatus = "ACTIVE" | "ACKNOWLEDGED";

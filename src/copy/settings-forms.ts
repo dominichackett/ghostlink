@@ -54,7 +54,7 @@ export const REFERENCE_NAMES: Readonly<Record<string, string>> = {
   frames: "frames",
   trucks: "trucks",
   positions: "positions",
-  tonnage_log: "tonnage log entries",
+  tonnage_log: "haul log entries", // the table keeps its name (haul-cubic-yards Req 10.5), the words say haul (Req 10.7)
   tickets: "tickets",
   pour_records: "pour records",
   hydration_timers: "hydration timers",

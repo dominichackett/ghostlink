@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { formatLocalTime } from "../../../src/copy/format";
+import { logTabLabels } from "../../../src/copy/terms";
 import {
   panelName, panelStateMessage, type PanelId, type PanelStateKind,
 } from "../../../src/copy/panel-states";
@@ -48,7 +49,7 @@ const CONDITION: Record<PanelStateKind, RegExp> = {
 /** The panel of a target, made visible: the INVENTORY and VOLUMES tabs of the compact profile and the logs tabs. */
 async function show(page: Page, t: Target): Promise<Locator> {
   if (t.panel === "logs") {
-    const tab = page.getByRole("tab", { name: t.tab, exact: true });
+    const tab = page.getByRole("tab", { name: logTabLabels[t.tab!], exact: true }); // the tab id TONNAGE shows as HAULS
     await tab.click();
     await expect(tab).toHaveAttribute("aria-selected", "true");
   } else if (t.panel === "inventory" || t.panel === "volumes") {

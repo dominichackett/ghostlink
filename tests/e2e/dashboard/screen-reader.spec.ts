@@ -3,7 +3,7 @@ import { dashboardLabels } from "../../../src/copy/terms";
 import { FIXED_TIME, OPS_ALERT_ORDER, openConsole, TICKET_FIXTURE, type ConsoleHandle } from "../helpers/dashboard";
 
 // Screen-reader defects of the Dashboard found in the pre-pass review (UI-49.1; Req 46.7, 46.11, 49.1, 49.2, 49.3):
-// focus return of the shortcut help, focus on the first invalid field of the tonnage dialog, names of the alert rows and
+// focus return of the shortcut help, focus on the first invalid field of the haul volume dialog, names of the alert rows and
 // their buttons, the alert live regions, the spoken units of the number inputs and one announcement of a lost connection.
 // The server is stubbed (helpers/dashboard.ts) as in the other Dashboard specs.
 
@@ -73,24 +73,24 @@ test.describe("screen reader: focus", () => {
     await expect(page.locator('main[aria-label="Dispatch console"]')).not.toHaveAttribute("role", "application");
   });
 
-  test("B2: an invalid tonnage focuses the first invalid field of the dialog", async ({ page }, testInfo) => {
+  test("B2: an invalid haul volume focuses the first invalid field of the dialog", async ({ page }, testInfo) => {
     await open(page, testInfo);
-    await page.getByRole("tab", { name: "TONNAGE", exact: true }).click();
+    await page.getByRole("tab", { name: "HAULS", exact: true }).click();
     await page.getByRole("button", { name: "CORRECT entry 2 of DUMP-01", exact: true }).click();
     const d = dialog(page);
     await expect(d).toBeVisible();
-    const tonnage = d.getByLabel("NEW TONNAGE");
-    await tonnage.fill("18.55");
+    const volume = d.getByLabel("NEW HAUL VOLUME");
+    await volume.fill("18.55");
     await d.getByRole("button", { name: "APPLY", exact: true }).click();
-    await expect(tonnage).toHaveAttribute("aria-invalid", "true");
-    await expect(tonnage, "focus moves to the first invalid field").toBeFocused();
+    await expect(volume).toHaveAttribute("aria-invalid", "true");
+    await expect(volume, "focus moves to the first invalid field").toBeFocused();
     // Its error is read once, as its description. The dispatcher error, on a field without focus, stays a live alert
-    // (UI-49.1, TC-4: NVDA read the tonnage error twice).
-    await expect(tonnage).toHaveAccessibleDescription(/has more than one decimal place/);
+    // (UI-49.1, TC-4: NVDA read the haul volume error twice).
+    await expect(volume).toHaveAccessibleDescription(/has more than one decimal place/);
     await expect(d.getByRole("alert")).toHaveCount(1);
     await expect(d.getByRole("alert")).toContainText("Dispatcher name is empty.");
-    // With a valid tonnage and no name, the dispatcher name is the first invalid field.
-    await tonnage.fill("18.5");
+    // With a valid haul volume and no name, the dispatcher name is the first invalid field.
+    await volume.fill("18.5");
     await d.getByRole("button", { name: "APPLY", exact: true }).click();
     await expect(d.getByLabel("DISPATCHER NAME")).toBeFocused();
   });
@@ -131,9 +131,9 @@ test.describe("screen reader: names", () => {
     await expect(d.getByText("deg", { exact: true }).first()).toBeVisible();
     await page.keyboard.press("Escape");
 
-    await page.getByRole("tab", { name: "TONNAGE", exact: true }).click();
+    await page.getByRole("tab", { name: "HAULS", exact: true }).click();
     await page.getByRole("button", { name: "CORRECT entry 2 of DUMP-01", exact: true }).click();
-    await expect(dialog(page).getByLabel("NEW TONNAGE")).toHaveAccessibleDescription(/Unit: tonnes.*in steps of 0\.1/);
+    await expect(dialog(page).getByLabel("NEW HAUL VOLUME")).toHaveAccessibleDescription(/Unit: cubic yards.*in steps of 0\.1/);
   });
 });
 

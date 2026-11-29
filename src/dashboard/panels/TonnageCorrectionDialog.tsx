@@ -28,7 +28,7 @@ export interface TonnageCorrectionFormProps {
 }
 
 /**
- * Body of the dialog: a 0.1 t input and the dispatcher name (Req 30.4). The session holds the Correction ID, so a
+ * Body of the dialog: a 0.1 yd³ input and the dispatcher name (Req 30.4). The session holds the Correction ID, so a
  * retry from this form sends the same ID (Req 30.7).
  */
 export function TonnageCorrectionForm({ session, onApplied, onCancel, initialDispatcher }: TonnageCorrectionFormProps) {

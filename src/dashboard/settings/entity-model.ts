@@ -4,7 +4,7 @@
 // saved, invalid with a message per field, version conflict, confirmation required, session ended, offline, or failed.
 // No I/O and no React, so the decisions are tested without a browser.
 import { ENTITY_NOUN, entityDialogCopy as E, REFERENCE_NAMES } from "../../copy/settings-forms";
-import { fieldLabel, partOf, rangeText, resolveUnit, type FieldDescriptor, type PartDescriptor, type PartId } from "./parts";
+import { fieldLabel, partOf, rangeText, resolveUnit, type ClassKinds, type FieldDescriptor, type PartDescriptor, type PartId } from "./parts";
 import type { AdminError, ApiResult, ConfigView, FieldMessage, ReferenceCountMap } from "./admin-api";
 import { displayToStored, storedToDisplay, unitSymbol } from "./units";
 
@@ -79,6 +79,17 @@ export function rowsOf(part: TablePartId, view: ConfigView): EntityRow[] {
       });
     }
   }
+}
+
+/** Kind of each vehicle class, so a call sign shows its nominal volume in the unit of its class (haul-cubic-yards Req 8.10). */
+export function classKindsOf(config: unknown): ClassKinds {
+  const classes = rec((config as { vehicleClasses?: unknown } | null | undefined)?.vehicleClasses);
+  const out: Record<string, string> = {};
+  for (const [name, v] of Object.entries(classes)) {
+    const kind = rec(v).kind;
+    if (typeof kind === "string") out[name] = kind;
+  }
+  return out;
 }
 
 /** Names of the vehicle classes, for the select of a call sign. */
@@ -233,12 +244,14 @@ export type FieldErrorMap = Record<string, string>;
  * The value the Admin API takes for a draft, in the units of `SystemConfig` (`displayToStored`), or one message per field
  * that cannot be read. Range checks use the descriptor's range; the server is the authority and may reject more (Req 7.10).
  */
-export function valueFromDraft(part: PartId, fields: readonly FieldDescriptor[], draft: Draft): { value: Rec; errors: FieldErrorMap } {
+export function valueFromDraft(
+  part: PartId, fields: readonly FieldDescriptor[], draft: Draft, classKinds?: ClassKinds,
+): { value: Rec; errors: FieldErrorMap } {
   const value: Rec = {};
   const errors: FieldErrorMap = {};
   for (const field of fields) {
     if (field.readOnly) continue;
-    const f = resolveUnit(field, draft);
+    const f = resolveUnit(field, draft, classKinds);
     const label = fieldLabel(part, f.key);
     const text = (draft[f.key] ?? "").trim();
     const unit = f.unit ? unitSymbol(f.unit) || undefined : undefined;
@@ -409,9 +422,9 @@ export function classifyOutcome(
 }
 
 /** Display text of a stored value in a table cell, with its unit (`18.5 yd³`). `entity` settles a unit that depends on another field. */
-export function cellText(descriptor: FieldDescriptor, value: unknown, entity: Rec = {}): string {
+export function cellText(descriptor: FieldDescriptor, value: unknown, entity: Rec = {}, classKinds?: ClassKinds): string {
   if (descriptor.input === "boolean") return value === true ? "ON" : "OFF";
-  const field = resolveUnit(descriptor, entity);
+  const field = resolveUnit(descriptor, entity, classKinds);
   const t = fieldText(field, value);
   if (t === "") return "";
   const unit = field.unit ? unitSymbol(field.unit) : "";

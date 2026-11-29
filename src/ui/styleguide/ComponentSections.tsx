@@ -123,10 +123,10 @@ function InputStates() {
         </StateCell>
         <StateCell state="error" sizeClass={styles["fixed-field"]}>
           <Field
-            label="Net tonnage"
-            error="Net tonnage 31.0 t is above the 30.0 t maximum. Enter 30.0 t or less."
+            label="Haul volume"
+            error="Haul volume 31.0 yd³ is above the 30.0 yd³ maximum. Enter 30.0 yd³ or less."
           >
-            {(c) => <NumberInput {...c} unit="t" defaultValue="31.0" />}
+            {(c) => <NumberInput {...c} unit="yd³" defaultValue="31.0" />}
           </Field>
         </StateCell>
       </div>
@@ -138,8 +138,8 @@ function KeypadDemo() {
   const [value, setValue] = useState("18.5");
   return (
     <div className={styles["fixed-keypad"]}>
-      <Num value={value || "0"} unit="t" />
-      <Keypad value={value} onChange={setValue} label="Net tonnage keypad" />
+      <Num value={value || "0"} unit="yd³" />
+      <Keypad value={value} onChange={setValue} label="Haul volume keypad" />
     </div>
   );
 }
@@ -206,13 +206,13 @@ const FLEET_ROWS = [
 const FLEET_COLUMNS: DataTableColumn<(typeof FLEET_ROWS)[number]>[] = [
   { id: "callSign", header: "CALL SIGN", kind: "code", value: (r) => r.callSign },
   { id: "status", header: "STATUS", kind: "text", value: (r) => r.status },
-  { id: "tenths", header: "LOAD", kind: "number", value: (r) => r.tenths, render: (r) => <Num value={(r.tenths / 10).toFixed(1)} unit="t" /> },
+  { id: "tenths", header: "LOAD", kind: "number", value: (r) => r.tenths, render: (r) => <Num value={(r.tenths / 10).toFixed(1)} unit="yd³" /> },
   { id: "at", header: "UPDATED", kind: "time", value: (r) => r.at },
 ];
 
 const ALERTS: AlertItem[] = [
   { id: "a1", type: "UNDELIVERED", createdMs: NOW_MS - 8 * 60_000, subject: "10482", detail: "Ticket 10482 is undelivered after 5 attempts.", status: "ACTIVE" },
-  { id: "a2", type: "LOW_STOCK", createdMs: NOW_MS - 25 * 60_000, subject: "BLOCK_PLANT", detail: "Quartzite is below 100.0 t.", status: "ACTIVE" },
+  { id: "a2", type: "LOW_STOCK", createdMs: NOW_MS - 25 * 60_000, subject: "BLOCK_PLANT", detail: "Quartzite is below 100.0 yd³.", status: "ACTIVE" },
   { id: "a3", type: "NO_CONTACT", createdMs: NOW_MS - 70 * 60_000, subject: "DUMP-02", detail: "No beacon for 10 min.", status: "ACKNOWLEDGED", acknowledgedMs: NOW_MS - 60 * 60_000 },
 ];
 
@@ -383,11 +383,11 @@ function PrimitiveSection({ theme }: { theme: ThemeName }) {
         <StateCell state="idle" name="DIALOG">
           <Dialog
             trigger={<Button>OPEN DIALOG</Button>}
-            title="Correct tonnage"
-            description="Enter the corrected net tonnage for the ticket."
+            title="Correct haul volume"
+            description="Enter the corrected haul volume for the haul entry."
             footer={<Button variant="primary">SAVE</Button>}
           >
-            <Field label="Net tonnage">{(c) => <NumberInput {...c} unit="t" defaultValue="18.5" />}</Field>
+            <Field label="Haul volume">{(c) => <NumberInput {...c} unit="yd³" defaultValue="18.5" />}</Field>
           </Dialog>
         </StateCell>
         <StateCell state="idle" name="TOOLTIP">

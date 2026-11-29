@@ -9,10 +9,10 @@ import { checkAxe, expectNoScroll, themeFor } from "../helpers";
 const sourceName = (code: number | null) => sourceNameOf(testConfig, code);
 const destinationName = (code: number | null) => destinationNameOf(testConfig, code);
 import {
-  FIXED_TIME, OPS_ALERT_ORDER, OPS_AUDIT, OPS_TONNAGE, openConsole, waitForConsole, type ConsoleHandle, type PanelStateName,
+  FIXED_TIME, OPS_ALERT_ORDER, OPS_AUDIT, OPS_HAUL_ALERTS, OPS_TONNAGE, openConsole, waitForConsole, type ConsoleHandle, type PanelStateName,
 } from "../helpers/dashboard";
 
-// Alert Area, inventory and the BILLING, TONNAGE and HYDRATION logs, and the tonnage correction dialog (task 20.3;
+// Alert Area, inventory and the BILLING, HAULS and HYDRATION logs, and the haul volume correction dialog (task 20.3;
 // Req 8.4, 8.5, 9.5, 9.6, 9.8, 10.3, 10.5, 10.6, 11.2, 11.6, 30.4, 30.7, 30.12, 30.15, 30.18, 30.19, 31.13, 46.1, 46.2,
 // 46.5-46.7, 46.9-46.11, 48.4, 48.5, 50.4, 50.8, 50.9). The server is stubbed (helpers/dashboard.ts) with the operations
 // fixture: `ops: true` seeds alerts of every type, inventory, hydration timers, billing and tonnage entries.
@@ -67,7 +67,7 @@ async function headerTexts(g: Locator): Promise<string[]> {
   return (await g.locator('[role="columnheader"]').allTextContents()).map(nbsp);
 }
 
-async function selectTab(page: Page, name: "FRAMES" | "BILLING" | "TONNAGE" | "HYDRATION"): Promise<void> {
+async function selectTab(page: Page, name: "FRAMES" | "BILLING" | "HAULS" | "HYDRATION"): Promise<void> {
   const tab = page.getByRole("tab", { name, exact: true });
   await tab.click();
   await expect(tab).toHaveAttribute("aria-selected", "true");
@@ -135,10 +135,10 @@ test.describe("alert area", () => {
     const text = async (id: string) => spaced(alertRow(page, id));
 
     const lowStock = await text("alert-1");
-    for (const part of ["LOW STOCK", "BLOCK_PLANT", "QUARTZITE", "80.0 t", "below 100.0 t"]) expect(lowStock, `low stock: ${part}`).toContain(part);
+    for (const part of ["LOW STOCK", "BLOCK_PLANT", "QUARTZITE", "80.0 yd³", "below 100.0 yd³"]) expect(lowStock, `low stock: ${part}`).toContain(part);
 
     const tonnage = await text("alert-2");
-    for (const part of ["TONNAGE REVIEW", "DUMP-01", "35.0 t", "5.0 t to 30.0 t"]) expect(tonnage, `tonnage review: ${part}`).toContain(part);
+    for (const part of ["HAUL REVIEW", "DUMP-01", "35.0 yd³", "5.0 yd³ to 30.0 yd³"]) expect(tonnage, `tonnage review: ${part}`).toContain(part);
     await expect(alertRow(page, "alert-2").getByRole("button", { name: /^Open: / })).toBeVisible();
 
     const volume = await text("alert-3");
@@ -188,12 +188,12 @@ test.describe("alert area", () => {
     expect(handle.acked(), "no request for a browser alert").toEqual([1]);
     await expect(alertsPanel(page)).toContainText("CRITICAL 2");
 
-    // OPEN of the Tonnage Review Alert opens the tonnage correction for its entry. Escape returns focus to OPEN.
+    // OPEN of the Haul Review Alert opens the haul volume correction for its entry. Escape returns focus to OPEN.
     const open = alertRow(page, "alert-2").getByRole("button", { name: /^Open: / });
     await open.click();
     await expect(dialog(page)).toBeVisible();
     await expect(dialog(page)).toContainText("Entry 2 of DUMP-01.");
-    await expect(dialog(page)).toContainText("It is now 20.0 t.");
+    await expect(dialog(page)).toContainText("It is now 20.0 yd³.");
     await page.keyboard.press("Escape");
     await expect(dialog(page)).toHaveCount(0);
     await expect(open).toBeFocused();
@@ -254,6 +254,43 @@ test.describe("alert area", () => {
     }
   });
 
+  test("shows an Unrouted Dump row (acknowledge only) and a pre-cutover Haul Review row (haul-cubic-yards Req 4.6, 4.8, 10.3, 12.5, 12.6)", async ({ page }, testInfo) => {
+    const handle = await openOps(page, testInfo);
+    // The type ids stay internal: the rows say HAUL REVIEW and UNROUTED DUMP, and VOLUME REVIEW is unchanged.
+    expect(await spaced(alertRow(page, "alert-2"))).toContain("HAUL REVIEW");
+    expect(await spaced(alertRow(page, "alert-3"))).toContain("VOLUME REVIEW");
+
+    handle.send({ type: "alert", alert: OPS_HAUL_ALERTS.preCutover });
+    handle.send({ type: "alert", alert: OPS_HAUL_ALERTS.unrouted });
+    await expect(activeRows(page)).toHaveCount(OPS_ALERT_ORDER.length + 2);
+
+    const unrouted = alertRow(page, "alert-10");
+    await expect(unrouted).toHaveAttribute("data-severity", "warning");
+    const unroutedText = await spaced(unrouted);
+    expect(unroutedText).toContain("UNROUTED DUMP");
+    expect(unroutedText).not.toContain("DUMP UNROUTED");
+    expect(unroutedText).toContain("DUMP-02");
+    expect(unroutedText).toContain("Dump from DUMP-02 at 14:22 has no destination plant. Call the driver and book the load by hand.");
+    await expect(unrouted.getByRole("button", { name: /^Acknowledge: / })).toHaveCount(1);
+    await expect(unrouted.getByRole("button", { name: /^Open: / }), "an unrouted dump has no OPEN").toHaveCount(0);
+
+    const preCutover = alertRow(page, "alert-9");
+    const preCutoverText = await spaced(preCutover);
+    expect(preCutoverText).toContain("HAUL REVIEW");
+    expect(preCutoverText).toContain("DUMP-03");
+    expect(preCutoverText).toContain("Frame 10482 from DUMP-03 was sent before the haul volume cutover and adds nothing to any stockpile. Book the load by hand if it was delivered.");
+    // It has no haul entry yet, so OPEN says so and opens no dialog.
+    await preCutover.getByRole("button", { name: /^Open: / }).click();
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(alertsPanel(page).locator('p[data-kind="info"]')).toContainText("DUMP-03 has no haul entry yet.");
+
+    // Acknowledge resolves the Unrouted Dump row into the ACKNOWLEDGED section and posts to the server.
+    await unrouted.getByRole("button", { name: /^Acknowledge: / }).click();
+    await expect.poll(() => handle.acked()).toEqual([10]);
+    await expect(unrouted).toHaveAttribute("data-status", "ACKNOWLEDGED");
+    handle.assertNone();
+  });
+
   test("an alert persists across a reload until it is acknowledged (Req 8.5, 31.13, 46.7)", async ({ page }, testInfo) => {
     const handle = await openOps(page, testInfo);
     await reload(page);
@@ -287,7 +324,7 @@ test.describe("alert area", () => {
 // ---------------------------------------------------------------------------------------------------------------
 
 test.describe("inventory panel", () => {
-  test("lists the levels per plant in tonnes and marks a level below its threshold with text and an icon", async ({ page }, testInfo) => {
+  test("lists the levels per plant in yd³ and marks a level below its threshold with text and an icon", async ({ page }, testInfo) => {
     await openOps(page, testInfo);
     const g = grid(page, "Inventory");
     await expect(g).toBeVisible();
@@ -299,14 +336,14 @@ test.describe("inventory panel", () => {
         .sort((a, b) => a.i - b.i).map((r) => r.cells),
     );
     expect(rows[0]![0]).toBe("Block Plant");
-    expect(rows[0]![1]).toContain("80.0 t");
+    expect(rows[0]![1]).toContain("80.0 yd³");
     expect(rows[0]![1], "LOW is a word").toContain("LOW");
-    expect(rows[0]![2]).toContain("150.0 t");
+    expect(rows[0]![2]).toContain("150.0 yd³");
     expect(rows[0]![2]).not.toContain("LOW");
-    expect(rows[1]).toEqual(["Concrete Plant 1", "240.0 t", "310.0 t"]);
+    expect(rows[1]).toEqual(["Concrete Plant 1", "240.0 yd³", "310.0 yd³"]);
     expect(rows[2]![0]).toBe("Concrete Plant 2");
     expect(rows[2]![1]).toBe("NO LEVEL");
-    expect(rows[2]![2]).toBe("180.0 t");
+    expect(rows[2]![2]).toBe("180.0 yd³");
     await expect(gridRows(page, "Inventory").first().locator("svg")).toHaveCount(1); // the LOW icon
     await expect(inventoryPanel(page)).toContainText(/UPDATED \d\d:\d\d:\d\d/);
   });
@@ -378,49 +415,49 @@ test.describe("logs panel", () => {
     await expect.poll(async () => (await rows()).map((r) => r[1])).toEqual(["EXPIRED", "25 min", "1 h 02 min"]);
   });
 
-  test("TONNAGE shows cumulative tonnage with the ESTIMATED portion, the entries, and the audit in ascending order", async ({ page }, testInfo) => {
+  test("HAULS shows the cumulative haul volume with the ESTIMATED portion, the entries, and the audit in ascending order", async ({ page }, testInfo) => {
     await openOps(page, testInfo);
     await page.route(/\/api\/tonnage\/3\/audit$/, (r) =>
       r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ audit: OPS_AUDIT }) }));
-    await selectTab(page, "TONNAGE");
+    await selectTab(page, "HAULS");
 
     const tapana = `${sourceName(SourceCode.TAPANA_QTZ)} > ${destinationName(DestinationCode.BLOCK_PLANT)}`;
     const maracas = `${sourceName(SourceCode.MARACAS_LMS)} > ${destinationName(DestinationCode.CONCRETE_PLANT_2)}`;
-    expect(await headerTexts(grid(page, "Cumulative tonnage"))).toEqual(["ROUTE", "ENTRIES", "TOTAL", "ESTIMATED"]);
-    const routes = await gridRows(page, "Cumulative tonnage").evaluateAll((els) =>
+    expect(await headerTexts(grid(page, "Cumulative haul volume"))).toEqual(["ROUTE", "ENTRIES", "TOTAL", "ESTIMATED"]);
+    const routes = await gridRows(page, "Cumulative haul volume").evaluateAll((els) =>
       els.map((r) => ({ i: Number((r as HTMLElement).dataset.index), cells: Array.from(r.querySelectorAll('[role="gridcell"]')).map((c) => (c.textContent ?? "").replace(/\u00A0/g, " ").replace(/\s+/g, " ").trim()) }))
         .sort((a, b) => a.i - b.i).map((r) => r.cells));
-    // Sorted by route name. Entry 2 (20.0 t) is ESTIMATED, so it is the ESTIMATED portion of its route.
+    // Sorted by route name. Entry 2 (20.0 yd³) is ESTIMATED, so it is the ESTIMATED portion of its route.
     const expected = [
-      [tapana, "2", "38.5 t", "20.0 t"],
-      [maracas, "1", "12.0 t", "0.0 t"],
+      [tapana, "2", "38.5 yd³", "20.0 yd³"],
+      [maracas, "1", "12.0 yd³", "0.0 yd³"],
     ].sort((a, b) => (a[0]! < b[0]! ? -1 : 1));
     expect(routes).toEqual(expected);
 
-    expect(await headerTexts(grid(page, "Tonnage entries"))).toEqual(["TIME", "CALL SIGN", "TONNAGE", "SOURCE", "SCALE TICKET", "CORRECTED", "ACTION"]);
-    await expect(gridRows(page, "Tonnage entries")).toHaveCount(3);
-    const entries = await gridRows(page, "Tonnage entries").evaluateAll((els) =>
+    expect(await headerTexts(grid(page, "Haul log"))).toEqual(["TIME", "CALL SIGN", "HAUL VOLUME", "SOURCE", "LOAD TICKET", "CORRECTED", "ACTION"]);
+    await expect(gridRows(page, "Haul log")).toHaveCount(3);
+    const entries = await gridRows(page, "Haul log").evaluateAll((els) =>
       els.map((r) => ({ i: Number((r as HTMLElement).dataset.index), cells: Array.from(r.querySelectorAll('[role="gridcell"]')).map((c) => (c.textContent ?? "").replace(/\u00A0/g, " ").replace(/\s+/g, " ").trim()) }))
         .sort((a, b) => a.i - b.i).map((r) => r.cells));
     expect(entries.map((r) => r.slice(0, 6))).toEqual([
-      ["14:20:07", "DUMP-01", "18.5 t", "ENTERED", "ST-4471", "CORRECTED"],
-      ["13:50:07", "DUMP-01", "20.0 t", "ESTIMATED", "", ""],
-      ["13:10:07", "DUMP-01", "12.0 t", "ENTERED", "ST-4408", ""],
+      ["14:20:07", "DUMP-01", "18.5 yd³", "ENTERED", "ST-4471", "CORRECTED"],
+      ["13:50:07", "DUMP-01", "20.0 yd³", "ESTIMATED", "", ""],
+      ["13:10:07", "DUMP-01", "12.0 yd³", "ENTERED", "ST-4408", ""],
     ]);
 
     // Select the corrected entry: its audit entries are listed oldest first although the server sent them newest first.
-    await expect(page.getByRole("region", { name: "Tonnage audit" })).toContainText("Select a tonnage entry");
-    await gridRows(page, "Tonnage entries").first().locator('[role="gridcell"]').first().click();
-    await expect(grid(page, "Tonnage audit")).toBeVisible();
-    await expect(gridRows(page, "Tonnage audit")).toHaveCount(3);
-    const audit = await gridRows(page, "Tonnage audit").evaluateAll((els) =>
+    await expect(page.getByRole("region", { name: "Haul volume audit" })).toContainText("Select a haul entry");
+    await gridRows(page, "Haul log").first().locator('[role="gridcell"]').first().click();
+    await expect(grid(page, "Haul volume audit")).toBeVisible();
+    await expect(gridRows(page, "Haul volume audit")).toHaveCount(3);
+    const audit = await gridRows(page, "Haul volume audit").evaluateAll((els) =>
       els.map((r) => ({ i: Number((r as HTMLElement).dataset.index), cells: Array.from(r.querySelectorAll('[role="gridcell"]')).map((c) => (c.textContent ?? "").replace(/\u00A0/g, " ").replace(/\s+/g, " ").trim()) }))
         .sort((a, b) => a.i - b.i).map((r) => r.cells));
     const at = (a: { correctedAt: string }) => formatLocalTime(Date.parse(a.correctedAt));
     expect(audit).toEqual([
-      [at(OPS_AUDIT[1]), "K. Baptiste", "20.0 t", "19.5 t"],
-      [at(OPS_AUDIT[2]), "A. Ramdeen", "19.5 t", "19.0 t"],
-      [at(OPS_AUDIT[0]), "A. Ramdeen", "19.0 t", "18.5 t"],
+      [at(OPS_AUDIT[1]), "K. Baptiste", "20.0 yd³", "19.5 yd³"],
+      [at(OPS_AUDIT[2]), "A. Ramdeen", "19.5 yd³", "19.0 yd³"],
+      [at(OPS_AUDIT[0]), "A. Ramdeen", "19.0 yd³", "18.5 yd³"],
     ]);
     expect(audit.map((r) => r[0]), "ascending time").toEqual([...audit.map((r) => r[0]!)].sort());
     expect(OPS_TONNAGE.length).toBe(3);
@@ -429,10 +466,10 @@ test.describe("logs panel", () => {
 
 // ---------------------------------------------------------------------------------------------------------------
 
-test.describe("tonnage correction dialog", () => {
+test.describe("haul volume correction dialog", () => {
   const correct = (page: Page, id: number) => page.getByRole("button", { name: `CORRECT entry ${id} of DUMP-01`, exact: true });
 
-  test("takes 0.1 t steps and a dispatcher name, retries with the same Correction ID, and returns focus to its trigger", async ({ page }, testInfo) => {
+  test("takes 0.1 yd³ steps and a dispatcher name, retries with the same Correction ID, and returns focus to its trigger", async ({ page }, testInfo) => {
     const handle = await openOps(page, testInfo);
     const bodies: { correctionId: string; newTenths: number; dispatcher: string }[] = [];
     await page.route(/\/api\/tonnage\/2\/corrections$/, (r) => {
@@ -442,23 +479,23 @@ test.describe("tonnage correction dialog", () => {
       }
       return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ...OPS_TONNAGE[1], tonnageTenths: 185, tonnageSource: "ENTERED", corrected: true }) });
     });
-    await selectTab(page, "TONNAGE");
+    await selectTab(page, "HAULS");
     const trigger = correct(page, 2);
     await trigger.click();
     const d = dialog(page);
     await expect(d).toBeVisible();
-    await expect(d.getByRole("heading", { name: "CORRECT TONNAGE" })).toBeVisible();
-    await expect(d).toContainText("Entry 2 of DUMP-01. It is now 20.0 t. The inventory of the plant changes by the difference.");
-    const tonnage = d.getByLabel("NEW TONNAGE");
+    await expect(d.getByRole("heading", { name: "CORRECT HAUL VOLUME" })).toBeVisible();
+    await expect(d).toContainText("Entry 2 of DUMP-01. It is now 20.0 yd³. The stockpile of the plant changes by the difference.");
+    const tonnage = d.getByLabel("NEW HAUL VOLUME");
     const name = d.getByLabel("DISPATCHER NAME");
     await expect(tonnage).toHaveValue("20.0");
-    await expect(d).toContainText("5.0 t to 30.0 t in steps of 0.1 t.");
+    await expect(d).toContainText("8.0 yd³ to 24.0 yd³ in steps of 0.1 yd³.");
     await expect(d.locator(":focus"), "focus moves into the dialog").toHaveCount(1);
 
-    // 18.55 t is not a multiple of 0.1 t and the name is empty: both fields name the problem and nothing is sent.
+    // 18.55 yd³ is not a multiple of 0.1 yd³ and the name is empty: both fields name the problem and nothing is sent.
     await tonnage.fill("18.55");
     await d.getByRole("button", { name: "APPLY", exact: true }).click();
-    // The tonnage field takes focus, so its error is its description, not a live alert (UI-49.1, TC-4).
+    // The haul volume field takes focus, so its error is its description, not a live alert (UI-49.1, TC-4).
     await expect(d.locator('p[data-part="field-error"]').first()).toContainText("0.1");
     await expect(d).toContainText("Dispatcher name is empty.");
     await expect(tonnage).toHaveAttribute("aria-invalid", "true");
@@ -467,7 +504,7 @@ test.describe("tonnage correction dialog", () => {
     await tonnage.fill("18.5");
     await name.fill("A. Ramdeen");
     await d.getByRole("button", { name: "APPLY", exact: true }).click();
-    await expect(d.getByText(/Tonnage entry 2 was not corrected\. The database is unavailable\. Press APPLY to retry\./)).toBeVisible();
+    await expect(d.getByText(/Haul entry 2 was not corrected\. The database is unavailable\. Press APPLY to retry\./)).toBeVisible();
     await d.getByRole("button", { name: "APPLY", exact: true }).click();
     await expect(d).toHaveCount(0);
     expect(bodies).toHaveLength(2);
@@ -480,7 +517,7 @@ test.describe("tonnage correction dialog", () => {
     handle.send({ type: "tonnage", entry: { ...OPS_TONNAGE[1], tonnageTenths: 185, tonnageSource: "ENTERED", corrected: true } });
     handle.send({ type: "alert", alert: { id: 2, type: "TONNAGE_REVIEW", status: "RESOLVED" } });
     await expect(alertRow(page, "alert-2")).toHaveCount(0);
-    await expect.poll(async () => (await cellTexts(gridRows(page, "Tonnage entries").nth(1)))[2]).toBe("18.5 t");
+    await expect.poll(async () => (await cellTexts(gridRows(page, "Haul log").nth(1)))[2]).toBe("18.5 yd³");
   });
 
   test("a 409 names the entry, takes a new Correction ID and keeps the dialog open", async ({ page }, testInfo) => {
@@ -489,17 +526,18 @@ test.describe("tonnage correction dialog", () => {
     await page.route(/\/api\/tonnage\/3\/corrections$/, (r) => {
       ids.push(JSON.parse(r.request().postData() ?? "{}").correctionId);
       if (ids.length === 1) {
-        return r.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ error: "Correction ID was first recorded for tonnage entry 2." }) });
+        // The wording of `haulCorrectionMessages.idUsedForEntry` (src/copy/terms.ts).
+        return r.fulfill({ status: 409, contentType: "application/json", body: JSON.stringify({ error: `Correction ID ${ids[0]} was already used for haul entry 2. Send the correction with a new Correction ID.` }) });
       }
       return r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ...OPS_TONNAGE[2], tonnageTenths: 190 }) });
     });
-    await selectTab(page, "TONNAGE");
+    await selectTab(page, "HAULS");
     await correct(page, 3).click();
     const d = dialog(page);
-    await d.getByLabel("NEW TONNAGE").fill("19.0");
+    await d.getByLabel("NEW HAUL VOLUME").fill("19.0");
     await d.getByLabel("DISPATCHER NAME").fill("K. Baptiste");
     await d.getByRole("button", { name: "APPLY", exact: true }).click();
-    await expect(d.getByText("Tonnage entry 3 was not corrected. Correction ID was first recorded for tonnage entry 2. Press APPLY to send the correction again with a new Correction ID.")).toBeVisible();
+    await expect(d.getByText(`Haul entry 3 was not corrected. Correction ID ${ids[0]} was already used for haul entry 2. Send the correction with a new Correction ID. Press APPLY to send the correction again with a new Correction ID.`)).toBeVisible();
     await expect(d).toBeVisible();
     await d.getByRole("button", { name: "APPLY", exact: true }).click();
     await expect(d).toHaveCount(0);
@@ -510,7 +548,7 @@ test.describe("tonnage correction dialog", () => {
 
   test("Escape and CANCEL close the dialog and return focus to the CORRECT button", async ({ page }, testInfo) => {
     await openOps(page, testInfo);
-    await selectTab(page, "TONNAGE");
+    await selectTab(page, "HAULS");
     const trigger = correct(page, 1);
     await trigger.click();
     await expect(dialog(page)).toBeVisible();
@@ -530,11 +568,11 @@ test.describe("accessibility, layout and requests", () => {
   /** Checks the page with each log tab, the acknowledged section and the open dialog. */
   async function axeEverywhere(page: Page): Promise<void> {
     await checkAxe(page);
-    for (const tab of ["BILLING", "TONNAGE", "HYDRATION"] as const) {
+    for (const tab of ["BILLING", "HAULS", "HYDRATION"] as const) {
       await selectTab(page, tab);
       await checkAxe(page);
     }
-    await selectTab(page, "TONNAGE");
+    await selectTab(page, "HAULS");
     await correctButton(page).click();
     await expect(dialog(page)).toBeVisible();
     await checkAxe(page);
@@ -556,11 +594,35 @@ test.describe("accessibility, layout and requests", () => {
     handle.assertNone();
   });
 
+  test("axe: no serious or critical violations with the Haul Review and Unrouted Dump rows, in the dark and the light theme", async ({ page }, testInfo) => {
+    const handle = await openOps(page, testInfo);
+    handle.send({ type: "alert", alert: OPS_HAUL_ALERTS.preCutover });
+    handle.send({ type: "alert", alert: OPS_HAUL_ALERTS.unrouted });
+    await expect(activeRows(page)).toHaveCount(OPS_ALERT_ORDER.length + 2);
+    const own = themeFor(testInfo);
+    await checkAxe(page);
+    await page.getByRole("button", { name: "Theme" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", own === "dash-dark" ? "dash-light" : "dash-dark");
+    await checkAxe(page);
+    handle.assertNone();
+  });
+
+  test("wide: no page scroll at 1920x1080 with the Haul Review and Unrouted Dump rows added", async ({ page }, testInfo) => {
+    test.skip((page.viewportSize()?.width ?? 0) < WIDE_MIN, "wide profile only");
+    const handle = await openOps(page, testInfo);
+    handle.send({ type: "alert", alert: OPS_HAUL_ALERTS.preCutover });
+    handle.send({ type: "alert", alert: OPS_HAUL_ALERTS.unrouted });
+    await expect(activeRows(page)).toHaveCount(OPS_ALERT_ORDER.length + 2);
+    await expectNoScroll(page);
+    await selectTab(page, "HAULS");
+    await expectNoScroll(page);
+  });
+
   test("wide: no page scroll at 1920x1080 with every panel full", async ({ page }, testInfo) => {
     test.skip((page.viewportSize()?.width ?? 0) < WIDE_MIN, "wide profile only");
     await openOps(page, testInfo);
     await expectNoScroll(page);
-    for (const tab of ["BILLING", "TONNAGE", "HYDRATION"] as const) {
+    for (const tab of ["BILLING", "HAULS", "HYDRATION"] as const) {
       await selectTab(page, tab);
       await expectNoScroll(page);
     }
@@ -588,7 +650,7 @@ test.describe("accessibility, layout and requests", () => {
     expect(m.pageScroll, "the page did not scroll").toBe(0);
     expect(m.rowBottom, "last alert inside the panel").toBeLessThanOrEqual(m.panelBottom + 0.5);
     expect(m.rowTop, "last alert inside the panel").toBeGreaterThanOrEqual(m.panelTop - 0.5);
-    for (const tab of ["BILLING", "TONNAGE", "HYDRATION"] as const) {
+    for (const tab of ["BILLING", "HAULS", "HYDRATION"] as const) {
       await selectTab(page, tab);
       await expectNoScroll(page);
       const overflow = await page.evaluate(() => getComputedStyle(document.querySelector('[data-panel="logs"] [role="tabpanel"]:not([data-state="inactive"])')!).overflowY);
@@ -601,8 +663,8 @@ test.describe("accessibility, layout and requests", () => {
     const handle = await openOps(page, testInfo);
     await ackButton(page, "alert-1").click();
     await expect.poll(() => handle.acked()).toEqual([1]);
-    for (const tab of ["BILLING", "TONNAGE", "HYDRATION"] as const) await selectTab(page, tab);
-    await selectTab(page, "TONNAGE");
+    for (const tab of ["BILLING", "HAULS", "HYDRATION"] as const) await selectTab(page, tab);
+    await selectTab(page, "HAULS");
     await correctButton(page).click();
     await expect(dialog(page)).toBeVisible();
     handle.assertNone();
@@ -618,18 +680,30 @@ test.describe("visual regression", () => {
   const STATES: readonly PanelStateName[] = ["ready", "empty", "loading", "error", "offline"];
 
   for (const state of STATES) {
+    // The snapshot file of the HAULS tab keeps the name `logs-tonnage-*` of the committed baselines (the tab id is TONNAGE).
     test(`${state}: alerts, inventory and the BILLING, TONNAGE and HYDRATION tabs`, async ({ page }, testInfo) => {
       await page.route(/\/api\/tonnage\/\d+\/audit$/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ audit: [] }) }));
       if (state === "ready") await openOps(page, testInfo);
       else await openConsole(page, testInfo, { state });
       await expect(alertsPanel(page)).toHaveScreenshot(`alerts-${state}.png`);
       await expect(inventoryPanel(page)).toHaveScreenshot(`inventory-${state}.png`);
-      for (const tab of ["BILLING", "TONNAGE", "HYDRATION"] as const) {
+      for (const tab of ["BILLING", "HAULS", "HYDRATION"] as const) {
         await selectTab(page, tab);
-        await expect(logsPanel(page)).toHaveScreenshot(`logs-${tab.toLowerCase()}-${state}.png`);
+        await expect(logsPanel(page)).toHaveScreenshot(`logs-${tab === "HAULS" ? "tonnage" : tab.toLowerCase()}-${state}.png`);
       }
     });
   }
+
+  test("ready: the Alert Area with a Haul Review row, a pre-cutover Haul Review row and an Unrouted Dump row", async ({ page }, testInfo) => {
+    const handle = await openOps(page, testInfo);
+    handle.send({ type: "alert", alert: OPS_HAUL_ALERTS.preCutover });
+    handle.send({ type: "alert", alert: OPS_HAUL_ALERTS.unrouted });
+    await expect(activeRows(page)).toHaveCount(OPS_ALERT_ORDER.length + 2);
+    // The list scrolls inside its panel: bring the last rows into view so the snapshot shows the Unrouted Dump row.
+    await alertRow(page, "alert-10").scrollIntoViewIfNeeded();
+    await expect(alertRow(page, "alert-10")).toBeInViewport();
+    await expect(alertsPanel(page)).toHaveScreenshot("alerts-haul-unrouted.png");
+  });
 
   test("ready: the acknowledged section of the Alert Area", async ({ page }, testInfo) => {
     const handle = await openOps(page, testInfo);
@@ -641,14 +715,14 @@ test.describe("visual regression", () => {
     await expect(alertsPanel(page)).toHaveScreenshot("alerts-acknowledged.png");
   });
 
-  test("the tonnage correction dialog, open and with its errors", async ({ page }, testInfo) => {
+  test("the haul volume correction dialog, open and with its errors", async ({ page }, testInfo) => {
     await openOps(page, testInfo);
-    await selectTab(page, "TONNAGE");
+    await selectTab(page, "HAULS");
     await page.getByRole("button", { name: "CORRECT entry 2 of DUMP-01", exact: true }).click();
     await expect(dialog(page)).toBeVisible();
     await expect(dialog(page).locator(":focus")).toHaveCount(1);
     await expect(dialog(page)).toHaveScreenshot("dialog-open.png");
-    await dialog(page).getByLabel("NEW TONNAGE").fill("18.55");
+    await dialog(page).getByLabel("NEW HAUL VOLUME").fill("18.55");
     await dialog(page).getByRole("button", { name: "APPLY", exact: true }).click();
     await expect(dialog(page)).toContainText("Dispatcher name is empty.");
     await expect(dialog(page)).toHaveScreenshot("dialog-errors.png");

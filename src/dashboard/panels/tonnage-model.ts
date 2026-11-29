@@ -1,5 +1,5 @@
 // Pure model of the tonnage log (Req 10.3, 10.5, 10.6, 30.12). No React and no browser dependency, so Node tests drive
-// it directly. Tonnage is integer tenths of a tonne.
+// it directly. The haul volume is integer tenths of a cubic yard.
 import { boundsFromTons, type HaulVolumeBoundsTenths } from "../../driver/haul-validation";
 import { DestinationCode, SourceCode } from "../../protocol/types";
 import type { Wire } from "../../server/sync/messages";
@@ -82,7 +82,7 @@ export function buildTonnageRows(config: TonnageConfig, entries: readonly Wire[]
 export interface RouteTotal {
   key: string;
   route: string;
-  /** Cumulative tonnage of the operational day, tenths of a tonne. */
+  /** Cumulative haul volume of the operational day, tenths of a cubic yard. */
   totalTenths: number;
   /** Portion of `totalTenths` whose Tonnage Source is `ESTIMATED` (Req 10.6). */
   estimatedTenths: number;

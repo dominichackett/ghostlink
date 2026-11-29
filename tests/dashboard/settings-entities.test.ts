@@ -16,7 +16,7 @@ import {
 } from "../../src/dashboard/settings/audit-model";
 import { ConfirmBody } from "../../src/dashboard/settings/ConfirmDialog";
 import {
-  blankDraft, cellText, changedEntities, classifyOutcome, countLines, draftOf, formEntities, isRemovable, keyFromText, mapChangeErrors,
+  blankDraft, cellText, changedEntities, classifyOutcome, classKindsOf, countLines, draftOf, formEntities, isRemovable, keyFromText, mapChangeErrors,
   rowActions, rowsOf, sameDraft, valueFromDraft,
 } from "../../src/dashboard/settings/entity-model";
 import { EntityFormView } from "../../src/dashboard/settings/EntityDialog";
@@ -155,6 +155,32 @@ describe("keys and values of a table entry (Req 5.1, 5.3, 6.4, 7.3)", () => {
     }));
     expect(dumpForm).toContain("Unit: cubic yards");
     expect(dumpForm).not.toContain("Unit: cubic metres");
+  });
+
+  it("shows a call sign nominal field in the unit of its vehicle class, in the form, the table, the errors and the audit (Req 8.9, 8.10)", () => {
+    const fields = part("callSigns").fields;
+    const nominal = fields.find((f) => f.key === "nominalTons")!;
+    const kinds = classKindsOf({ vehicleClasses: { DUMP_TRUCK: { kind: "DUMP", nominalTons: 16 }, MIXER: { kind: "READY_MIX", nominalTons: 6 } } });
+    expect(kinds).toEqual({ DUMP_TRUCK: "DUMP", MIXER: "READY_MIX" });
+
+    const form = (vehicleClass: string, classKinds?: typeof kinds) => renderToStaticMarkup(createElement(EntityFields, {
+      part: "callSigns", fields, draft: { vehicleClass, nominalTons: "6.0" }, onChange: () => undefined, classKinds,
+      selectOptions: { vehicleClass: ["DUMP_TRUCK", "MIXER"] },
+    }));
+    expect(form("MIXER", kinds)).toContain("Unit: cubic metres");
+    expect(form("DUMP_TRUCK", kinds)).toContain("Unit: cubic yards");
+    expect(form("MIXER")).toContain("Unit: cubic yards"); // no class kinds known: the dump unit
+
+    expect(cellText(nominal, 6, { vehicleClass: "MIXER" }, kinds)).toBe("6.0\u00A0m³");
+    expect(cellText(nominal, 16, { vehicleClass: "DUMP_TRUCK" }, kinds)).toBe("16.0\u00A0yd³");
+    expect(describeAuditValue("callSigns", { vehicleClass: "MIXER", nominalTons: 6 }, kinds)).toBe("Vehicle class MIXER, Nominal haul volume 6.0\u00A0m³");
+    expect(describeAuditValue("callSigns", { vehicleClass: "DUMP_TRUCK", nominalTons: 16 }, kinds)).toBe("Vehicle class DUMP_TRUCK, Nominal haul volume 16.0\u00A0yd³");
+
+    const bad = valueFromDraft("callSigns", fields, { vehicleClass: "MIXER", nominalTons: "x" }, kinds);
+    expect(bad.errors.nominalTons).toContain("not a number in m³");
+    expect(valueFromDraft("callSigns", fields, { vehicleClass: "DUMP_TRUCK", nominalTons: "x" }, kinds).errors.nominalTons).toContain("not a number in yd³");
+    // The stored number is the same in both units.
+    expect(valueFromDraft("callSigns", fields, { vehicleClass: "MIXER", nominalTons: "6.5" }, kinds).value).toEqual({ vehicleClass: "MIXER", nominalTons: 6.5 });
   });
 
   it("round-trips the loaded value of every form part through its draft (Req 7.6, 7.7)", () => {

@@ -30,7 +30,7 @@ export interface FieldErrors {
 
 /**
  * Text of the tonnage input to tenths. More than one decimal digit gives a non-integer, which `validateEntry` names as
- * "not a multiple of 0.1 t" instead of calling the text "not a number". Trailing zeros (`18.50`) are accepted.
+ * "not a multiple of 0.1 yd³" instead of calling the text "not a number". Trailing zeros (`18.50`) are accepted.
  */
 export function parseTonnageText(text: string): number {
   const t = text.trim();

@@ -17,7 +17,7 @@ const SIZES = [
   { name: "1366x768", width: 1366, height: 768, profile: "compact" },
 ] as const;
 
-const LOG_TABS = ["FRAMES", "BILLING", "TONNAGE", "RETURNED", "HYDRATION"] as const;
+const LOG_TABS = ["FRAMES", "BILLING", "HAULS", "RETURNED", "HYDRATION"] as const;
 const ORIGIN = `127.0.0.1:${process.env.E2E_PORT ?? "3100"}`;
 const ROW_HEIGHT_PX = 28;
 

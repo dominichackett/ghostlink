@@ -84,10 +84,10 @@ describe("tonnage correction session (Req 30.4, 30.7, 30.19)", () => {
   });
 
   it("keeps the same Correction ID after a server 400 on the tonnage and maps it to the tonnage field", async () => {
-    const api = scriptedApi(fail(400, "New tonnage 29.0 t is outside 5.0 t to 28.0 t for DUMP-01.", "newTenths"));
+    const api = scriptedApi(fail(400, "New haul volume 29.0\u00A0yd³ is outside 5.0\u00A0yd³ to 28.0\u00A0yd³ for DUMP-01. Enter a haul volume within that range.", "newTenths"));
     const s = new TonnageCorrectionSession(TARGET, api, counterIds());
     const out = await s.submit("29.0", "Ann");
-    expect(out).toEqual({ kind: "invalid", errors: { tonnage: "New tonnage 29.0 t is outside 5.0 t to 28.0 t for DUMP-01." } });
+    expect(out).toEqual({ kind: "invalid", errors: { tonnage: "New haul volume 29.0\u00A0yd³ is outside 5.0\u00A0yd³ to 28.0\u00A0yd³ for DUMP-01. Enter a haul volume within that range." } });
     await s.submit("20.0", "Ann");
     expect(api.requests[0]!.correctionId).toBe(api.requests[1]!.correctionId);
   });
@@ -103,7 +103,7 @@ describe("tonnage correction session (Req 30.4, 30.7, 30.19)", () => {
   });
 
   it("handles a 409 for a Correction ID first used on another entry: it names the cause and sends a new ID next time (Req 30.19)", async () => {
-    const message = "Correction ID 00000000-0000-4000-8000-000000000001 was already used for tonnage entry 3.";
+    const message = "Correction ID 00000000-0000-4000-8000-000000000001 was already used for haul entry 3. Send the correction with a new Correction ID.";
     const api = scriptedApi(fail(409, message));
     const s = new TonnageCorrectionSession(TARGET, api, counterIds());
     const first = s.correctionId;
@@ -111,7 +111,7 @@ describe("tonnage correction session (Req 30.4, 30.7, 30.19)", () => {
     expect(out.kind).toBe("conflict");
     const text = (out as { message: string }).message;
     expect(text).toContain("Haul entry 7 was not corrected.");
-    expect(text).toContain("was already used for tonnage entry 3");
+    expect(text).toContain("was already used for haul entry 3");
     expect(text).toContain("new Correction ID");
     expect(s.isApplied).toBe(false);
     expect(s.correctionId).not.toBe(first);
@@ -122,7 +122,7 @@ describe("tonnage correction session (Req 30.4, 30.7, 30.19)", () => {
   });
 
   it("names a missing entry on a 404", async () => {
-    const api = scriptedApi(fail(404, "Tonnage entry 7 was not found. Check the entry id."));
+    const api = scriptedApi(fail(404, "Haul entry 7 was not found. Check the entry ID."));
     const out = await new TonnageCorrectionSession(TARGET, api).submit("19.0", "Ann");
     expect(out).toMatchObject({ kind: "failed" });
     expect((out as { message: string }).message).toContain("was not found");
@@ -184,9 +184,9 @@ describe("dashboard api", () => {
   });
 
   it("returns the server message and field of an error, with the status", async () => {
-    const api = createDashboardApi(fakeFetch(409, { error: "Correction ID x was already used for tonnage entry 3.", field: undefined }, []));
+    const api = createDashboardApi(fakeFetch(409, { error: "Correction ID x was already used for haul entry 3. Send the correction with a new Correction ID.", field: undefined }, []));
     const res = await api.correctTonnage({ tonnageLogId: 7, correctionId: "x", newTenths: 190, dispatcher: "Ann" });
-    expect(res).toEqual({ ok: false, status: 409, message: "Correction ID x was already used for tonnage entry 3." });
+    expect(res).toEqual({ ok: false, status: 409, message: "Correction ID x was already used for haul entry 3. Send the correction with a new Correction ID." });
   });
 
   it("reports an unreachable server with status 0", async () => {

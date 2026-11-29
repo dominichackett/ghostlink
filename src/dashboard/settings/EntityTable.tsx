@@ -10,12 +10,14 @@ import { PART_COPY } from "../../copy/settings-parts";
 import { Button } from "../../ui/Button";
 import { DataTable, type DataTableColumn } from "../../ui/DataTable";
 import { cellText, reasonCodeText, rowActions, sumCounts, type EntityRow, type RowAction, type TablePartId } from "./entity-model";
-import { fieldLabel, type PartDescriptor } from "./parts";
+import { fieldLabel, type ClassKinds, type PartDescriptor } from "./parts";
 import styles from "./EntityTable.module.css";
 
 export interface EntityTableProps {
   part: PartDescriptor;
   rows: readonly EntityRow[];
+  /** Kind of each vehicle class, for the unit of a call sign nominal volume (haul-cubic-yards Req 8.10). */
+  classKinds?: ClassKinds;
   onAction: (action: RowAction, row: EntityRow, opener: HTMLElement) => void;
 }
 
@@ -30,7 +32,7 @@ export function referenceCount(part: TablePartId, row: EntityRow): number | null
   return sumCounts(row.refs);
 }
 
-export function EntityTable({ part, rows, onAction }: EntityTableProps) {
+export function EntityTable({ part, rows, classKinds, onAction }: EntityTableProps) {
   const id = part.id as TablePartId;
   const noun = ENTITY_NOUN[id].one;
   const retires = part.actions?.includes("retire") === true;
@@ -53,7 +55,7 @@ export function EntityTable({ part, rows, onAction }: EntityTableProps) {
         header: fieldLabel(part.id, f.key).toUpperCase(),
         kind: f.input === "number" ? "number" : f.key === "vehicleClass" || f.key === "kind" ? "code" : "text",
         value: (r) => (f.input === "number" ? (typeof r.values[f.key] === "number" ? (r.values[f.key] as number) : null) : String(r.values[f.key] ?? "")),
-        render: (r) => (f.input === "number" ? cellText(f, r.values[f.key], r.values) : String(r.values[f.key] ?? "")),
+        render: (r) => (f.input === "number" ? cellText(f, r.values[f.key], r.values, classKinds) : String(r.values[f.key] ?? "")),
         weight: f.key === "name" || f.key === "label" ? 2 : 1,
       });
     }
@@ -100,7 +102,7 @@ export function EntityTable({ part, rows, onAction }: EntityTableProps) {
       weight: 2.2,
     });
     return cols;
-  }, [part, id, noun, retires, copy.identityLabel, onAction]);
+  }, [part, id, noun, retires, copy.identityLabel, classKinds, onAction]);
 
   return (
     <div className={styles.table} data-part="entity-table" data-entity={part.id}>

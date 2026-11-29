@@ -117,9 +117,9 @@ describe("AlertsPanel markup (Req 8.4, 8.5, 11.6, 30.18, 31.13, 36.7, 46.5-46.7)
     const at = (needle: string) => out.indexOf(needle);
     expect(at("HYDRATION EXPIRY")).toBeLessThan(at("NO CONTACT"));
     expect(at("NO CONTACT")).toBeLessThan(at("UNDELIVERED"));
-    expect(at("UNDELIVERED")).toBeLessThan(at("TONNAGE REVIEW"));
-    expect(at("TONNAGE REVIEW")).toBeLessThan(at("VOLUME REVIEW"));
-    expect(at("LOW STOCK")).toBeLessThan(at("TONNAGE REVIEW")); // 30 min old before 20 min old
+    expect(at("UNDELIVERED")).toBeLessThan(at("HAUL REVIEW"));
+    expect(at("HAUL REVIEW")).toBeLessThan(at("VOLUME REVIEW"));
+    expect(at("LOW STOCK")).toBeLessThan(at("HAUL REVIEW")); // 30 min old before 20 min old
   });
 
   it("shows the Tonnage Review and Volume Review facts and the UNDELIVERED message", () => {
@@ -143,8 +143,50 @@ describe("AlertsPanel markup (Req 8.4, 8.5, 11.6, 30.18, 31.13, 36.7, 46.5-46.7)
   it("keeps the alerts and adds the offline line while offline", () => {
     const o = text(html(AlertsPanel, slotProps(s, { panel: "alerts", offline: true })));
     expect(o).toContain("no connection to the server");
-    expect(o).toContain("TONNAGE REVIEW");
+    expect(o).toContain("HAUL REVIEW");
     expect(o).toContain("LAST UPDATE 14:32:07");
+  });
+});
+
+describe("AlertsPanel rows of the haul-cubic-yards alerts (Req 4.6, 4.8, 10.3, 12.5, 12.6)", () => {
+  const snap: SnapshotMessage = {
+    ...seeded(),
+    alerts: [
+      { id: 2, type: "TONNAGE_REVIEW", status: "ACTIVE", callSign: "DUMP-01", tonnageLogId: 7, createdAt: iso(T0 - min(20)), detail: { reportedTenths: 350, minTenths: 50, maxTenths: 300 } },
+      { id: 5, type: "TONNAGE_REVIEW", status: "ACTIVE", callSign: "DUMP-03", frameId: "DUMP-03:10482:1741804327", createdAt: iso(T0 - min(15)), detail: { preCutover: true } },
+      { id: 6, type: "DUMP_UNROUTED", status: "ACTIVE", callSign: "DUMP-02", frameId: "DUMP-02:00009:1741804327", createdAt: iso(T0 - min(10)), detail: { sourceCode: 1, destCode: 0 } },
+      { id: 3, type: "VOLUME_REVIEW", status: "ACTIVE", callSign: "MIX-01", ticketId: 10482, createdAt: iso(T0 - min(5)), detail: { ticketVolumeTenths: 60, pouredTenths: 50, returnedTenths: 20, toleranceTenths: 5, conditions: ["OVER_TOLERANCE"] } },
+    ],
+  };
+  const s = state(snap);
+  const out = html(AlertsPanel, slotProps(s, { panel: "alerts" }));
+  const flat = text(out);
+  const row = (id: string) => out.split("<li").find((r) => r.includes(`data-alert-id="${id}"`)) ?? "";
+
+  it("labels the types HAUL REVIEW, UNROUTED DUMP and VOLUME REVIEW, never the type ids", () => {
+    expect(flat).toContain("HAUL REVIEW");
+    expect(flat).toContain("UNROUTED DUMP");
+    expect(flat).toContain("VOLUME REVIEW");
+    expect(flat).not.toContain("DUMP UNROUTED");
+    expect(flat).not.toContain("TONNAGE REVIEW");
+  });
+
+  it("shows the Unrouted Dump row at warning level with ACK and no OPEN (Req 12.5, 12.6)", () => {
+    const r = row("alert-6");
+    expect(r).toContain('data-severity="warning"');
+    expect(r).toContain(">ACK<");
+    expect(r).not.toContain(">OPEN<");
+    expect(text(r)).toContain("Dump from DUMP-02 at 14:22 has no destination plant. Call the driver and book the load by hand.");
+  });
+
+  it("shows the out-of-bounds Haul Review with call sign, volume, bounds and OPEN, and the pre-cutover one with the cutover text (Req 4.6, 4.8)", () => {
+    const r = row("alert-2");
+    expect(text(r)).toContain("DUMP-01");
+    expect(text(r)).toContain("Reported 35.0 yd³ is outside the vehicle class bounds. Bounds are 5.0 yd³ to 30.0 yd³.");
+    expect(r).toContain(">OPEN<");
+    expect(text(row("alert-5"))).toContain(
+      "Frame 10482 from DUMP-03 was sent before the haul volume cutover and adds nothing to any stockpile. Book the load by hand if it was delivered.",
+    );
   });
 });
 

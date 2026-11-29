@@ -84,7 +84,7 @@ export interface FixtureTruck {
   /** Minutes before FIXED_TIME of the last frame or beacon. */
   seenMinAgo: number;
   noContact?: boolean;
-  /** Latest tonnage today in tenths of a tonne. */
+  /** Latest haul volume today in tenths of a cubic yard (the wire key keeps its name, Req 10.5). */
   tonnageTenths?: number;
 }
 
@@ -188,6 +188,22 @@ export const OPS_ALERTS = [
   { id: 5, type: "HYDRATION_WARNING", status: "ACTIVE", callSign: "MIX-03", remainingSeconds: 1530, createdAt: minutesAgo(8) },
 ] as const;
 
+/**
+ * Alerts of the haul-cubic-yards change, sent with `handle.send` so that the other specs keep their counts and baselines:
+ * a Haul Review Alert for a `LOADED` frame sent before the cutover (no entry to correct) and an Unrouted Dump Alert whose
+ * `createdAt` is the frame time of the dump (Req 4.8, 12.2, 12.6).
+ */
+export const OPS_HAUL_ALERTS = {
+  preCutover: {
+    id: 9, type: "TONNAGE_REVIEW", status: "ACTIVE", callSign: "DUMP-03", frameId: "DUMP-03:10482:1741804327",
+    createdAt: minutesAgo(15), detail: { preCutover: true },
+  },
+  unrouted: {
+    id: 10, type: "DUMP_UNROUTED", status: "ACTIVE", callSign: "DUMP-02", frameId: "DUMP-02:00009:1741804327",
+    createdAt: minutesAgo(10), detail: { sourceCode: 1, destCode: 0 },
+  },
+} as const;
+
 /** Alert Area order at FIXED_TIME: critical first (oldest first), then warnings (oldest first). */
 export const OPS_ALERT_ORDER = [
   "alert-4", "no-contact-DUMP-05", "undelivered-10471", "alert-1", "alert-2", "alert-5", "alert-3",
@@ -229,7 +245,7 @@ export const OPS_DEMURRAGE = [
   },
 ] as const;
 
-/** Tonnage entries of DUMP-01 (highest id is the latest, so the fleet Load column shows 18.5 t). */
+/** Haul entries of DUMP-01 (highest id is the latest, so the fleet Load column shows 18.5 yd³). */
 export const OPS_TONNAGE = [
   {
     id: 1, callSign: "DUMP-01", sourceCode: SourceCode.MARACAS_LMS, destCode: DestinationCode.CONCRETE_PLANT_2, aggregate: "LIMESTONE",

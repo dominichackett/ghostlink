@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  ALERT_TYPE_NAMES, AlertStore, alertAnnouncement, formatAlertAge, hasOpenAction, orderAlerts, severityOf,
+  ALERT_TYPE_NAMES, AlertStore, alertAnnouncement, alertTypeLabel, formatAlertAge, hasOpenAction, orderAlerts, severityOf,
 } from "../../src/ui/alerts/severity";
 import { SHORTCUTS, shouldIgnoreShortcut } from "../../src/ui/alerts/shortcuts";
 
@@ -11,6 +11,13 @@ describe("severityOf (Req 46.6)", () => {
       expect(severityOf(t)).toBe("warning");
     }
     expect(ALERT_TYPE_NAMES).toHaveLength(9);
+  });
+
+  it("names the types Haul Review and Unrouted Dump on screen and keeps the other names (haul-cubic-yards Req 10.3, 12.5)", () => {
+    expect(alertTypeLabel("TONNAGE_REVIEW")).toBe("HAUL REVIEW");
+    expect(alertTypeLabel("DUMP_UNROUTED")).toBe("UNROUTED DUMP");
+    expect(alertTypeLabel("VOLUME_REVIEW")).toBe("VOLUME REVIEW");
+    expect(alertTypeLabel("NO_TX_STATION")).toBe("NO TX STATION");
   });
 
   it("offers OPEN only for Tonnage Review and Volume Review", () => {

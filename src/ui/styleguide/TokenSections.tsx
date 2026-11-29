@@ -72,7 +72,7 @@ export function ScaleTokens() {
           <div key={key} className={styles.row}>
             <span className={styles["row-label"]}>{`--text-${key} ${px(size)} / ${px(line)}`}</span>
             <span className={styles["type-sample"]} data-size={key}>
-              {copy.typeLead} <Num value="18.5" unit="t" />, {copy.typePour} <Num value="6.0" unit="m³" />
+              {copy.typeLead} <Num value="18.5" unit="yd³" />, {copy.typePour} <Num value="6.0" unit="m³" />
             </span>
           </div>
         ))}

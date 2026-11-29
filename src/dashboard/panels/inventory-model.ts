@@ -1,4 +1,4 @@
-// Pure model of the inventory panel (Req 8.2, 8.3, 8.4). Levels are integer tenths of a tonne and may be negative.
+// Pure model of the inventory panel (Req 8.2, 8.3, 8.4). Levels are integer tenths of a cubic yard and may be negative.
 import type { Wire } from "../../server/sync/messages";
 
 /**

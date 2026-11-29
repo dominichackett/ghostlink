@@ -224,7 +224,7 @@ test.describe("keyboard shortcuts", () => {
     await expect(gridRow(page, "fleet", 0)).toBeFocused();
     await expect(dialog(page)).toHaveCount(0);
 
-    // Alert Area: rows are in severity order. Enter on the Tonnage Review row opens its correction.
+    // Alert Area: rows are in severity order. Enter on the Haul Review row opens its correction.
     await key(page, "1");
     await expect(alertRow(page, "alert-4")).toBeFocused();
     await key(page, "ArrowDown");

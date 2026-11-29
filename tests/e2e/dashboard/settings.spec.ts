@@ -202,7 +202,7 @@ test.describe("tables", () => {
     await expect(dialog).toContainText("Nominal haul volume is not a number in yd³");
     expect(s.stub.to("config/callSigns")).toHaveLength(0);
 
-    // 35 t is above the 30 t maximum of the class: the server refuses it with a message that names the field.
+    // 35 yd³ is above the 30 yd³ maximum of the class: the server refuses it with a message that names the field.
     await tons.fill("35");
     await dialog.getByRole("button", { name: "SAVE" }).click();
     await expect(dialog).toContainText("callSigns.TD-01.nominalTons is above the class maxTons");
@@ -221,7 +221,7 @@ test.describe("tables", () => {
     await expect(notice(page)).toHaveText("Configuration changed. Version 9 is active.");
     await expect(notice(page)).toHaveAttribute("aria-live", "polite");
     await expect(page.locator('[data-part="version"]')).toHaveText("9");
-    await expect(page.getByRole("gridcell", { name: "18.5 t" })).toBeVisible();
+    await expect(page.getByRole("gridcell", { name: "18.5 yd³" })).toBeVisible();
     // Focus returns to the control that opened the dialog.
     await expect(page.getByRole("button", { name: "EDIT call sign TD-01" })).toBeFocused();
     s.assertNoExternal();

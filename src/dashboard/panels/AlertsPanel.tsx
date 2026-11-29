@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { acknowledgeFailedMessage } from "../../copy/alert-text";
 import { AlertArea } from "../../ui/alerts/AlertArea";
+import { alertTypeLabel } from "../../ui/alerts/severity";
 import type { PanelSlotProps } from "../console/slots";
 import { defaultDashboardApi, type DashboardApi, type VolumeApi } from "./api";
 import { currentVolumeCorrectionOpener, registerVolumeCorrectionOpener, resolveOpen, type VolumeCorrectionTarget } from "./open-actions";
@@ -61,7 +62,7 @@ export function AlertsPanel({ client, snapshot, status, offline, lastUpdateMs, n
     }
     const res = await api.acknowledgeAlert(serverId);
     if (res.ok) store.acknowledge(id, Date.now());
-    else setNotice({ alertId: id, kind: "error", text: acknowledgeFailedMessage(`${alert.type.replace(/_/g, " ")} ${alert.subject}`, res.message) });
+    else setNotice({ alertId: id, kind: "error", text: acknowledgeFailedMessage(`${alertTypeLabel(alert.type)} ${alert.subject}`, res.message) });
   }, [api, store]);
 
   const open = useCallback((id: string) => {
