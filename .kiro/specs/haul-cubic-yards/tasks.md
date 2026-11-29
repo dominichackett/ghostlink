@@ -350,25 +350,25 @@ Rules that apply to every task:
     - Run `git status` and `git diff --stat` and review each changed image. Revert any baseline that changed for a reason other than the unit or label change. Keep committed baselines of unchanged screens
     - _Requirements: 13.4_
 
-- [ ] 17. Steering and documentation
-  - [-] 17.1 Update the steering files
+- [x] 17. Steering and documentation
+  - [x] 17.1 Update the steering files
     - `.kiro/steering/ui.md`: change the example to "Every quantity has a unit (`18.5 yd³`, `6.0 m³`)"
     - `.kiro/steering/tech.md`: say that haul volume (cubic yards) and inventory are stored as integer tenths
     - `.kiro/steering/product.md`: say that the Kiro Crew Agent handles inventory and haul volume
     - _Requirements: 15.1, 15.2, 15.3_
 
-  - [-] 17.2 Write the deployment document
+  - [x] 17.2 Write the deployment document
     - Create `docs/deploying-haul-cubic-yards.md` with the ordered steps: drain the Outbox of every phone, deploy and run `npm run db:migrate` (migrations `0004` and `0005`), reload every Driver App so the new bundle and the new storage key are used, check the Haul Unit Cutover Time in `cfg_meta` and the `event_log` row counts, then set the real bounds, Nominal Loads and low-stock thresholds in Settings
     - Explain that a `LOADED` frame still in an Outbox is delivered unchanged and is flagged as sent before the cutover, that its volume is not booked and that a dispatcher books it by hand, and that a retried `0005` keeps the original cutover time. State that migrated numbers are shown as `yd³` without conversion
     - _Requirements: 9.6, 9.7, 15.5_
 
-  - [-] 17.3 Update comments and the screen-reader document
+  - [x] 17.3 Update comments and the screen-reader document
     - Replace "tonnes", "tons" and "tonnage" in the comments of the changed source files with this spec's wording, keeping the `(Req N)` citation style with this spec's numbers
     - Update `docs/screen-reader-pass.md` to cover the Haul Entry Screen, the plant selection screen and the Haul Review and Unrouted Dump alerts, with the spoken unit "cubic yards"
     - Update `docs/server.md` where it describes the tonnage units or the migration list
     - _Requirements: 13.8, 15.4_
 
-- [~] 18. Final checkpoint - Run every gate
+- [x] 18. Final checkpoint - Run every gate
   - Run each gate and fix failures before moving on: `npm run tokens`, `npm run tokens:check`, `npm run lint`, `npm run check:ui-review`, `npm test`, `npx tsc --noEmit`, `npm run build`, and `npx playwright test` in all 8 projects (`driver-day-portrait`, `driver-night-portrait`, `driver-day-landscape`, `driver-night-landscape`, `dash-dark`, `dash-light`, `dash-dark-compact`, `dash-light-compact`)
   - If `MYSQL_TEST_URL` points at a throwaway database, run `npm test` once with it set so the migration test runs. Never use the real database
   - Confirm `git diff --stat` shows no edit to `drizzle/0000`-`0003` or to the generated `0004` SQL
