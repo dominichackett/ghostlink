@@ -351,18 +351,18 @@ Rules that apply to every task:
     - _Requirements: 13.4_
 
 - [ ] 17. Steering and documentation
-  - [~] 17.1 Update the steering files
+  - [-] 17.1 Update the steering files
     - `.kiro/steering/ui.md`: change the example to "Every quantity has a unit (`18.5 yd³`, `6.0 m³`)"
     - `.kiro/steering/tech.md`: say that haul volume (cubic yards) and inventory are stored as integer tenths
     - `.kiro/steering/product.md`: say that the Kiro Crew Agent handles inventory and haul volume
     - _Requirements: 15.1, 15.2, 15.3_
 
-  - [~] 17.2 Write the deployment document
+  - [-] 17.2 Write the deployment document
     - Create `docs/deploying-haul-cubic-yards.md` with the ordered steps: drain the Outbox of every phone, deploy and run `npm run db:migrate` (migrations `0004` and `0005`), reload every Driver App so the new bundle and the new storage key are used, check the Haul Unit Cutover Time in `cfg_meta` and the `event_log` row counts, then set the real bounds, Nominal Loads and low-stock thresholds in Settings
     - Explain that a `LOADED` frame still in an Outbox is delivered unchanged and is flagged as sent before the cutover, that its volume is not booked and that a dispatcher books it by hand, and that a retried `0005` keeps the original cutover time. State that migrated numbers are shown as `yd³` without conversion
     - _Requirements: 9.6, 9.7, 15.5_
 
-  - [~] 17.3 Update comments and the screen-reader document
+  - [-] 17.3 Update comments and the screen-reader document
     - Replace "tonnes", "tons" and "tonnage" in the comments of the changed source files with this spec's wording, keeping the `(Req N)` citation style with this spec's numbers
     - Update `docs/screen-reader-pass.md` to cover the Haul Entry Screen, the plant selection screen and the Haul Review and Unrouted Dump alerts, with the spoken unit "cubic yards"
     - Update `docs/server.md` where it describes the tonnage units or the migration list

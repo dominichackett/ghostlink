@@ -48,7 +48,7 @@ const num = (w: Wire, k: string): number | null => (typeof w[k] === "number" && 
 
 const CLOSED_TICKET = new Set(["COMPLETED", "CANCELLED"]);
 
-/** Latest tonnage entry per call sign (highest `id`, then latest `ts`). */
+/** Latest Haul Log entry per call sign (highest `id`, then latest `ts`). */
 function latestTonnage(entries: readonly Wire[]): Map<string, number> {
   const best = new Map<string, { id: number; tenths: number }>();
   for (const e of entries) {

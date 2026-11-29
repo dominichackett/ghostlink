@@ -610,7 +610,7 @@ export const pinPickerLabels = {
     "The latitude and longitude fields still work. Check the file on the server.",
 } as const;
 
-// Dispatch Dashboard inventory, billing, hydration and tonnage panels (task 20.3; Req 8.4, 9.5, 9.8, 10.3, 10.5, 10.6,
+// Dispatch Dashboard inventory, billing, hydration and haul volume panels (task 20.3; Req 8.4, 9.5, 9.8, 10.3, 10.5, 10.6,
 // 11.2, 30.4, 30.12, 39.6, 46.4).
 export const inventoryLabels = {
   table: "Inventory",

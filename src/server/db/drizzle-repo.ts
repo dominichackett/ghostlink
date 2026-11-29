@@ -338,7 +338,7 @@ export class DrizzleRepo implements AgentRepo, AgentRepoTransactions {
     return this.db.select().from(demurrageEvents).orderBy(asc(demurrageEvents.id));
   }
 
-  // tonnage log and corrections
+  // Haul Log and corrections
 
   async insertTonnageLog(e: NewTonnageEntry): Promise<number> {
     const [h] = await guard(this.db.insert(tonnageLog).values(e));

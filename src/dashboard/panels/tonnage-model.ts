@@ -1,4 +1,4 @@
-// Pure model of the tonnage log (Req 10.3, 10.5, 10.6, 30.12). No React and no browser dependency, so Node tests drive
+// Pure model of the Haul Log (Req 10.3, 10.5, 10.6, 30.12). No React and no browser dependency, so Node tests drive
 // it directly. The haul volume is integer tenths of a cubic yard.
 import { boundsFromTons, type HaulVolumeBoundsTenths } from "../../driver/haul-validation";
 import { DestinationCode, SourceCode } from "../../protocol/types";
@@ -35,7 +35,7 @@ export interface TonnageRow {
   /** `Tapana Quarry > Block Plant`, or an empty string when a code is missing. */
   route: string;
   tenths: number;
-  /** Null when the entry carries no recognised Tonnage Source. */
+  /** Null when the entry carries no recognised Haul Volume Source. */
   source: TonnageSourceName | null;
   scaleTicket: string | null;
   corrected: boolean;
@@ -52,7 +52,7 @@ function siteName(config: TonnageConfig, codes: Readonly<Record<string, number>>
 export const sourceName = (config: TonnageConfig, code: number | null): string => siteName(config, SourceCode, code);
 export const destinationName = (config: TonnageConfig, code: number | null): string => siteName(config, DestinationCode, code);
 
-/** Entries of the operational day, newest first (highest id breaks a tie). Entries without a tonnage are skipped. */
+/** Entries of the operational day, newest first (highest id breaks a tie). Entries without a haul volume are skipped. */
 export function buildTonnageRows(config: TonnageConfig, entries: readonly Wire[]): TonnageRow[] {
   const rows: TonnageRow[] = [];
   for (const e of entries) {
@@ -84,12 +84,12 @@ export interface RouteTotal {
   route: string;
   /** Cumulative haul volume of the operational day, tenths of a cubic yard. */
   totalTenths: number;
-  /** Portion of `totalTenths` whose Tonnage Source is `ESTIMATED` (Req 10.6). */
+  /** Portion of `totalTenths` whose Haul Volume Source is `ESTIMATED` (Req 10.6). */
   estimatedTenths: number;
   count: number;
 }
 
-/** Cumulative tonnage per source-destination pair with its `ESTIMATED` portion (Req 10.3, 10.6). Sorted by route name. */
+/** Cumulative haul volume per source-destination pair with its `ESTIMATED` portion (Req 10.3, 10.6). Sorted by route name. */
 export function cumulativeByRoute(rows: readonly TonnageRow[]): RouteTotal[] {
   const by = new Map<string, RouteTotal>();
   for (const r of rows) {
@@ -112,7 +112,7 @@ export interface AuditRow {
   newTenths: number;
 }
 
-/** Tonnage Audit Entries in ascending time order, whatever order the server sent them in (Req 30.12, 30.15). */
+/** Haul Volume Audit Entries in ascending time order, whatever order the server sent them in (Req 30.12, 30.15). */
 export function buildAuditRows(audit: readonly Wire[]): AuditRow[] {
   const rows: AuditRow[] = [];
   for (const a of audit) {
@@ -128,7 +128,7 @@ export function buildAuditRows(audit: readonly Wire[]): AuditRow[] {
   return rows.sort((a, b) => (a.atMs ?? 0) - (b.atMs ?? 0) || a.id - b.id);
 }
 
-/** Tonnage Bounds of the call sign's Vehicle Class in tenths, from the System Configuration (Req 30.9). */
+/** Haul Volume Bounds of the call sign's Vehicle Class in tenths, from the System Configuration (Req 30.9). */
 export function boundsOf(config: TonnageConfig, callSign: string): HaulVolumeBoundsTenths {
   const cls = config.callSigns[callSign]?.vehicleClass;
   const vc = cls ? config.vehicleClasses[cls] : undefined;

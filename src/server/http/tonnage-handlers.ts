@@ -1,4 +1,4 @@
-// Handlers behind the tonnage correction routes (Req 30.9, 30.14-30.16).
+// Handlers behind the haul volume correction routes (Req 30.9, 30.14-30.16).
 // Route files stay thin and call these. Validation of the bounds and the Correction ID lives in `applyCorrection`.
 import { haulCorrectionMessages } from "../../copy/terms";
 import { applyCorrection, listTonnageAudit } from "../agent/corrections";
@@ -62,7 +62,7 @@ export async function handleTonnageCorrection(request: Request, rawId: string): 
   return Response.json(result.snapshot.entry);
 }
 
-/** `GET /api/tonnage/{id}/audit`: Tonnage Audit Entries in ascending time order (Req 30.15, 30.16). */
+/** `GET /api/tonnage/{id}/audit`: Haul Volume Audit Entries in ascending time order (Req 30.15, 30.16). */
 export async function handleTonnageAudit(rawId: string): Promise<Response> {
   const id = parseIdParam(rawId, "id");
   const repo = requireRepo();

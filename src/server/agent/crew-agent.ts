@@ -55,7 +55,7 @@ export interface AgentFrameContext {
   /** Server receive time, stored as `last_seen_at` (Req 28.8, design No-contact). */
   receivedAt: Date;
   /**
-   * Result of the Vehicle Class Tonnage Bounds check made by ingest for a `LOADED` frame with a tonnage payload,
+   * Result of the Vehicle Class Haul Volume Bounds check made by ingest for a `LOADED` frame with a haul volume payload,
    * stored as `frames.tonnage_in_bounds`. Omitted for every other frame (stored as null) (Req 30.1, 30.2).
    */
   tonnageInBounds?: boolean;
@@ -117,7 +117,7 @@ function resolveVehicleClass(cfg: ResolvedConfig, callSign: string): string {
 /**
  * Applies one validated frame. Returns `duplicate: true` without any change when the Frame ID is stored (Req 27.6).
  * Position Beacons and Ticket ACK Frames only touch last-seen (and, for beacons, the position): no inventory,
- * demurrage, tonnage, hydration, alert or most-recent-status processing (Req 27.2, 27.3, 32.20, 32.21).
+ * demurrage, haul volume, hydration, alert or most-recent-status processing (Req 27.2, 27.3, 32.20, 32.21).
  */
 export async function applyFrame(f: ParsedFrame, ctx: AgentContext): Promise<CommonStepResult> {
   const cfg = ctx.config.get();
@@ -132,7 +132,7 @@ export async function applyFrame(f: ParsedFrame, ctx: AgentContext): Promise<Com
       break;
     default:
       if (isPourStatus(f.header.status)) {
-        // Pour frames stay out of inventory and tonnage, and only 0xD2 reaches hydration (Req 36.13).
+        // Pour frames stay out of stockpile and haul volume, and only 0xD2 reaches hydration (Req 36.13).
         await (ctx.rules?.applyPourFrame ?? applyPourFrame)(f, ctx, step); // pour tracking rule (Req 36)
       }
       else if (isReadyMixTruck(cfg, f.header.callSign)) {
@@ -142,7 +142,7 @@ export async function applyFrame(f: ParsedFrame, ctx: AgentContext): Promise<Com
         }
       }
       else if (isDumpTruck(cfg, f.header.callSign)) {
-        // Inventory, tonnage and demurrage rules apply to dump trucks only (Req 8.1, 9.1, 10.1).
+        // Stockpile, haul volume and demurrage rules apply to dump trucks only (Req 8.1, 9.1, 10.1).
         if (f.header.status === StatusCode.LOADED) {
           await onDumpLoaded(ctx.repo, f.header.callSign, step.frameId, step.frameTs);
           await onDemurrageLoaded(ctx.repo, f.header.callSign, f.header.source, step.frameTs); // (Req 9.1)

@@ -6,7 +6,7 @@ import { sql } from "drizzle-orm";
 import { PLANT_CODES } from "../../protocol/plant-codes";
 
 // All tables: InnoDB, utf8mb4 (database default / pool charset). All timestamps are UTC DATETIME(3).
-// Tonnage and inventory are integer tenths, charges are integer cents.
+// Haul volume (yd³) and inventory are integer tenths, charges are integer cents.
 const varbinary = (name: string, length: number) =>
   customType<{ data: Buffer }>({ dataType: () => `varbinary(${length})` })(name);
 const dt = (name: string) => datetime(name, { mode: "date", fsp: 3 });
@@ -305,7 +305,7 @@ export const correctionIds = mysqlTable("correction_ids", {
   id: id(),
   correctionId: char("correction_id", { length: 36 }).notNull(),
   kind: mysqlEnum("kind", ["TONNAGE", "VOLUME"]).notNull(),
-  targetId: u("target_id").notNull(), // tonnage log entry id or ticket id
+  targetId: u("target_id").notNull(), // Haul Log entry id or ticket id
   resultSnapshot: json("result_snapshot").notNull(),
   recordedAt: dt("recorded_at").notNull(),
 }, (t) => [
@@ -314,7 +314,7 @@ export const correctionIds = mysqlTable("correction_ids", {
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Database-backed System Configuration, audit and admin accounts (ghostlink-admin-maps, Data Models; Req 1.1, 1.3, 1.4).
-// Tonnage and volume are integer tenths, money is integer cents. Singleton tables hold one row with id = 1.
+// Haul volume and ready-mix volume are integer tenths, money is integer cents. Singleton tables hold one row with id = 1.
 // ---------------------------------------------------------------------------------------------------------------------
 const singletonId = () => tinyint("id", { unsigned: true }).primaryKey();
 const singletonCheck = (table: string) => check(`ck_${table}_singleton`, sql`${sql.identifier("id")} = 1`);

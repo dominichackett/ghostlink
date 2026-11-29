@@ -1,6 +1,6 @@
 // Unit conversion of the Settings forms (ghostlink-admin-maps Req 7.7, design "units.ts").
 // A field shows a value in its display unit (`18.5 t`, `TTD 12.50`). The Admin API takes the value in the units of
-// `SystemConfig` (tons, TTD, minutes) and stores integer tenths and cents itself. `displayToStored` turns the typed text
+// `SystemConfig` (yd³, TTD, minutes) and stores integer tenths and cents itself. `displayToStored` turns the typed text
 // into that API number without floating-point drift, and `storedToDisplay` turns it back into text, so the two are
 // inverses on every value the unit can hold (Property 4). Pure functions: no I/O, no locale.
 

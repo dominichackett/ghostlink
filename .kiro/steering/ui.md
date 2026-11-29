@@ -15,7 +15,7 @@ Applies to `src/app/`, `src/driver/`, `src/dashboard/`, `src/ui/` and `src/desig
 
 ## Copy
 - Use `src/copy/terms.ts` and `src/copy/format.ts`. One term per concept (`ticket`, `call sign`, `pour`).
-- Every quantity has a unit (`18.5 t`, `6.0 m³`). Times are 24-hour in `America/Port_of_Spain`. Money is `TTD 12.50`.
+- Every quantity has a unit (`18.5 yd³`, `6.0 m³`). Times are 24-hour in `America/Port_of_Spain`. Money is `TTD 12.50`.
 - Messages follow object, condition, action. Example: `Ticket 10482 is undelivered after 5 attempts. Resend the ticket or call the driver.`
 
 ## Accessibility and layout

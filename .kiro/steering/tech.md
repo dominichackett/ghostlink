@@ -27,7 +27,7 @@ See `testing.md` for test rules and `ui.md` for styling and accessibility rules.
 
 - No secrets in code. MySQL host, port, user and password and `DATABASE_URL` come from environment variables only.
 - System configuration (call signs, sites, vehicle classes, demurrage rates) lives in `config/system-config.ts`, validated by `config/config-schema.ts` and hot-reloaded by `src/server/config-provider.ts`.
-- Tonnage and inventory are stored as integer tenths to avoid floating-point drift.
+- Haul volume (cubic yards) and inventory are stored as integer tenths to avoid floating-point drift.
 - Rejected radio frames cannot be resent. Accept out-of-range but structurally valid data, flag it with an alert, and return 400 only for structural errors.
 - Agent rules run inside the ingest transaction. Collect broadcast events during it and publish after commit.
 - Never edit applied migrations in `drizzle/`. Generate a new one.

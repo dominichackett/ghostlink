@@ -1,5 +1,5 @@
 /**
- * Alert rules owned by the inventory and tonnage tasks (task 9.2): low-stock alerts, Tonnage Review Alerts
+ * Alert rules owned by the stockpile and haul volume tasks (task 9.2): low-stock alerts, Haul Review Alerts
  * and acknowledgement. Hydration and Volume Review alerts are written by their own rules.
  * Events are pushed to `events` and published by the caller after commit (tech.md).
  */
@@ -101,7 +101,7 @@ export async function raiseDumpUnrouted(repo: AgentRepo, a: DumpUnroutedInput, e
   return alertId;
 }
 
-/** Links the Tonnage Review Alert of the `LOADED` frame to the new tonnage log entry (Req 30.17). */
+/** Links the Haul Review Alert of the `LOADED` frame to the new Haul Log entry (Req 30.17). */
 export async function linkTonnageReview(repo: AgentRepo, loadedFrameId: string, tonnageLogId: number): Promise<void> {
   for (const a of await repo.findAlerts({ type: "TONNAGE_REVIEW", frameId: loadedFrameId })) {
     await repo.updateAlert(a.id, { tonnageLogId });

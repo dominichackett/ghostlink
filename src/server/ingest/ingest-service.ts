@@ -3,7 +3,7 @@
  * and VHF (`RADIO`) and are deduplicated by Frame ID (Req 14.7, 19.2-19.5).
  *
  * Flow: `parseFrame` and provisioning checks, then one transaction (frame or position row, truck update, agent
- * rules, Tonnage Review Alert). Broadcast events are collected during the transaction and handed to `publish`
+ * rules, Haul Review Alert). Broadcast events are collected during the transaction and handed to `publish`
  * only after commit. A rollback discards them (tech.md).
  *
  * Rejection is for structural or CRC errors, an unprovisioned call sign and status 0xC0 only. Out-of-range but

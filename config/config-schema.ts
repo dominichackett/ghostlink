@@ -308,7 +308,7 @@ export function validateConfig(input: SystemConfig): ValidationResult {
     );
   }
 
-  // Tonnage and volume are multiples of 0.1, rates multiples of 0.01 (Req 1.1).
+  // Haul volume and ready-mix volume are multiples of 0.1, rates multiples of 0.01 (Req 1.1).
   const tenths = (label: string, v: unknown, unit?: string): void => {
     if (isNum(v) && !isMultipleOf(v, 10)) errors.push(`${label} must be a multiple of 0.1${unit ? ` ${unit}` : ""}`);
   };

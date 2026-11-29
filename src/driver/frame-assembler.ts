@@ -64,7 +64,7 @@ export class FrameAssembler {
   }
 
   /**
-   * `LOADED`. A dump truck passes the tonnage payload and may override the source with the one chosen
+   * `LOADED`. A dump truck passes the haul volume payload and may override the source with the one chosen
    * on the Haul Entry Screen (Req 29.9). A ready-mix truck passes no payload (Req 3.16).
    */
   buildLoaded(payload?: LoadedPayload, source?: number): Promise<AssembledFrame> {

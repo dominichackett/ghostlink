@@ -265,7 +265,7 @@ export class InMemoryRepo implements AgentRepo, AgentRepoTransactions {
     return this.state.demurrage.map((r) => ({ ...r }));
   }
 
-  // tonnage log, corrections
+  // Haul Log, corrections
 
   async insertTonnageLog(e: NewTonnageEntry): Promise<number> {
     this.write("insertTonnageLog");

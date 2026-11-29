@@ -111,7 +111,7 @@ export interface TonnageCorrectionDialogProps {
 }
 
 /**
- * Modal tonnage correction (Req 30.4, 30.7, 30.14, 30.19). The form is mounted when the dialog opens, and its session
+ * Modal haul volume correction (Req 30.4, 30.7, 30.14, 30.19). The form is mounted when the dialog opens, and its session
  * makes the Correction ID at that moment, so each opening has its own ID and every retry inside one opening reuses it.
  */
 export function TonnageCorrectionDialog({ target, api, onApplied, onClose, returnFocusTo }: TonnageCorrectionDialogProps) {

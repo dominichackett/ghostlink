@@ -50,7 +50,7 @@ export type CorrectionError =
 
 export interface CorrectionApplied {
   ok: true;
-  /** `applied` wrote an audit entry. `unchanged` means the new tonnage equals the current one (Req 30.8). `replayed` returned the stored result of an earlier Correction ID (Req 30.7). */
+  /** `applied` wrote an audit entry. `unchanged` means the new haul volume equals the current one (Req 30.8). `replayed` returned the stored result of an earlier Correction ID (Req 30.7). */
   outcome: "applied" | "unchanged" | "replayed";
   snapshot: CorrectionSnapshot;
   /** Events to publish after commit. Empty unless `outcome` is `applied`. */
@@ -66,7 +66,7 @@ export interface CorrectionDeps {
   now?: () => Date;
 }
 
-/** Tonnage Bounds of the call sign's Vehicle Class in tenths, or the protocol limits when the class has none (Req 30.9). */
+/** Haul Volume Bounds of the call sign's Vehicle Class in tenths, or the protocol limits when the class has none (Req 30.9). */
 export function tonnageBoundsTenths(cfg: ResolvedConfig, callSign: string): { min: number; max: number } {
   const cls = cfg.callSigns[callSign]?.vehicleClass;
   const vc = cls ? cfg.vehicleClasses[cls] : undefined;
@@ -105,10 +105,10 @@ export function validateCorrectionInput(i: CorrectionInput): CorrectionError | u
 }
 
 /**
- * Applies one Tonnage Correction (Req 30.4-30.10). Order: validate input, lock the entry (not_found when missing),
- * return the first result for a repeated Correction ID, validate the Tonnage Bounds, return unchanged when the
- * tonnage is equal, then write the audit entry, update the entry, adjust inventory by the delta, re-evaluate
- * low stock and resolve the linked Tonnage Review Alerts. Any failure rolls the whole transaction back (Req 30.6).
+ * Applies one Haul Volume Correction (Req 30.4-30.10). Order: validate input, lock the entry (not_found when missing),
+ * return the first result for a repeated Correction ID, validate the Haul Volume Bounds, return unchanged when the
+ * haul volume is equal, then write the audit entry, update the entry, adjust inventory by the delta, re-evaluate
+ * low stock and resolve the linked Haul Review Alerts. Any failure rolls the whole transaction back (Req 30.6).
  * A validation or not-found result writes nothing.
  */
 export async function applyCorrection(deps: CorrectionDeps, input: CorrectionInput): Promise<CorrectionResult> {
@@ -191,7 +191,7 @@ async function storedResult(
   return rec.targetId !== entryId ? { conflictWith: rec.targetId } : (rec.resultSnapshot as CorrectionSnapshot);
 }
 
-/** Resolves the `ACTIVE` and `ACKNOWLEDGED` Tonnage Review Alerts linked to the entry (Req 30.18). */
+/** Resolves the `ACTIVE` and `ACKNOWLEDGED` Haul Review Alerts linked to the entry (Req 30.18). */
 export async function resolveTonnageReview(repo: AgentRepo, tonnageLogId: number, events: AgentEvent[]): Promise<void> {
   for (const a of await repo.findAlerts({ type: "TONNAGE_REVIEW", tonnageLogId })) {
     if (a.status === "RESOLVED") continue;
@@ -200,7 +200,7 @@ export async function resolveTonnageReview(repo: AgentRepo, tonnageLogId: number
   }
 }
 
-/** Tonnage Audit Entries of an entry in ascending time order (Req 30.12, 30.15). */
+/** Haul Volume Audit Entries of an entry in ascending time order (Req 30.12, 30.15). */
 export function listTonnageAudit(repo: AgentRepo, tonnageLogId: number): Promise<TonnageCorrectionRow[]> {
   return repo.listTonnageCorrections(tonnageLogId);
 }

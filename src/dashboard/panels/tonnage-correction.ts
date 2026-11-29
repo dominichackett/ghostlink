@@ -1,4 +1,4 @@
-// Tonnage correction session of the dialog (Req 30.4, 30.7, 30.9, 30.14, 30.19). Plain TypeScript with no browser
+// Haul volume correction session of the dialog (Req 30.4, 30.7, 30.9, 30.14, 30.19). Plain TypeScript with no browser
 // dependency, so Node tests drive it directly.
 //
 // The Correction ID is made when the session starts, which is when the dialog opens, and every retry of the same
@@ -14,12 +14,12 @@ import type { DashboardApi } from "./api";
 export const MAX_DISPATCHER_CHARS = 64;
 
 export interface CorrectionTarget {
-  /** Tonnage log entry id. */
+  /** Haul Log entry id. */
   id: number;
   callSign: string;
-  /** Current tonnage in tenths, when the dashboard holds the entry. */
+  /** Current haul volume in tenths, when the dashboard holds the entry. */
   currentTenths: number | null;
-  /** Tonnage Bounds of the call sign's Vehicle Class. The server checks them again (Req 30.9). */
+  /** Haul Volume Bounds of the call sign's Vehicle Class. The server checks them again (Req 30.9). */
   bounds: HaulVolumeBoundsTenths;
 }
 
@@ -29,7 +29,7 @@ export interface FieldErrors {
 }
 
 /**
- * Text of the tonnage input to tenths. More than one decimal digit gives a non-integer, which `validateEntry` names as
+ * Text of the haul volume input to tenths. More than one decimal digit gives a non-integer, which `validateEntry` names as
  * "not a multiple of 0.1 yd³" instead of calling the text "not a number". Trailing zeros (`18.50`) are accepted.
  */
 export function parseTonnageText(text: string): number {

@@ -39,7 +39,7 @@ export interface FieldDescriptor {
   maxLength?: number;
   /** Values of a `select`. A select with no `options` takes them from the live configuration (call sign classes). */
   options?: readonly string[];
-  /** The server accepts the field left out (the nominal tonnage of a call sign). */
+  /** The server accepts the field left out (the nominal haul volume of a call sign). */
   optional?: boolean;
   /** Shown, never edited: the type of a site. */
   readOnly?: boolean;

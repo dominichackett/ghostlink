@@ -54,7 +54,7 @@ export interface AlertRef {
   /** Server alert id, for `POST /api/alerts/{id}/ack`. */
   serverId?: number;
   callSign?: string | null;
-  /** Tonnage entry of a Tonnage Review Alert. Null until the `DUMPED_AT_HOPPER` frame links one (Req 30.17). */
+  /** Haul Log entry of a Haul Review Alert. Null until the `DUMPED_AT_HOPPER` frame links one (Req 30.17). */
   tonnageLogId?: number | null;
   /** Ticket of a Volume Review Alert. Null for a pour that names no ticket. */
   ticketId?: number | null;

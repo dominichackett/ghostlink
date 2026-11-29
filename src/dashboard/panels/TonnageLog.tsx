@@ -53,8 +53,8 @@ type AuditState =
   | { kind: "ready"; id: number; rows: AuditRow[] };
 
 /**
- * Tonnage Audit Entries of one tonnage entry in ascending time order (Req 30.12, 30.15). It reads again when `stamp`
- * changes, which it does after a correction (the broadcast entry changes its tonnage and its corrected flag).
+ * Haul Volume Audit Entries of one Haul Log entry in ascending time order (Req 30.12, 30.15). It reads again when `stamp`
+ * changes, which it does after a correction (the broadcast entry changes its haul volume and its corrected flag).
  */
 function useTonnageAudit(api: DashboardApi, entryId: number | null, stamp: string): AuditState {
   const [state, setState] = useState<AuditState>({ kind: "none" });
@@ -77,7 +77,7 @@ function useTonnageAudit(api: DashboardApi, entryId: number | null, stamp: strin
 }
 
 /**
- * `TONNAGE` tab of the logs panel: cumulative tonnage per source-destination pair with its `ESTIMATED` portion, the
+ * `TONNAGE` tab of the logs panel: cumulative haul volume per source-destination pair with its `ESTIMATED` portion, the
  * entries with their source, Scale Ticket Number and corrected indicator, and the audit entries of the selected entry.
  * `CORRECT` opens the correction dialog (Req 10.3, 10.5, 10.6, 30.4, 30.12).
  */

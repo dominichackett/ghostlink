@@ -1,6 +1,6 @@
 // What the `OPEN` button of an alert does (Req 30.18, 36.7). Plain TypeScript with no browser dependency.
 //
-// A Tonnage Review Alert opens the tonnage correction dialog of its entry. A Volume Review Alert opens the volume
+// A Haul Review Alert opens the haul volume correction dialog of its entry. A Volume Review Alert opens the volume
 // correction dialog of task 20.7. The `AlertsPanel` registers the dialog here with `registerVolumeCorrectionOpener` while
 // it is mounted, so the Alert Area does not import the dialog. A pour that names no ticket cannot be corrected, so `OPEN`
 // shows a line in the Alert Area that says so and the alert stays active.
@@ -39,8 +39,8 @@ export type OpenResult =
   | { kind: "notice"; text: string };
 
 /**
- * Decides what `OPEN` does for `alert`. `tonnage` is the tonnage list of the operational day, which holds the current
- * tonnage of the entry for the dialog.
+ * Decides what `OPEN` does for `alert`. `tonnage` is the haul volume list of the operational day, which holds the current
+ * haul volume of the entry for the dialog.
  */
 export function resolveOpen(config: TonnageConfig, alert: AlertItem, tonnage: readonly TonnageRow[]): OpenResult | null {
   const ref = alert.ref ?? {};

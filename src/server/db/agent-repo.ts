@@ -6,7 +6,7 @@ import type {
 /**
  * Transaction-scoped repository used by the Kiro Crew Agent and ingest (Req 14.8, 14.9, 14.13).
  * `DrizzleRepo` (task 7.4) is the production implementation and `InMemoryRepo` serves property tests.
- * All timestamps are UTC `Date`, tonnage and inventory are integer tenths, charges are integer cents.
+ * All timestamps are UTC `Date`, haul volume (yd³) and stockpile are integer tenths, charges are integer cents.
  */
 
 export type FrameRow = typeof frames.$inferSelect;
@@ -97,7 +97,7 @@ export interface AlertQuery {
   aggregate?: Aggregate;
   ticketId?: number;
   frameId?: string;
-  /** Alerts linked to a tonnage log entry (Req 30.17, 30.18). */
+  /** Alerts linked to a Haul Log entry (Req 30.17, 30.18). */
   tonnageLogId?: number;
 }
 
@@ -141,7 +141,7 @@ export interface AgentRepo {
   upsertSiteDemurrage(e: SiteDemurrage): Promise<void>;
   listDemurrage(): Promise<DemurrageRow[]>;
 
-  // tonnage log, corrections and audit: unique on `dumpFrameId` and `correctionId`
+  // Haul Log, corrections and audit: unique on `dumpFrameId` and `correctionId`
   insertTonnageLog(e: NewTonnageEntry): Promise<number>;
   getTonnageLog(id: number): Promise<TonnageLogRow | undefined>;
   updateTonnageLog(id: number, patch: Partial<Pick<TonnageLogRow, "volumeTenths" | "volumeSource" | "corrected">>): Promise<void>;
@@ -152,7 +152,7 @@ export interface AgentRepo {
   /** Throws `UniqueViolationError` when `correctionId` is already stored. Rows are never updated or deleted (Req 30.11). */
   insertTonnageCorrection(c: NewTonnageCorrection): Promise<number>;
   findTonnageCorrectionByCorrectionId(correctionId: string): Promise<TonnageCorrectionRow | undefined>;
-  /** Tonnage Audit Entries of one log entry, ascending by `correctedAt` then `id` (Req 30.12). */
+  /** Haul Volume Audit Entries of one log entry, ascending by `correctedAt` then `id` (Req 30.12). */
   listTonnageCorrections(tonnageLogId: number): Promise<TonnageCorrectionRow[]>;
 
   // hydration timers: one row per call sign

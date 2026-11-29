@@ -137,11 +137,11 @@ export interface PairTonnage {
   sourceCode: number;
   destCode: number;
   totalTenths: number;
-  /** Portion of `totalTenths` whose Tonnage Source is `ESTIMATED` (Req 10.6). */
+  /** Portion of `totalTenths` whose Haul Volume Source is `ESTIMATED` (Req 10.6). */
   estimatedTenths: number;
 }
 
-/** Cumulative tonnage per source-destination pair for the operational day containing `at` (Req 10.3, 10.6). */
+/** Cumulative haul volume per source-destination pair for the operational day containing `at` (Req 10.3, 10.6). */
 export async function cumulativeTonnage(repo: AgentRepo, cfg: ResolvedConfig, at: Date): Promise<PairTonnage[]> {
   const { start, end } = operationalDayBounds(at, cfg.server.operationalDayOffsetMinutes);
   const out = new Map<string, PairTonnage>();

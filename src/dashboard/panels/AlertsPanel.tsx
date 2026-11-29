@@ -29,7 +29,7 @@ interface AlertNotice {
 /**
  * The persistent Alert Area on the main screen (Req 8.4, 8.5, 11.6, 30.18, 31.13, 36.7, 46.5, 46.6, 46.7). It lists the
  * alerts of the `AlertStore` of the fleet state, each until it is resolved or acknowledged. `ACK` posts to the server for
- * a server alert and then moves the alert to the ACKNOWLEDGED section. `OPEN` opens the tonnage correction dialog or the
+ * a server alert and then moves the alert to the ACKNOWLEDGED section. `OPEN` opens the haul volume correction dialog or the
  * volume correction dialog (see `open-actions.ts`).
  */
 export function AlertsPanel({ client, snapshot, status, offline, lastUpdateMs, nowMs, api: apiProp, volumeApi }: AlertsPanelProps) {

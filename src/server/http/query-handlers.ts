@@ -50,7 +50,7 @@ export async function handleFleet(): Promise<Response> {
 
 /**
  * `GET /api/reports?from&to`: records inside the inclusive range, both bounds required (Req 21.4, 21.9).
- * Demurrage is matched on its creation time, tonnage on its dump time, Pour Records on the pour complete time
+ * Demurrage is matched on its creation time, haul volume on its dump time, Pour Records on the pour complete time
  * and Returned Concrete on the return time.
  */
 export async function handleReports(request: Request): Promise<Response> {
