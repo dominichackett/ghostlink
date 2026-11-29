@@ -182,7 +182,7 @@ const PANELS: Array<{ name: string; c: ComponentType<never>; over: Partial<Panel
   { name: "inventory", c: inventory, over: { panel: "inventory" }, loading: "INVENTORY: loading inventory levels.", error: "INVENTORY: levels could not be read." },
   { name: "volumes", c: volumes, over: { panel: "volumes" }, loading: "VOLUMES: loading the daily summary.", error: "VOLUMES: the daily summary could not be read." },
   { name: "fleet", c: fleetSlot, over: { panel: "fleet" }, loading: "FLEET: loading the fleet list.", error: "FLEET: the fleet list could not be read." },
-  { name: "tonnage tab", c: asComponent(TonnageLog), over: { panel: "logs", tab: "TONNAGE" }, loading: "TONNAGE: loading the log.", error: "TONNAGE: the log could not be read." },
+  { name: "tonnage tab", c: asComponent(TonnageLog), over: { panel: "logs", tab: "TONNAGE" }, loading: "HAULS: loading the log.", error: "HAULS: the log could not be read." },
   { name: "frames tab", c: asComponent(FramesTab), over: { panel: "logs", tab: "FRAMES" }, loading: "FRAMES: loading the log.", error: "FRAMES: the log could not be read." },
 ];
 

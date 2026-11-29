@@ -110,7 +110,7 @@ describe("tonnage correction session (Req 30.4, 30.7, 30.19)", () => {
     const out = await s.submit("19.0", "Ann");
     expect(out.kind).toBe("conflict");
     const text = (out as { message: string }).message;
-    expect(text).toContain("Tonnage entry 7 was not corrected.");
+    expect(text).toContain("Haul entry 7 was not corrected.");
     expect(text).toContain("was already used for tonnage entry 3");
     expect(text).toContain("new Correction ID");
     expect(s.isApplied).toBe(false);
@@ -147,10 +147,10 @@ describe("tonnage input validation (Req 30.4, 30.9)", () => {
       return r.ok ? null : r.errors.tonnage;
     };
     expect(msg("19.0")).toBeNull();
-    expect(msg("18.55")).toBe("Net tonnage 18.55\u00A0yd³ has more than one decimal place. Enter it to 0.1\u00A0t.");
-    expect(msg("31.0")).toBe("Net tonnage 31.0\u00A0yd³ is above the 30.0\u00A0yd³ maximum. Enter 30.0\u00A0yd³ or less.");
-    expect(msg("2.0")).toBe("Net tonnage 2.0\u00A0yd³ is below the 5.0\u00A0yd³ minimum. Enter 5.0\u00A0yd³ or more.");
-    expect(msg("x")).toBe("Net tonnage is not a number. Enter the net tonnage from the scale ticket.");
+    expect(msg("18.55")).toBe("Haul volume 18.55\u00A0yd³ has more than one decimal place. Enter it to 0.1\u00A0yd³.");
+    expect(msg("31.0")).toBe("Haul volume 31.0\u00A0yd³ is above the 30.0\u00A0yd³ maximum. Enter 30.0\u00A0yd³ or less.");
+    expect(msg("2.0")).toBe("Haul volume 2.0\u00A0yd³ is below the 5.0\u00A0yd³ minimum. Enter 5.0\u00A0yd³ or more.");
+    expect(msg("x")).toBe("Haul volume is not a number. Enter the haul volume in yd³.");
   });
 
   it("checks the dispatcher name length", () => {

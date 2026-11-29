@@ -110,7 +110,7 @@ export function HaulEntry({ controller, view, onClose }: DriverScreenProps) {
 
       <div className={styles.value} data-part="value">
         <div className={styles["value-row"]}>
-          <span id={labelId} className={styles["value-label"]}>{haulLabels.netTonnage}</span>
+          <span id={labelId} className={styles["value-label"]}>{haulLabels.haulVolume}</span>
           <output
             className={styles.entry}
             aria-labelledby={labelId}
@@ -155,7 +155,7 @@ export function HaulEntry({ controller, view, onClose }: DriverScreenProps) {
       </div>
 
       <div className={styles.ticket}>
-        <Field label={haulLabels.scaleTicket}>
+        <Field label={haulLabels.loadTicket}>
           {(control) => (
             <TextInput
               id={control.id}

@@ -20,8 +20,12 @@ export const terms = {
   outbox: "outbox",
   transport: "transport",
   channel: "channel",
-  netTonnage: "net tonnage",
-  scaleTicketNumber: "scale ticket number",
+  // Haul volume naming (haul-cubic-yards Req 10.1). Internal names such as `tonnage_log` keep their names (Req 10.5).
+  haulVolume: "haul volume",
+  haulVolumePlural: "haul volumes",
+  haulReview: "haul review",
+  loadTicketNumber: "load ticket number",
+  stockpile: "stockpile",
   dispatcher: "dispatcher",
   driver: "driver",
 } as const;
@@ -81,8 +85,8 @@ export function callSignRequired(): string {
   return "Call sign is empty. Enter your call sign to continue.";
 }
 
-export function tonnageOutOfRange(callSign: string, minText: string, maxText: string): string {
-  return `Net tonnage for ${formatCode(callSign)} is outside ${minText} to ${maxText}. Check the scale ticket and enter the weight again.`;
+export function haulVolumeOutOfRange(callSign: string, minText: string, maxText: string): string {
+  return `Haul volume for ${formatCode(callSign)} is outside ${minText} to ${maxText}. Check the load and enter the haul volume again.`;
 }
 
 // Driver App messages (Req 5.4, 24.6, 24.7, 33.3, 1.6).
@@ -191,33 +195,67 @@ export function vibrationOnOffText(): { on: string; off: string } {
   return { on: "ON", off: "OFF" };
 }
 
-// Haul Entry Screen (task 18.2; Req 29.2, 29.4, 29.10, 29.11).
+// Haul Entry Screen (task 18.2; Req 29.2, 29.4, 29.10, 29.11) and the HAULS tab of the Logs panel (task 20.3; Req 10.3,
+// 10.5, 10.6, 30.4, 30.12). One object serves both so that one concept has one term (haul-cubic-yards Req 10.1).
 export const haulLabels = {
+  // Driver App, Haul Entry Screen.
   title: "HAUL ENTRY",
-  netTonnage: "NET TONNAGE",
+  haulVolume: "HAUL VOLUME",
   source: "Source",
-  scaleTicket: "Scale ticket number",
-  scaleTicketHint: "Optional",
+  loadTicket: "Load ticket number",
+  loadTicketHint: "Optional",
   confirm: "CONFIRM",
   confirming: "SENDING",
   cancel: "CANCEL",
-  keypad: "Net tonnage keypad",
+  keypad: "Haul volume keypad",
+  // Dispatch Dashboard, HAULS tab.
+  table: "Haul log",
+  routes: "Cumulative haul volume",
+  route: "ROUTE",
+  total: "TOTAL",
+  estimated: "ESTIMATED",
+  entries: "ENTRIES",
+  time: "TIME",
+  callSign: "CALL SIGN",
+  sourceColumn: "SOURCE",
+  loadTicketColumn: "LOAD TICKET",
+  corrected: "CORRECTED",
+  correct: "CORRECT",
+  action: "ACTION",
+  noSource: "NO SOURCE",
+  audit: "Haul volume audit",
+  auditTime: "TIME",
+  dispatcher: "DISPATCHER",
+  oldVolume: "OLD",
+  newVolume: "NEW",
+} as const;
+
+/**
+ * Tab labels of the Logs panel by internal tab id. The id `TONNAGE` stays because the slot key `logs:TONNAGE`, the
+ * routes and the event type use it (Req 10.2, 10.5); the label shown is `HAULS`.
+ */
+export const logTabLabels = {
+  FRAMES: "FRAMES",
+  BILLING: "BILLING",
+  TONNAGE: "HAULS",
+  RETURNED: "RETURNED",
+  HYDRATION: "HYDRATION",
 } as const;
 
 /** Material name of a source code shown beside the code (Req 29.2). */
 export const materialNames = { TAPANA_QTZ: "Quartzite", MARACAS_LMS: "Blue limestone" } as const;
 
-/** Net tonnage validation messages, one per failed rule: object, condition, action (Req 29.10). */
-export const tonnageMessages = {
+/** Haul volume validation messages, one per failed rule: object, condition, action (Req 29.10; haul-cubic-yards Req 10.6). */
+export const haulVolumeMessages = {
   aboveMax: (entered: string, max: string) =>
-    `Net tonnage ${entered} is above the ${max} maximum. Enter ${max} or less.`,
+    `Haul volume ${entered} is above the ${max} maximum. Enter ${max} or less.`,
   belowMin: (entered: string, min: string) =>
-    `Net tonnage ${entered} is below the ${min} minimum. Enter ${min} or more.`,
+    `Haul volume ${entered} is below the ${min} minimum. Enter ${min} or more.`,
   notTenths: (entered: string) =>
-    `Net tonnage ${entered} has more than one decimal place. Enter it to 0.1\u00A0t.`,
+    `Haul volume ${entered} has more than one decimal place. Enter it to 0.1\u00A0yd³.`,
   notPositive: (entered: string) =>
-    `Net tonnage ${entered} must be more than 0\u00A0t. Enter a net tonnage above 0\u00A0t.`,
-  notANumber: () => "Net tonnage is not a number. Enter the net tonnage from the scale ticket.",
+    `Haul volume ${entered} must be more than 0\u00A0yd³. Enter a haul volume above 0\u00A0yd³.`,
+  notANumber: () => "Haul volume is not a number. Enter the haul volume in yd³.",
 } as const;
 
 export function haulSourceMissingMessage(): string {
@@ -590,61 +628,40 @@ export const hydrationLabels = {
   ok: "OK",
 } as const;
 
-export const tonnageLabels = {
-  table: "Tonnage entries",
-  routes: "Cumulative tonnage",
-  route: "ROUTE",
-  total: "TOTAL",
-  estimated: "ESTIMATED",
-  entries: "ENTRIES",
-  time: "TIME",
-  callSign: "CALL SIGN",
-  tonnage: "TONNAGE",
-  source: "SOURCE",
-  scaleTicket: "SCALE TICKET",
-  corrected: "CORRECTED",
-  correct: "CORRECT",
-  action: "ACTION",
-  noSource: "NO SOURCE",
-  audit: "Tonnage audit",
-  auditTime: "TIME",
-  dispatcher: "DISPATCHER",
-  oldTonnage: "OLD",
-  newTonnage: "NEW",
-} as const;
+// The HAULS tab labels are in `haulLabels` above (haul-cubic-yards Req 10.1, 10.2).
 
-export function tonnageAuditHint(): string {
-  return "Select a tonnage entry to list its corrections.";
+export function haulAuditHint(): string {
+  return "Select a haul entry to list its corrections.";
 }
 
-export function tonnageAuditEmpty(entryId: number): string {
-  return `Tonnage entry ${entryId} has no corrections. Use CORRECT to change its tonnage.`;
+export function haulAuditEmpty(entryId: number): string {
+  return `Haul entry ${entryId} has no corrections. Use CORRECT to change its haul volume.`;
 }
 
-export function tonnageAuditLoading(entryId: number): string {
-  return `Loading the corrections of tonnage entry ${entryId}.`;
+export function haulAuditLoading(entryId: number): string {
+  return `Loading the corrections of haul entry ${entryId}.`;
 }
 
-export function tonnageAuditError(entryId: number, reason: string): string {
-  return `The corrections of tonnage entry ${entryId} could not be read. ${reason}`;
+export function haulAuditError(entryId: number, reason: string): string {
+  return `The corrections of haul entry ${entryId} could not be read. ${reason}`;
 }
 
-export const tonnageDialogLabels = {
-  title: "CORRECT TONNAGE",
-  newTonnage: "NEW TONNAGE",
+export const haulVolumeDialogLabels = {
+  title: "CORRECT HAUL VOLUME",
+  newVolume: "NEW HAUL VOLUME",
   dispatcher: "DISPATCHER NAME",
   apply: "APPLY",
   applying: "APPLYING",
   cancel: "CANCEL",
 } as const;
 
-export function tonnageDialogDescription(entryId: number, callSign: string, current: string | null): string {
+export function haulVolumeDialogDescription(entryId: number, callSign: string, current: string | null): string {
   const now = current === null ? "" : ` It is now ${current}.`;
-  return `Entry ${entryId} of ${callSign}.${now} The inventory of the plant changes by the difference.`;
+  return `Entry ${entryId} of ${callSign}.${now} The ${terms.stockpile} of the plant changes by the difference.`;
 }
 
-export function tonnageDialogHint(min: string | null, max: string | null): string {
-  return min !== null && max !== null ? `${min} to ${max} in steps of 0.1\u00A0t.` : "In steps of 0.1\u00A0t.";
+export function haulVolumeDialogHint(min: string | null, max: string | null): string {
+  return min !== null && max !== null ? `${min} to ${max} in steps of 0.1\u00A0yd³.` : "In steps of 0.1\u00A0yd³.";
 }
 
 // Ticket form and ticket list (task 20.4; Req 31.1, 31.2, 31.7-31.14, 36.15, 39.4, 39.6, 46.4, 46.8).

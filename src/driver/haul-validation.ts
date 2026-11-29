@@ -2,7 +2,7 @@
 // Out-of-range tonnage is blocked on the Driver App: the screen stays open and nothing is sent.
 import { MAX_SCALE_TICKET_LEN } from "../protocol/constants";
 import { formatQuantity } from "../copy/format";
-import { terms, tonnageMessages } from "../copy/terms";
+import { haulVolumeMessages, terms } from "../copy/terms";
 /** Inclusive Tonnage Bounds in integer tenths. A missing bound is not enforced. */
 export interface TonnageBoundsTenths {
   minTenths?: number | null;
@@ -49,15 +49,15 @@ export function validateEntry(tenths: number, bounds: TonnageBoundsTenths): Entr
 /** Message naming only the rule that failed, with the entered value and the violated bound (Req 29.10). */
 export function tonnageEntryMessage(tenths: number, bounds: TonnageBoundsTenths): string {
   const error = tonnageErrorOf(tenths, bounds);
-  if (error === "NOT_A_NUMBER") return tonnageMessages.notANumber();
+  if (error === "NOT_A_NUMBER") return haulVolumeMessages.notANumber();
   if (error === "NOT_TENTHS") {
-    return tonnageMessages.notTenths(`${parseFloat((tenths / 10).toFixed(4))}\u00A0yd³`);
+    return haulVolumeMessages.notTenths(`${parseFloat((tenths / 10).toFixed(4))}\u00A0yd³`);
   }
   const entered = formatQuantity(tenths, "yd³");
-  if (error === "NOT_POSITIVE") return tonnageMessages.notPositive(entered);
+  if (error === "NOT_POSITIVE") return haulVolumeMessages.notPositive(entered);
   const max = bounds.maxTenths ?? MAX_TENTHS;
-  if (tenths > max) return tonnageMessages.aboveMax(entered, formatQuantity(max, "yd³"));
-  return tonnageMessages.belowMin(entered, formatQuantity(bounds.minTenths ?? 1, "yd³"));
+  if (tenths > max) return haulVolumeMessages.aboveMax(entered, formatQuantity(max, "yd³"));
+  return haulVolumeMessages.belowMin(entered, formatQuantity(bounds.minTenths ?? 1, "yd³"));
 }
 const MAX_TENTHS = 0xffff;
 /** First failing rule, in the order `validateEntry` checks them. */
@@ -77,7 +77,10 @@ export function validateScaleTicket(value: string): EntryResult<ScaleTicketError
   return {
     ok: false,
     error,
-    message: `${capitalise(terms.scaleTicketNumber)} "${value}" is longer than ${MAX_SCALE_TICKET_LEN} characters or has a character other than a letter, digit or hyphen. Use up to ${MAX_SCALE_TICKET_LEN} letters, digits or hyphens.`,
+    message:
+      error === "TOO_LONG"
+        ? `${capitalise(terms.loadTicketNumber)} "${value}" is longer than ${MAX_SCALE_TICKET_LEN} characters. Use up to ${MAX_SCALE_TICKET_LEN} letters, digits or hyphens.`
+        : `${capitalise(terms.loadTicketNumber)} "${value}" has a character other than a letter, digit or hyphen. Use up to ${MAX_SCALE_TICKET_LEN} letters, digits or hyphens.`,
   };
 }
 const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

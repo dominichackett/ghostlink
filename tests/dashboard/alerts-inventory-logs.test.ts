@@ -183,7 +183,7 @@ describe("OPEN action (Req 30.18, 36.7)", () => {
   it("says so when the tonnage entry does not exist yet", () => {
     const r = resolveOpen(testConfig, alert("alert-2", { ref: { serverId: 2, tonnageLogId: null } }), tonnageRows);
     expect(r).toMatchObject({ kind: "notice" });
-    expect((r as { text: string }).text).toContain("TD-01 has no tonnage entry yet");
+    expect((r as { text: string }).text).toContain("TD-01 has no haul entry yet");
   });
 
   it("says so when the pour names no ticket, because there is no ticket volume to correct against", () => {

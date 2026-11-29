@@ -161,7 +161,7 @@ describe("HaulEntry markup (Req 29.3, 29.6, 29.10)", () => {
     expect(out).toContain('data-screen="HaulEntry"');
     expect(out).toContain('data-prefilled="true"');
     expect(out).toMatch(/<output[^>]*>[\s\S]*18\.5[\s\S]*t[\s\S]*<\/output>/);
-    expect(out).toContain(haulLabels.netTonnage);
+    expect(out).toContain(haulLabels.haulVolume);
     expect(out).toContain("DUMP-01");
   });
 

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { formatLocalTime } from "../../copy/format";
 import { type PanelId } from "../../copy/panel-states";
-import { dashboardLabels } from "../../copy/terms";
+import { dashboardLabels, logTabLabels } from "../../copy/terms";
 import { ShortcutHelp } from "../../ui/alerts/ShortcutHelp";
 import { Panel } from "../../ui/Panel";
 import { PanelState } from "../../ui/PanelState";
@@ -214,7 +214,7 @@ function LogsPanel({ ctx, slots }: { ctx: SlotContext; slots: SlotLookup }) {
     const Component = slots.get(logSlotKey(id));
     return {
       id,
-      label: id,
+      label: logTabLabels[id],
       content: Component
         ? <Component {...ctx} panel="logs" tab={id} status={componentStatus(load)} lastUpdateMs={lastUpdateMs} />
         : <PanelState panel="logs" tab={id} state={placeholderState(load, ctx.offline)} lastUpdateMs={lastUpdateMs} />,

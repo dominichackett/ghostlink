@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatLocalTime } from "../../copy/format";
 import {
-  tonnageAuditEmpty, tonnageAuditError, tonnageAuditHint, tonnageAuditLoading, tonnageLabels,
+  haulAuditEmpty, haulAuditError, haulAuditHint, haulAuditLoading, haulLabels,
 } from "../../copy/terms";
 import { Button } from "../../ui/Button";
 import { DataTable, type DataTableColumn } from "../../ui/DataTable";
@@ -33,17 +33,17 @@ const tonnes = (tenths: number) => {
 };
 
 const ROUTE_COLUMNS: readonly DataTableColumn<RouteTotal>[] = [
-  { id: "route", header: tonnageLabels.route, kind: "text", value: (r) => r.route, render: (r) => <span title={r.route}>{r.route}</span>, weight: 2.4 },
-  { id: "count", header: tonnageLabels.entries, kind: "number", value: (r) => r.count, weight: 1.1 },
-  { id: "total", header: tonnageLabels.total, kind: "number", value: (r) => r.totalTenths, render: (r) => tonnes(r.totalTenths), weight: 1.4 },
-  { id: "estimated", header: tonnageLabels.estimated, kind: "number", value: (r) => r.estimatedTenths, render: (r) => tonnes(r.estimatedTenths), weight: 1.7 },
+  { id: "route", header: haulLabels.route, kind: "text", value: (r) => r.route, render: (r) => <span title={r.route}>{r.route}</span>, weight: 2.4 },
+  { id: "count", header: haulLabels.entries, kind: "number", value: (r) => r.count, weight: 1.1 },
+  { id: "total", header: haulLabels.total, kind: "number", value: (r) => r.totalTenths, render: (r) => tonnes(r.totalTenths), weight: 1.4 },
+  { id: "estimated", header: haulLabels.estimated, kind: "number", value: (r) => r.estimatedTenths, render: (r) => tonnes(r.estimatedTenths), weight: 1.7 },
 ];
 
 const AUDIT_COLUMNS: readonly DataTableColumn<AuditRow>[] = [
-  { id: "time", header: tonnageLabels.auditTime, kind: "time", value: (r) => r.atMs, render: (r) => (r.atMs === null ? "" : formatLocalTime(r.atMs)), weight: 1.1 },
-  { id: "dispatcher", header: tonnageLabels.dispatcher, kind: "text", value: (r) => r.dispatcher, weight: 1.6 },
-  { id: "old", header: tonnageLabels.oldTonnage, kind: "number", value: (r) => r.oldTenths, render: (r) => tonnes(r.oldTenths), weight: 1 },
-  { id: "new", header: tonnageLabels.newTonnage, kind: "number", value: (r) => r.newTenths, render: (r) => tonnes(r.newTenths), weight: 1 },
+  { id: "time", header: haulLabels.auditTime, kind: "time", value: (r) => r.atMs, render: (r) => (r.atMs === null ? "" : formatLocalTime(r.atMs)), weight: 1.1 },
+  { id: "dispatcher", header: haulLabels.dispatcher, kind: "text", value: (r) => r.dispatcher, weight: 1.6 },
+  { id: "old", header: haulLabels.oldVolume, kind: "number", value: (r) => r.oldTenths, render: (r) => tonnes(r.oldTenths), weight: 1 },
+  { id: "new", header: haulLabels.newVolume, kind: "number", value: (r) => r.newTenths, render: (r) => tonnes(r.newTenths), weight: 1 },
 ];
 
 type AuditState =
@@ -95,31 +95,31 @@ export function TonnageLog({ snapshot, status, offline, lastUpdateMs, api: apiPr
   const audit = useTonnageAudit(api, selected?.id ?? null, `${selected?.tenths}:${selected?.corrected}:${applied}`);
 
   const columns = useMemo<readonly DataTableColumn<TonnageRow>[]>(() => [
-    { id: "time", header: tonnageLabels.time, kind: "time", value: (r) => r.tsMs, render: (r) => (r.tsMs === null ? "" : formatLocalTime(r.tsMs)), weight: 1.1 },
-    { id: "callSign", header: tonnageLabels.callSign, kind: "code", value: (r) => r.callSign, weight: 1 },
-    { id: "tonnage", header: tonnageLabels.tonnage, kind: "number", value: (r) => r.tenths, render: (r) => tonnes(r.tenths), weight: 1.1 },
-    { id: "source", header: tonnageLabels.source, kind: "code", value: (r) => r.source ?? tonnageLabels.noSource, weight: 1.2 },
-    { id: "scale", header: tonnageLabels.scaleTicket, kind: "code", value: (r) => r.scaleTicket, weight: 1.3 },
+    { id: "time", header: haulLabels.time, kind: "time", value: (r) => r.tsMs, render: (r) => (r.tsMs === null ? "" : formatLocalTime(r.tsMs)), weight: 1.1 },
+    { id: "callSign", header: haulLabels.callSign, kind: "code", value: (r) => r.callSign, weight: 1 },
+    { id: "tonnage", header: haulLabels.haulVolume, kind: "number", value: (r) => r.tenths, render: (r) => tonnes(r.tenths), weight: 1.1 },
+    { id: "source", header: haulLabels.sourceColumn, kind: "code", value: (r) => r.source ?? haulLabels.noSource, weight: 1.2 },
+    { id: "scale", header: haulLabels.loadTicketColumn, kind: "code", value: (r) => r.scaleTicket, weight: 1.3 },
     {
-      id: "corrected", header: tonnageLabels.corrected, kind: "text", value: (r) => (r.corrected ? tonnageLabels.corrected : ""), weight: 1.3,
+      id: "corrected", header: haulLabels.corrected, kind: "text", value: (r) => (r.corrected ? haulLabels.corrected : ""), weight: 1.3,
       // Text and an icon, so the indicator does not rely on colour (Req 10.5, 44.1).
       render: (r) => (r.corrected ? (
-        <span className={styles.corrected}><Icon id="pencil" size="sm" />{tonnageLabels.corrected}</span>
+        <span className={styles.corrected}><Icon id="pencil" size="sm" />{haulLabels.corrected}</span>
       ) : null),
     },
     {
-      id: "action", header: tonnageLabels.action, kind: "text", value: () => "", sortable: false, weight: 1.1,
+      id: "action", header: haulLabels.action, kind: "text", value: () => "", sortable: false, weight: 1.1,
       render: (r) => (
         <Button
           className={styles.action}
-          aria-label={`${tonnageLabels.correct} entry ${r.id} of ${r.callSign}`}
+          aria-label={`${haulLabels.correct} entry ${r.id} of ${r.callSign}`}
           onClick={(e) => {
             returnFocus.current = e.currentTarget;
             setSelectedId(r.id);
             if (config) setTarget(targetOf(config, r));
           }}
         >
-          {tonnageLabels.correct}
+          {haulLabels.correct}
         </Button>
       ),
     },
@@ -138,11 +138,11 @@ export function TonnageLog({ snapshot, status, offline, lastUpdateMs, api: apiPr
     <div className={styles.root}>
       {view.offlineLine ? <PanelState panel="logs" tab="TONNAGE" state="offline" lastUpdateMs={lastUpdateMs} /> : null}
       <div className={styles.routes} data-rows={Math.min(routes.length, 4)}>
-        <DataTable label={tonnageLabels.routes} columns={ROUTE_COLUMNS} rows={routes} getRowId={(r) => r.key} />
+        <DataTable label={haulLabels.routes} columns={ROUTE_COLUMNS} rows={routes} getRowId={(r) => r.key} />
       </div>
       <div className={styles.entries}>
         <DataTable
-          label={tonnageLabels.table}
+          label={haulLabels.table}
           columns={columns}
           rows={rows}
           getRowId={(r) => String(r.id)}
@@ -150,7 +150,7 @@ export function TonnageLog({ snapshot, status, offline, lastUpdateMs, api: apiPr
           onSelect={(r) => setSelectedId(r.id)}
         />
       </div>
-      <section className={styles.audit} aria-label={tonnageLabels.audit}>
+      <section className={styles.audit} aria-label={haulLabels.audit}>
         <AuditView audit={audit} />
       </section>
       <TonnageCorrectionDialog target={target} api={api} onApplied={onApplied} onClose={close} returnFocusTo={returnFocus} />
@@ -161,17 +161,17 @@ export function TonnageLog({ snapshot, status, offline, lastUpdateMs, api: apiPr
 function AuditView({ audit }: { audit: AuditState }) {
   switch (audit.kind) {
     case "none":
-      return <p className={styles.note}>{tonnageAuditHint()}</p>;
+      return <p className={styles.note}>{haulAuditHint()}</p>;
     case "loading":
-      return <p className={styles.note} role="status">{tonnageAuditLoading(audit.id)}</p>;
+      return <p className={styles.note} role="status">{haulAuditLoading(audit.id)}</p>;
     case "error":
-      return <p className={styles.note} role="alert">{tonnageAuditError(audit.id, audit.message)}</p>;
+      return <p className={styles.note} role="alert">{haulAuditError(audit.id, audit.message)}</p>;
     case "ready":
       return audit.rows.length === 0 ? (
-        <p className={styles.note}>{tonnageAuditEmpty(audit.id)}</p>
+        <p className={styles.note}>{haulAuditEmpty(audit.id)}</p>
       ) : (
         <div className={styles["audit-table"]} data-rows={Math.min(audit.rows.length, 4)}>
-          <DataTable label={tonnageLabels.audit} columns={AUDIT_COLUMNS} rows={audit.rows} getRowId={(r) => String(r.id)} initialSort={{ id: "time" }} />
+          <DataTable label={haulLabels.audit} columns={AUDIT_COLUMNS} rows={audit.rows} getRowId={(r) => String(r.id)} initialSort={{ id: "time" }} />
         </div>
       );
   }

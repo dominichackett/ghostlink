@@ -1,6 +1,7 @@
 // Panel state messages of design.md "Panel states" (Req 46.9, 46.10, 46.11, 49.2).
 // Each message names the panel and the condition, and gives a next action where one exists.
 import { formatLocalTime } from "./format";
+import { logTabLabels } from "./terms";
 
 export type PanelId = "map" | "fleet" | "alerts" | "tickets" | "inventory" | "volumes" | "logs";
 export type PanelStateKind = "empty" | "loading" | "error" | "offline";
@@ -86,11 +87,13 @@ const DEFAULT_RETRY_SECONDS = 5;
 /** Empty text of a logs tab whose name does not read as `no <tab> has been received` (task 20.9). */
 const TAB_EMPTY: Readonly<Record<string, string>> = {
   RETURNED: "no load of concrete has been returned to a plant in this session.",
+  TONNAGE: "no haul has been recorded in this session.",
 };
 
-/** Region name in caps, for example `FLEET`. A Logs tab replaces `LOGS` (for example `FRAMES`). */
+/** Region name in caps, for example `FLEET`. A Logs tab replaces `LOGS` (for example `FRAMES`, or `HAULS` for the tab id `TONNAGE`). */
 export function panelName(panel: PanelId, tab?: string): string {
-  return panel === "logs" && tab ? tab.toUpperCase() : PANEL_STATE_COPY[panel].name;
+  if (panel !== "logs" || !tab) return PANEL_STATE_COPY[panel].name;
+  return (logTabLabels as Readonly<Record<string, string>>)[tab] ?? tab.toUpperCase();
 }
 
 /** Full message for a panel state, for example `FLEET: no call signs are provisioned. ...`. */

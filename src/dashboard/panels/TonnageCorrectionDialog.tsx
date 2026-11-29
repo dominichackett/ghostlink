@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { formatQuantity } from "../../copy/format";
 import {
-  tonnageDialogDescription, tonnageDialogHint, tonnageDialogLabels,
+  haulVolumeDialogDescription, haulVolumeDialogHint, haulVolumeDialogLabels,
 } from "../../copy/terms";
 import { Button } from "../../ui/Button";
 import { Field, firstInvalid } from "../../ui/Field";
@@ -69,7 +69,7 @@ export function TonnageCorrectionForm({ session, onApplied, onCancel, initialDis
 
   const focused = firstInvalid(["tonnage", "dispatcher"] as const, errors);
   const { minTenths, maxTenths } = target.bounds;
-  const hint = tonnageDialogHint(
+  const hint = haulVolumeDialogHint(
     minTenths == null ? null : formatQuantity(minTenths, "yd³"),
     maxTenths == null ? null : formatQuantity(maxTenths, "yd³"),
   );
@@ -77,10 +77,10 @@ export function TonnageCorrectionForm({ session, onApplied, onCancel, initialDis
   return (
     <form ref={formRef} className={styles.form} onSubmit={submit} noValidate data-correction-id={session.correctionId}>
       {/* The focused field reads its error as its description, so it is not also a live alert (UI-49.1, Req 49). */}
-      <Field label={tonnageDialogLabels.newTonnage} hint={hint} error={errors.tonnage} errorLive={focused !== "tonnage"}>
+      <Field label={haulVolumeDialogLabels.newVolume} hint={hint} error={errors.tonnage} errorLive={focused !== "tonnage"}>
         {(c) => <NumberInput {...c} unit="yd³" value={text} onChange={(e) => setText(e.target.value)} />}
       </Field>
-      <Field label={tonnageDialogLabels.dispatcher} error={errors.dispatcher} errorLive={focused !== "dispatcher"}>
+      <Field label={haulVolumeDialogLabels.dispatcher} error={errors.dispatcher} errorLive={focused !== "dispatcher"}>
         {(c) => <TextInput {...c} value={dispatcher} onChange={(e) => setDispatcher(e.target.value)} autoComplete="name" />}
       </Field>
       {general ? (
@@ -90,10 +90,10 @@ export function TonnageCorrectionForm({ session, onApplied, onCancel, initialDis
         </p>
       ) : null}
       <div className={styles.actions}>
-        <Button onClick={onCancel}>{tonnageDialogLabels.cancel}</Button>
+        <Button onClick={onCancel}>{haulVolumeDialogLabels.cancel}</Button>
         {/* aria-disabled, not disabled, while applying: a disabled button drops focus to the page (UI-49.1, Req 49.2). */}
         <Button variant="primary" type="submit" aria-disabled={busy || undefined}>
-          {busy ? tonnageDialogLabels.applying : tonnageDialogLabels.apply}
+          {busy ? haulVolumeDialogLabels.applying : haulVolumeDialogLabels.apply}
         </Button>
       </div>
     </form>
@@ -119,8 +119,8 @@ export function TonnageCorrectionDialog({ target, api, onApplied, onClose, retur
     <Dialog
       open={target !== null}
       onOpenChange={(open) => { if (!open) onClose(); }}
-      title={tonnageDialogLabels.title}
-      description={target ? tonnageDialogDescription(
+      title={haulVolumeDialogLabels.title}
+      description={target ? haulVolumeDialogDescription(
         target.id, target.callSign, target.currentTenths === null ? null : formatQuantity(target.currentTenths, "yd³"),
       ) : undefined}
       returnFocusTo={returnFocusTo}

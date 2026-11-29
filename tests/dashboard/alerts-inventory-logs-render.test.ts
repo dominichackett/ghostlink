@@ -82,7 +82,7 @@ const PANELS = [
   { name: "AlertsPanel", c: AlertsPanel, panelText: "ALERTS", props: { panel: "alerts" as const } },
   { name: "InventorySlot", c: consoleSlots.get("inventory")!, panelText: "INVENTORY", props: { panel: "inventory" as const } },
   { name: "BillingLog", c: BillingLog, panelText: "BILLING", props: { tab: "BILLING" as const } },
-  { name: "TonnageLog", c: TonnageLog, panelText: "TONNAGE", props: { tab: "TONNAGE" as const } },
+  { name: "TonnageLog", c: TonnageLog, panelText: "HAULS", props: { tab: "TONNAGE" as const } },
   { name: "HydrationPanel", c: HydrationPanel, panelText: "HYDRATION", props: { tab: "HYDRATION" as const } },
 ];
 
@@ -239,30 +239,32 @@ describe("TonnageLog markup (Req 10.3, 10.5, 10.6, 30.4)", () => {
   const out = html(TonnageLog, slotProps(s, { tab: "TONNAGE" }));
   const flat = text(out);
 
-  it("shows tonnage, source, Scale Ticket Number, the corrected indicator and a CORRECT control per entry", () => {
+  it("shows haul volume, source, Load Ticket Number, the corrected indicator and a CORRECT control per entry", () => {
+    for (const header of ["HAUL VOLUME", "LOAD TICKET"]) expect(flat).toContain(header);
+    for (const gone of ["TONNAGE", "SCALE TICKET"]) expect(flat).not.toContain(gone);
     for (const part of ["18.5 yd³", "20.0 yd³", "ENTERED", "ESTIMATED", "ST-0042", "CORRECTED", "DUMP-01", "DUMP-02"]) expect(flat).toContain(part);
     expect(out.match(/>CORRECT</g)).toHaveLength(2);
     expect(out).toContain('aria-label="CORRECT entry 7 of DUMP-01"');
   });
 
-  it("shows the cumulative tonnage per source-destination pair with the ESTIMATED portion", () => {
-    expect(out).toContain('aria-label="Cumulative tonnage"');
+  it("shows the cumulative haul volume per source-destination pair with the ESTIMATED portion", () => {
+    expect(out).toContain('aria-label="Cumulative haul volume"');
     expect(flat).toContain("Tapana Quarry > Block Plant");
     expect(flat).toContain("38.5 yd³"); // 18.5 yd³ + 20.0 yd³
-    expect(out.indexOf('aria-label="Cumulative tonnage"')).toBeLessThan(out.indexOf('aria-label="Tonnage entries"'));
+    expect(out.indexOf('aria-label="Cumulative haul volume"')).toBeLessThan(out.indexOf('aria-label="Haul log"'));
   });
 
   it("invites a selection before any audit is listed", () => {
-    expect(flat).toContain("Select a tonnage entry to list its corrections.");
+    expect(flat).toContain("Select a haul entry to list its corrections.");
   });
 
   it("renders the tab states", () => {
     const none = state(null);
     const p = (over: Partial<PanelSlotProps>) => text(html(TonnageLog, slotProps(none, { tab: "TONNAGE", ...over })));
-    expect(p({ status: "ready" })).toContain("TONNAGE: no tonnage has been received in this session.");
-    expect(p({ status: "loading", lastUpdateMs: null })).toContain("TONNAGE: loading the log.");
-    expect(p({ status: "error", lastUpdateMs: null })).toContain("TONNAGE: the log could not be read. Retry in 5 s.");
-    expect(p({ status: "ready", offline: true })).toContain("TONNAGE: no connection to the server. Showing data from 14:32:07.");
+    expect(p({ status: "ready" })).toContain("HAULS: no haul has been recorded in this session.");
+    expect(p({ status: "loading", lastUpdateMs: null })).toContain("HAULS: loading the log.");
+    expect(p({ status: "error", lastUpdateMs: null })).toContain("HAULS: the log could not be read. Retry in 5 s.");
+    expect(p({ status: "ready", offline: true })).toContain("HAULS: no connection to the server. Showing data from 14:32:07.");
   });
 });
 
@@ -270,18 +272,18 @@ describe("TonnageCorrectionForm markup (Req 30.4, 30.7)", () => {
   const api = { acknowledgeAlert: async () => ({ ok: true as const, status: 200, body: {} }), correctTonnage: async () => ({ ok: true as const, status: 200, body: {} }), tonnageAudit: async () => ({ ok: true as const, status: 200, body: { audit: [] } }) };
   const target = { id: 7, callSign: "DUMP-01", currentTenths: 185, bounds: { minTenths: 50, maxTenths: 300 } };
 
-  it("has a 0.1 t input with its unit, a dispatcher name field, APPLY and CANCEL, and carries the Correction ID of its session", () => {
+  it("has a 0.1 yd³ input with its unit, a dispatcher name field, APPLY and CANCEL, and carries the Correction ID of its session", () => {
     const session = new TonnageCorrectionSession(target, api, newCorrectionId);
     const out = html(TonnageCorrectionForm, { session, onApplied: () => undefined, onCancel: () => undefined });
     const flat = text(out);
     expect(out).toMatch(/data-correction-id="[0-9a-f-]{36}"/);
     expect(out).toContain(`data-correction-id="${session.correctionId}"`);
     expect(session.correctionId).toMatch(UUID_V4);
-    expect(flat).toContain("NEW TONNAGE");
+    expect(flat).toContain("NEW HAUL VOLUME");
     expect(flat).toContain("DISPATCHER NAME");
-    expect(flat).toContain("5.0 yd³ to 30.0 yd³ in steps of 0.1 t.");
+    expect(flat).toContain("5.0 yd³ to 30.0 yd³ in steps of 0.1 yd³.");
     expect(out).toContain('value="18.5"');
-    expect(out).toMatch(/<label[^>]*for="[^"]+">NEW TONNAGE<\/label>/);
+    expect(out).toMatch(/<label[^>]*for="[^"]+">NEW HAUL VOLUME<\/label>/);
     expect(out).toContain(">APPLY<");
     expect(out).toContain(">CANCEL<");
   });

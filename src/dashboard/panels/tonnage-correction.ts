@@ -45,7 +45,7 @@ export function parseTonnageText(text: string): number {
 
 export function dispatcherMessage(name: string): string | null {
   const n = name.trim();
-  if (n.length === 0) return "Dispatcher name is empty. Enter the name of the dispatcher who corrects the tonnage.";
+  if (n.length === 0) return "Dispatcher name is empty. Enter the name of the dispatcher who corrects the haul volume.";
   if (n.length > MAX_DISPATCHER_CHARS) {
     return `Dispatcher name has ${n.length} characters. Enter ${MAX_DISPATCHER_CHARS} characters or fewer.`;
   }
@@ -125,7 +125,7 @@ export class TonnageCorrectionSession {
       this.id = this.makeId();
       return {
         kind: "conflict",
-        message: `Tonnage entry ${this.target.id} was not corrected. ${res.message} Press APPLY to send the correction again with a new Correction ID.`,
+        message: `Haul entry ${this.target.id} was not corrected. ${res.message} Press APPLY to send the correction again with a new Correction ID.`,
       };
     }
     if (res.status === 400) {
@@ -133,11 +133,11 @@ export class TonnageCorrectionSession {
       if (field) return { kind: "invalid", errors: { [field]: res.message } };
     }
     if (res.status === 404) {
-      return { kind: "failed", message: `Tonnage entry ${this.target.id} was not found. ${res.message} Close the dialog and check the entry.` };
+      return { kind: "failed", message: `Haul entry ${this.target.id} was not found. ${res.message} Close the dialog and check the entry.` };
     }
     return {
       kind: "failed",
-      message: `Tonnage entry ${this.target.id} was not corrected. ${res.message} Press APPLY to retry. The same Correction ID is sent, so a repeat cannot apply twice.`,
+      message: `Haul entry ${this.target.id} was not corrected. ${res.message} Press APPLY to retry. The same Correction ID is sent, so a repeat cannot apply twice.`,
     };
   }
 }

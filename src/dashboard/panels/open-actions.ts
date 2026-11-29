@@ -4,7 +4,7 @@
 // correction dialog of task 20.7. The `AlertsPanel` registers the dialog here with `registerVolumeCorrectionOpener` while
 // it is mounted, so the Alert Area does not import the dialog. A pour that names no ticket cannot be corrected, so `OPEN`
 // shows a line in the Alert Area that says so and the alert stays active.
-import { tonnageEntryMissingMessage, volumeCorrectionNoTicketMessage } from "../../copy/alert-text";
+import { haulEntryMissingMessage, volumeCorrectionNoTicketMessage } from "../../copy/alert-text";
 import type { AlertItem } from "../../ui/alerts/severity";
 import { boundsOf, type TonnageConfig, type TonnageRow } from "./tonnage-model";
 import type { CorrectionTarget } from "./tonnage-correction";
@@ -46,7 +46,7 @@ export function resolveOpen(config: TonnageConfig, alert: AlertItem, tonnage: re
   const ref = alert.ref ?? {};
   if (alert.type === "TONNAGE_REVIEW") {
     const callSign = ref.callSign ?? alert.subject;
-    if (ref.tonnageLogId == null) return { kind: "notice", text: tonnageEntryMissingMessage(callSign) };
+    if (ref.tonnageLogId == null) return { kind: "notice", text: haulEntryMissingMessage(callSign) };
     const row = tonnage.find((r) => r.id === ref.tonnageLogId);
     return {
       kind: "tonnage",
