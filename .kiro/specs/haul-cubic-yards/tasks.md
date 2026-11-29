@@ -329,7 +329,7 @@ Rules that apply to every task:
     - Update `tests/dashboard/settings-entities.test.ts`, `dashboard-units.test.ts`, `tonnage-correction.test.ts`, `alerts-inventory-logs.test.ts`, `alerts-inventory-logs-render.test.ts` and `fleet-state.test.ts` for `yd³`, the HAULS label, and the `DUMP_UNROUTED` row and severity
     - _Requirements: 10.2, 10.3, 12.5, 14.7_
 
-- [ ] 14. Sweep of existing tests and copy scan
+- [x] 14. Sweep of existing tests and copy scan
   - [x] 14.1 Update every remaining test that mentions tonnes
     - Run `rg -i "tonne|tonnage|\bt\b|scale ticket" tests` and update each hit in `tests/server`, `tests/driver`, `tests/dashboard`, `tests/protocol`, `tests/modem`, `tests/ui`, `tests/design` and `tests/e2e` that concerns a dump haul or stockpile. Keep identifiers that stay (Req 10.5)
     - Run `npm test` and `npx tsc --noEmit`
@@ -343,7 +343,7 @@ Rules that apply to every task:
 - [x] 15. Checkpoint - All code and tests
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 16. Playwright baselines
+- [x] 16. Playwright baselines
   - [x] 16.1 Regenerate the baselines that show tonnes
     - Run `npm run worklets`, then update only the affected specs with `npx playwright test <spec files> --update-snapshots` for the Driver projects (`driver-day-portrait`, `driver-night-portrait`, `driver-day-landscape`, `driver-night-landscape`) and the Dashboard projects (`dash-dark`, `dash-light`, `dash-dark-compact`, `dash-light-compact`) as each spec applies
     - Expected changes: `driver/haul-entry`, `driver/main`, new `driver/plant-picker`, `dashboard/alerts-inventory-logs`, `dashboard/console-shell`, `dashboard/console-layout` and `dashboard/fleet-map-frames` if they show a haul volume, stockpile or changed label, and `dashboard/settings` if it shows a `yd³` field
