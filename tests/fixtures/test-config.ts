@@ -2,7 +2,8 @@
 // Tests use this instead of the Seed File `config/system-config`, so renaming a call sign or changing a rate in the live
 // configuration never breaks a test. It must NOT import the Seed File (tests/design/no-live-config.test.ts, tests/config/fixtures.test.ts).
 // Values mirror the Seed File except the call sign names, which are different on purpose (Req 14.2):
-//   TD-01, TD-02, TD-03 are dump trucks (DUMP_TRUCK, 5.0-30.0 t) and TM-01, TM-02 are ready-mix trucks (READY_MIX).
+//   TD-01, TD-02, TD-03 are dump trucks (DUMP_TRUCK, 8.0-24.0 yd³, nominal 16.0 yd³, low stock 100.0 yd³) and TM-01, TM-02
+//   are ready-mix trucks (READY_MIX, nominal 16.0 m³). Dump quantities are cubic yards (haul-cubic-yards Req 14.5, 14.6).
 import fc from "fast-check";
 import {
   validateConfig,
@@ -24,7 +25,7 @@ export function deepFreeze<T>(value: T): T {
 
 const fixture = {
   vehicleClasses: {
-    DUMP_TRUCK: { kind: "DUMP", nominalTons: 20, minTons: 5, maxTons: 30 },
+    DUMP_TRUCK: { kind: "DUMP", nominalTons: 16, minTons: 8, maxTons: 24 }, // yd³ (haul-cubic-yards Req 14.5)
     READY_MIX: { kind: "READY_MIX", nominalTons: 16 },
   },
   callSigns: {

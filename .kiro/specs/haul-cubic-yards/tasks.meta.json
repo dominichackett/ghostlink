@@ -3,6 +3,14 @@
     "2.5 Write property test for the Settings unit round trip": {
       "status": "passed",
       "lastRunTimestamp": 1795974999036
+    },
+    "3.3 Write property test for configuration validation": {
+      "status": "passed",
+      "lastRunTimestamp": 1795975379556
+    },
+    "3.4 Write property test for the configuration storage round trip with `yd³` values": {
+      "status": "passed",
+      "lastRunTimestamp": 1795975380036
     }
   },
   "executionHistory": {
@@ -67,6 +75,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795974627407
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795975018572
       }
     ],
     "3.1 Set the Seed File placeholders and `yd³` validation messages": [
@@ -74,6 +87,16 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795973311843
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795975024609
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795975404563
       }
     ],
     "3.2 Update the test fixtures": [
@@ -81,6 +104,11 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795973312142
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795975025210
       }
     ],
     "4. Checkpoint - Protocol, copy and configuration": [
@@ -383,6 +411,32 @@
         "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
         "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
         "timestamp": 1795974628342
+      },
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795975019019
+      }
+    ],
+    "2. Copy and unit helpers": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795975018728
+      }
+    ],
+    "3.3 Write property test for configuration validation": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795975026053
+      }
+    ],
+    "3.4 Write property test for the configuration storage round trip with `yd³` values": [
+      {
+        "executionId": "fe33bbd8-31ea-4cc6-8678-a1f12c2241a8",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1795975026788
       }
     ]
   }

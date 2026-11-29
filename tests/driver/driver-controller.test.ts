@@ -624,16 +624,16 @@ describe("DriverController Haul Entry flow (task 18.2; Req 29.1-29.15)", () => {
     await h.start();
     expect(h.c.haulEntryDefaults()).toEqual({
       callSign: "TD-01",
-      tenths: 200,
+      tenths: 160,
       source: null,
-      bounds: { minTenths: 50, maxTenths: 300 },
+      bounds: { minTenths: 80, maxTenths: 240 },
     });
     h.c.setRoute({ source: MARACAS, destination: 3 });
     h.storage.setItem(LAST_TONNAGE_KEY, JSON.stringify({ callSign: "TD-01", tenths: 185 }));
     expect(h.c.haulEntryDefaults()).toMatchObject({ tenths: 185, source: MARACAS });
     // A last tonnage of another call sign is not used.
     h.storage.setItem(LAST_TONNAGE_KEY, JSON.stringify({ callSign: "TD-02", tenths: 111 }));
-    expect(h.c.haulEntryDefaults()).toMatchObject({ tenths: 200 });
+    expect(h.c.haulEntryDefaults()).toMatchObject({ tenths: 160 });
   });
 
   it("has no Haul Entry for a ready-mix truck", async () => {
@@ -656,7 +656,7 @@ describe("DriverController Haul Entry flow (task 18.2; Req 29.1-29.15)", () => {
     const high = await h.c.confirmHaulEntry({ tenths: 999, scaleTicket: "", source: TAPANA });
     expect(high.kind).toBe("invalid");
     expect(high.kind === "invalid" && high.tonnage).toMatch(/99\.9\s*yd³/);
-    expect(high.kind === "invalid" && high.tonnage).toMatch(/above the 30\.0\s*yd³ maximum/);
+    expect(high.kind === "invalid" && high.tonnage).toMatch(/above the 24\.0\s*yd³ maximum/);
 
     const empty = await h.c.confirmHaulEntry({ tenths: null, scaleTicket: "", source: TAPANA });
     expect(empty.kind === "invalid" && empty.tonnage).toMatch(/0\.0\s*yd³/);
@@ -698,12 +698,12 @@ describe("DriverController Haul Entry flow (task 18.2; Req 29.1-29.15)", () => {
     await same.start();
     same.c.setRoute({ source: TAPANA, destination: 4 });
     const stored = same.storage.getItem(ROUTE_KEY);
-    expect((await same.c.confirmHaulEntry({ tenths: 200, scaleTicket: "", source: TAPANA })).kind).toBe("sent");
+    expect((await same.c.confirmHaulEntry({ tenths: 160, scaleTicket: "", source: TAPANA })).kind).toBe("sent");
     expect(same.storage.getItem(ROUTE_KEY)).toBe(stored);
 
     const none = setup({ callSign: "TD-01" });
     await none.start();
-    expect((await none.c.confirmHaulEntry({ tenths: 200, scaleTicket: "", source: TAPANA })).kind).toBe("sent");
+    expect((await none.c.confirmHaulEntry({ tenths: 160, scaleTicket: "", source: TAPANA })).kind).toBe("sent");
     expect(statusOf(none.posts[0]).header.source).toBe(TAPANA);
     expect(none.storage.getItem(ROUTE_KEY)).toBeNull();
     expect(none.storage.getItem(LAST_TONNAGE_KEY)).not.toBeNull();

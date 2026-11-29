@@ -38,7 +38,7 @@ Rules that apply to every task:
     - **Property 4: `encodeLoadedPayload` enforces no Haul Volume Bounds**
     - **Validates: Requirements 2.4**
 
-- [ ] 2. Copy and unit helpers
+- [x] 2. Copy and unit helpers
   - [x] 2.1 Add the `yd³` unit to `formatQuantity` and the spoken units
     - In `src/copy/format.ts` change `formatQuantity(tenths, unit)` to accept `"yd³" | "m³"` (drop `"t"`), format with one decimal and a non-breaking space, so 185 gives `18.5 yd³`
     - Add a parser for the formatted text that accepts both units, for the round trip test
@@ -58,35 +58,35 @@ Rules that apply to every task:
     - Update the importers so the project type-checks
     - _Requirements: 4.8, 10.1, 10.2, 10.3, 10.4, 10.6, 12.6_
 
-  - [-] 2.4 Switch the Settings unit symbol and labels
+  - [x] 2.4 Switch the Settings unit symbol and labels
     - In `src/dashboard/settings/units.ts` change `UNIT_SPECS.t.symbol` to `"yd³"`, keeping the key `t` and the decimals rules
     - In `src/copy/settings-parts.ts` change the labels to "Nominal haul volume", "Minimum haul volume", "Maximum haul volume" and the summary to "haul volume limits". Leave `src/copy/settings-forms.ts` `tonnage_log` as it is (Req 10.5)
     - Confirm the ready-mix fields still use `m³`
     - _Requirements: 8.7, 8.8, 8.10, 10.5_
 
-  - [-]* 2.5 Write property test for the Settings unit round trip
+  - [x]* 2.5 Write property test for the Settings unit round trip
     - Create `tests/dashboard/units.property.test.ts`
     - **Property 2: Settings unit round trip**
     - **Validates: Requirements 8.7, 14.1**
 
 - [ ] 3. Configuration values and fixtures
-  - [~] 3.1 Set the Seed File placeholders and `yd³` validation messages
+  - [x] 3.1 Set the Seed File placeholders and `yd³` validation messages
     - In `config/system-config.ts` set dump class values to 8.0 minimum, 16.0 nominal and 24.0 maximum, and each low-stock threshold to 100.0, keeping the key names
     - In `config/config-schema.ts` make the `validateConfig` messages for these fields name the field and the unit `yd³`, with the rules unchanged (multiple of 0.1, not negative, `min <= nominal <= max`)
     - Update comments to cite this spec
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 8.5, 8.6, 9.5_
 
-  - [~] 3.2 Update the test fixtures
+  - [-] 3.2 Update the test fixtures
     - In `tests/fixtures/test-config.ts` state every dump Nominal Load, Haul Volume Bound and low-stock threshold in `yd³` with the placeholder bounds (8.0 to 24.0, nominal 16.0), leaving no value that reads as a tonnage
     - Check that no test imports `config/system-config.ts`
     - _Requirements: 14.5, 14.6_
 
-  - [ ]* 3.3 Write property test for configuration validation
+  - [-]* 3.3 Write property test for configuration validation
     - Create `tests/config/config-schema.property.test.ts`
     - **Property 7: Config bounds and multiple-of-0.1 validation**
     - **Validates: Requirements 8.4, 14.1**
 
-  - [ ]* 3.4 Write property test for the configuration storage round trip with `yd³` values
+  - [-]* 3.4 Write property test for the configuration storage round trip with `yd³` values
     - Extend `tests/config/config-rows.property.test.ts` with `yd³`-scale generators
     - **Property 19: Settings round trip continues to hold with `yd³` values**
     - **Validates: Requirements 8.11**

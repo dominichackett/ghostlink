@@ -193,6 +193,11 @@ const RETURN_REASON_LABEL_MAX = 32;
  * Runtime validation (Req 13.9, 13.21-13.22, 13.25-13.27, design "System Configuration").
  * Never throws for bad content; returns the list of problems.
  */
+/** Unit named in validation messages: dump classes hold cubic yards, ready-mix cubic metres (haul-cubic-yards Req 8.4, 8.10). */
+function volumeUnit(kind: "DUMP" | "READY_MIX" | undefined): string {
+  return kind === "READY_MIX" ? "m³" : "yd³";
+}
+
 export function validateConfig(input: SystemConfig): ValidationResult {
   const errors: string[] = [];
   const cfg = input;
@@ -205,25 +210,25 @@ export function validateConfig(input: SystemConfig): ValidationResult {
   findCredentialKeys(cfg, "", creds);
   for (const p of creds) errors.push(`credential key not allowed in config: ${p}`);
 
-  // Vehicle classes and nominal tonnage (13.1, 13.21)
+  // Vehicle classes and nominal load: dump values are yd³, ready-mix m³ (13.1, 13.21; haul-cubic-yards Req 8.1-8.4)
   const classes = cfg.vehicleClasses ?? {};
   for (const [name, vc] of Object.entries(classes)) {
     if (!isNum(vc.nominalTons) || vc.nominalTons < 0) {
-      errors.push(`vehicleClasses.${name}.nominalTons must be a non-negative number`);
+      errors.push(`vehicleClasses.${name}.nominalTons must be a non-negative number in ${volumeUnit(vc.kind)}`);
       continue;
     }
     if (vc.kind === "DUMP") {
       if (!isNum(vc.minTons) || !isNum(vc.maxTons)) {
-        errors.push(`vehicleClasses.${name} (DUMP) must define minTons and maxTons`);
+        errors.push(`vehicleClasses.${name} (DUMP) must define minTons and maxTons in yd³`);
         continue;
       }
-      if (vc.minTons > vc.maxTons) errors.push(`vehicleClasses.${name}: minTons exceeds maxTons`);
+      if (vc.minTons > vc.maxTons) errors.push(`vehicleClasses.${name}.minTons exceeds maxTons (both in yd³)`);
     }
     if (isNum(vc.minTons) && vc.nominalTons < vc.minTons) {
-      errors.push(`vehicleClasses.${name}.nominalTons is below minTons`);
+      errors.push(`vehicleClasses.${name}.nominalTons is below minTons (both in ${volumeUnit(vc.kind)})`);
     }
     if (isNum(vc.maxTons) && vc.nominalTons > vc.maxTons) {
-      errors.push(`vehicleClasses.${name}.nominalTons is above maxTons`);
+      errors.push(`vehicleClasses.${name}.nominalTons is above maxTons (both in ${volumeUnit(vc.kind)})`);
     }
   }
   for (const [sign, cs] of Object.entries(cfg.callSigns ?? {})) {
@@ -234,13 +239,13 @@ export function validateConfig(input: SystemConfig): ValidationResult {
     }
     if (cs.nominalTons !== undefined) {
       if (!isNum(cs.nominalTons)) {
-        errors.push(`callSigns.${sign}.nominalTons must be a number`);
+        errors.push(`callSigns.${sign}.nominalTons must be a number in ${volumeUnit(vc.kind)}`);
       } else {
         if (isNum(vc.minTons) && cs.nominalTons < vc.minTons) {
-          errors.push(`callSigns.${sign}.nominalTons is below the class minTons`);
+          errors.push(`callSigns.${sign}.nominalTons is below the class minTons (both in yd³)`);
         }
         if (isNum(vc.maxTons) && cs.nominalTons > vc.maxTons) {
-          errors.push(`callSigns.${sign}.nominalTons is above the class maxTons`);
+          errors.push(`callSigns.${sign}.nominalTons is above the class maxTons (both in yd³)`);
         }
       }
     }
@@ -299,19 +304,19 @@ export function validateConfig(input: SystemConfig): ValidationResult {
   }
 
   // Tonnage and volume are multiples of 0.1, rates multiples of 0.01 (Req 1.1).
-  const tenths = (label: string, v: unknown): void => {
-    if (isNum(v) && !isMultipleOf(v, 10)) errors.push(`${label} must be a multiple of 0.1`);
+  const tenths = (label: string, v: unknown, unit?: string): void => {
+    if (isNum(v) && !isMultipleOf(v, 10)) errors.push(`${label} must be a multiple of 0.1${unit ? ` ${unit}` : ""}`);
   };
   const hundredths = (label: string, v: unknown): void => {
     if (isNum(v) && !isMultipleOf(v, 100)) errors.push(`${label} must be a multiple of 0.01`);
   };
   for (const [name, vc] of Object.entries(classes)) {
-    tenths(`vehicleClasses.${name}.nominalTons`, vc.nominalTons);
-    tenths(`vehicleClasses.${name}.minTons`, vc.minTons);
-    tenths(`vehicleClasses.${name}.maxTons`, vc.maxTons);
+    tenths(`vehicleClasses.${name}.nominalTons`, vc.nominalTons, volumeUnit(vc.kind));
+    tenths(`vehicleClasses.${name}.minTons`, vc.minTons, "yd³");
+    tenths(`vehicleClasses.${name}.maxTons`, vc.maxTons, "yd³");
   }
   for (const [sign, cs] of Object.entries(cfg.callSigns ?? {})) {
-    tenths(`callSigns.${sign}.nominalTons`, cs.nominalTons);
+    tenths(`callSigns.${sign}.nominalTons`, cs.nominalTons, volumeUnit(classes[cs.vehicleClass]?.kind));
   }
   tenths("tickets.maxVolumeM3", cfg.tickets?.maxVolumeM3);
   tenths("pour.volumeToleranceM3", cfg.pour?.volumeToleranceM3);
@@ -320,8 +325,8 @@ export function validateConfig(input: SystemConfig): ValidationResult {
     hundredths(`loadingSites.${site}.ratePerMinuteTTD`, ls.ratePerMinuteTTD);
   }
   for (const [site, ls] of Object.entries(cfg.lowStockTons ?? {})) {
-    tenths(`lowStockTons.${site}.QUARTZITE`, ls.QUARTZITE);
-    tenths(`lowStockTons.${site}.LIMESTONE`, ls.LIMESTONE);
+    tenths(`lowStockTons.${site}.QUARTZITE`, ls.QUARTZITE, "yd³");
+    tenths(`lowStockTons.${site}.LIMESTONE`, ls.LIMESTONE, "yd³");
   }
 
   // Call sign pattern (Req 5.1)

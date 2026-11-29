@@ -92,8 +92,8 @@ describe("DUMPED_AT_HOPPER from a dump truck", () => {
     await setup(repo);
     await ingest(repo, dumped(T0 + 5, 2));
     const [e] = await log(repo);
-    expect(e).toMatchObject({ tonnageTenths: 200, tonnageSource: "ESTIMATED", scaleTicket: null });
-    expect(await repo.getInventory(PLANT, "QUARTZITE")).toBe(200);
+    expect(e).toMatchObject({ tonnageTenths: 160, tonnageSource: "ESTIMATED", scaleTicket: null });
+    expect(await repo.getInventory(PLANT, "QUARTZITE")).toBe(160);
   });
 
   it("consumes the LOADED frame so a second DUMPED is ESTIMATED", async () => {
@@ -101,7 +101,7 @@ describe("DUMPED_AT_HOPPER from a dump truck", () => {
     await ingest(repo, loaded(T0, 1, 123));
     await ingest(repo, dumped(T0 + 1, 2));
     await ingest(repo, dumped(T0 + 2, 3));
-    expect((await log(repo)).map((e) => [e.tonnageTenths, e.tonnageSource])).toEqual([[123, "ENTERED"], [200, "ESTIMATED"]]);
+    expect((await log(repo)).map((e) => [e.tonnageTenths, e.tonnageSource])).toEqual([[123, "ENTERED"], [160, "ESTIMATED"]]);
   });
 
   it("uses the per-call-sign nominal tonnage when configured", async () => {
@@ -117,11 +117,11 @@ describe("DUMPED_AT_HOPPER from a dump truck", () => {
     const f = loaded(T0, 1, 9000);
     await ingest(repo, f);
     await repo.transaction((r) => raiseTonnageReview(r, {
-      callSign: "TD-01", frameId: `TD-01:00001:${T0}`, reportedTenths: 9000, minTenths: 50, maxTenths: 300, createdAt: at(T0),
+      callSign: "TD-01", frameId: `TD-01:00001:${T0}`, reportedTenths: 9000, minTenths: 80, maxTenths: 240, createdAt: at(T0),
     }, []));
     await ingest(repo, dumped(T0 + 5, 2));
     const [e] = await log(repo);
-    expect(e).toMatchObject({ tonnageTenths: 200, tonnageSource: "ESTIMATED", scaleTicket: null });
+    expect(e).toMatchObject({ tonnageTenths: 160, tonnageSource: "ESTIMATED", scaleTicket: null });
     const [alert] = await repo.findAlerts({ type: "TONNAGE_REVIEW" });
     expect(alert!.tonnageLogId).toBe(e!.id);
     expect(alert!.status).toBe("ACTIVE");
@@ -134,7 +134,7 @@ describe("DUMPED_AT_HOPPER from a dump truck", () => {
     const inner = repo as unknown as { state: { frames: { frameId: string; tonnageInBounds: boolean | null }[] } };
     inner.state.frames.find((x) => x.frameId === `TD-01:00001:${T0}`)!.tonnageInBounds = false;
     await ingest(repo, dumped(T0 + 5, 2));
-    expect((await log(repo))[0]).toMatchObject({ tonnageTenths: 200, tonnageSource: "ESTIMATED" });
+    expect((await log(repo))[0]).toMatchObject({ tonnageTenths: 160, tonnageSource: "ESTIMATED" });
   });
 
   it("does nothing for a ready-mix call sign (Req 36.13)", async () => {
@@ -149,7 +149,7 @@ describe("DUMPED_AT_HOPPER from a dump truck", () => {
     const d = dumped(T0, 1);
     await ingest(repo, d);
     await ingest(repo, d);
-    expect(await repo.getInventory(PLANT, "QUARTZITE")).toBe(200);
+    expect(await repo.getInventory(PLANT, "QUARTZITE")).toBe(160);
     expect(await log(repo)).toHaveLength(1);
   });
 });
@@ -164,21 +164,21 @@ describe("low-stock alerts (Req 8.3, 8.5)", () => {
   it("emits one alert per plant and aggregate while one is unacknowledged", async () => {
     const repo = new InMemoryRepo();
     const c = lowCfg();
-    const events = await ingest(repo, dumped(T0, 1), at(T0), c); // 20 t < 50 t
+    const events = await ingest(repo, dumped(T0, 1), at(T0), c); // 16.0 yd³ < 50.0 yd³
     expect(await repo.findAlerts({ type: "LOW_STOCK" })).toHaveLength(1);
     expect(events.filter((e) => e.type === "alert")).toHaveLength(1);
-    await ingest(repo, dumped(T0 + 1, 2), at(T0), c); // 40 t, still low
+    await ingest(repo, dumped(T0 + 1, 2), at(T0), c); // 32.0 yd³, still low
     const alerts = await repo.findAlerts({ type: "LOW_STOCK" });
     expect(alerts).toHaveLength(1);
     expect(alerts[0]).toMatchObject({
-      plantCode: PLANT, aggregate: "QUARTZITE", levelTenths: 200, thresholdTenths: 500, status: "ACTIVE",
+      plantCode: PLANT, aggregate: "QUARTZITE", levelTenths: 160, thresholdTenths: 500, status: "ACTIVE",
     });
   });
 
   it("does not alert at or above the threshold, and not for the other aggregate", async () => {
     const repo = new InMemoryRepo();
     const c = lowCfg();
-    await ingest(repo, dumped(T0, 1, { source: SourceCode.MARACAS_LMS }), at(T0), c); // 20 t >= 10 t
+    await ingest(repo, dumped(T0, 1, { source: SourceCode.MARACAS_LMS }), at(T0), c); // 16.0 yd³ >= 10.0 yd³
     expect(await repo.findAlerts({ type: "LOW_STOCK" })).toEqual([]);
   });
 
@@ -215,14 +215,14 @@ describe("cumulative tonnage (Req 10.3, 10.6)", () => {
     const repo = new InMemoryRepo();
     const day = Math.floor(new Date("2024-03-09T15:00:00Z").getTime() / 1000);
     await ingest(repo, loaded(day, 1, 100));
-    await ingest(repo, dumped(day + 10, 2)); // ENTERED 10.0 t
-    await ingest(repo, dumped(day + 20, 3)); // ESTIMATED 20.0 t
+    await ingest(repo, dumped(day + 10, 2)); // ENTERED 10.0 yd³
+    await ingest(repo, dumped(day + 20, 3)); // ESTIMATED 16.0 yd³
     await ingest(repo, dumped(day + 30, 4, { dest: DestinationCode.BLOCK_PLANT })); // other pair, ESTIMATED
     await ingest(repo, dumped(day - 86_400, 5)); // previous day, excluded
     const sums = await cumulativeTonnage(repo, cfg, at(day));
     expect(sums).toEqual([
-      { sourceCode: 1, destCode: DestinationCode.BLOCK_PLANT, totalTenths: 200, estimatedTenths: 200 },
-      { sourceCode: 1, destCode: DestinationCode.CONCRETE_PLANT_1, totalTenths: 300, estimatedTenths: 200 },
+      { sourceCode: 1, destCode: DestinationCode.BLOCK_PLANT, totalTenths: 160, estimatedTenths: 160 },
+      { sourceCode: 1, destCode: DestinationCode.CONCRETE_PLANT_1, totalTenths: 260, estimatedTenths: 160 },
     ]);
   });
 });

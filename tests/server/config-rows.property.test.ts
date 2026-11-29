@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import type { SystemConfig } from "../../config/config-schema";
+import { validateConfig, type SystemConfig } from "../../config/config-schema";
 import { ConfigRowsError, fromRows, toRows } from "../../src/server/config/config-rows";
 import { arbConfig, testConfig } from "../fixtures/test-config";
 
@@ -30,6 +30,61 @@ describe("Feature: ghostlink-admin-maps, Property 1: Configuration storage round
   }, 60_000); // property run; parallel load can exceed the 5 s default
 });
 
+/**
+ * Configurations whose dump class bounds and low-stock thresholds are at yd³ scale: up to 150.0 yd³ per haul and
+ * 1000.0 yd³ per stockpile, in whole tenths. Call sign nominal loads are clamped into their class bounds.
+ */
+const arbYardConfig: fc.Arbitrary<SystemConfig> = fc
+  .tuple(
+    arbConfig,
+    fc.array(fc.tuple(fc.integer({ min: 0, max: 1500 }), fc.integer({ min: 0, max: 1500 }), fc.integer({ min: 0, max: 1500 })), { minLength: 4, maxLength: 4 }),
+    fc.array(fc.tuple(fc.integer({ min: 0, max: 10_000 }), fc.integer({ min: 0, max: 10_000 })), { minLength: 6, maxLength: 6 }),
+  )
+  .map(([cfg, triples, lows]) => {
+    const out = structuredClone(cfg);
+    let i = 0;
+    for (const vc of Object.values(out.vehicleClasses)) {
+      if (vc.kind !== "DUMP") continue;
+      const [min, nominal, max] = [...triples[i++ % triples.length]].sort((a, b) => a - b);
+      vc.minTons = min / 10;
+      vc.nominalTons = nominal / 10;
+      vc.maxTons = max / 10;
+    }
+    for (const cs of Object.values(out.callSigns)) {
+      const vc = out.vehicleClasses[cs.vehicleClass];
+      if (cs.nominalTons !== undefined && vc.kind === "DUMP") {
+        cs.nominalTons = Math.min(vc.maxTons!, Math.max(vc.minTons!, cs.nominalTons));
+      }
+    }
+    Object.keys(out.lowStockTons).forEach((plant, p) => {
+      out.lowStockTons[plant as keyof SystemConfig["lowStockTons"]] = { QUARTZITE: lows[p][0] / 10, LIMESTONE: lows[p][1] / 10 };
+    });
+    return out;
+  })
+  .filter((c) => validateConfig(c).valid);
+
+// Feature: haul-cubic-yards, Property 19: Settings round trip continues to hold with yd³ values
+// **Validates: Requirements 8.11**
+describe("Feature: haul-cubic-yards, Property 19: Settings round trip continues to hold with yd³ values", () => {
+  it("fromRows(toRows(config)) equals the config for yd³-scale dump bounds, nominal loads and low-stock thresholds", () => {
+    fc.assert(
+      fc.property(arbYardConfig, (cfg) => {
+        const rows = toRows(cfg);
+        expect(fromRows(rows, cfg.db)).toEqual(cfg);
+        for (const [name, vc] of Object.entries(cfg.vehicleClasses)) {
+          if (vc.kind !== "DUMP") continue;
+          expect(rows.vehicleClasses.find((r) => r.name === name)).toMatchObject({
+            nominalTenths: Math.round(vc.nominalTons * 10),
+            minTenths: Math.round(vc.minTons! * 10),
+            maxTenths: Math.round(vc.maxTons! * 10),
+          });
+        }
+      }),
+      { numRuns: 200 },
+    );
+  }, 60_000);
+});
+
 describe("config-rows", () => {
   it("round-trips the fixture config", () => {
     expect(fromRows(toRows(base), base.db)).toEqual(base);
@@ -38,9 +93,9 @@ describe("config-rows", () => {
   it("stores tonnage as tenths and money as cents", () => {
     const rows = toRows(base);
     expect(rows.vehicleClasses.find((v) => v.name === "DUMP_TRUCK")).toMatchObject({
-      nominalTenths: 200,
-      minTenths: 50,
-      maxTenths: 300,
+      nominalTenths: 160,
+      minTenths: 80,
+      maxTenths: 240,
     });
     expect(rows.tickets.maxVolumeTenths).toBe(120);
     expect(rows.pour).toMatchObject({ volumeToleranceTenths: 5, siteRateCents: 500 });

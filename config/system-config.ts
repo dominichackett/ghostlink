@@ -11,7 +11,8 @@ import { DEFAULT_MAP_BOUNDS } from "./map-bounds";
 
 export const systemConfig = {
   vehicleClasses: {
-    DUMP_TRUCK: { kind: "DUMP", nominalTons: 20, minTons: 5, maxTons: 30 },
+    // Placeholder dump truck values in yd³ (haul-cubic-yards Req 8.6). Set the real values in Settings.
+    DUMP_TRUCK: { kind: "DUMP", nominalTons: 16, minTons: 8, maxTons: 24 },
     READY_MIX: { kind: "READY_MIX", nominalTons: 16 },
   },
   callSigns: {

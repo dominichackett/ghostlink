@@ -177,7 +177,7 @@ describe("OPEN action (Req 30.18, 36.7)", () => {
 
   it("opens the tonnage correction of the linked entry with the Vehicle Class bounds", () => {
     const r = resolveOpen(testConfig, alert("alert-2", { ref: { serverId: 2, tonnageLogId: 7, callSign: "TD-01" } }), tonnageRows);
-    expect(r).toEqual({ kind: "tonnage", target: { id: 7, callSign: "TD-01", currentTenths: 185, bounds: { minTenths: 50, maxTenths: 300 } } });
+    expect(r).toEqual({ kind: "tonnage", target: { id: 7, callSign: "TD-01", currentTenths: 185, bounds: { minTenths: 80, maxTenths: 240 } } });
   });
 
   it("says so when the tonnage entry does not exist yet", () => {
