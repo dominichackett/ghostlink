@@ -24,7 +24,7 @@ Per the user's instruction, no task in this plan runs tests, builds, lint or Pla
   - Do not run the tests
   - _Requirements: 2.3, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6_
 
-- [ ] 3. Fix the busy latch in `ChannelActivityDetector`
+- [x] 3. Fix the busy latch in `ChannelActivityDetector`
 
   - [x] 3.1 Implement the fix in `src/modem/channel-activity.ts`
     - Add and export `WARMUP_MS` (500), `RMS_TRACK_MS` (3000) and `TONE_FRACTION_BUSY` (0.25)
