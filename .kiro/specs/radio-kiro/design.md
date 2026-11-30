@@ -368,7 +368,11 @@ Noise tolerance (Req 2.7) is checked by a seeded statistical test that adds whit
 ### Channel Activity Detector (`ChannelActivityDetector`)
 
 - Runs in the decoder worklet. Every 20 ms it computes broadband RMS and the 1200/2200 Hz Goertzel energy of the incoming audio.
-- The noise floor is an exponential average over quiet windows. The channel is **busy** when RMS exceeds `floor × 3` or tone energy exceeds `floor × 6`, and stays busy until the signal has stayed below those thresholds for `quietPeriodMs` (default 2000, Req 13.17, 13.24).
+- After microphone permission is granted, a 500 ms warm-up seeds the noise floor from the 25th percentile of the window RMS values (and seeds the tone ring the same way). During warm-up only AFSK makes the channel busy, and quiet time is not counted.
+- After warm-up the RMS floor is the minimum window RMS over the last 3 seconds, updated on every window whether busy or not. Steady noise therefore raises the floor within 3 seconds and cannot hold the channel busy.
+- A window counts as AFSK, independent of the floor, when at least 25% of its power is in the 1200 Hz and 2200 Hz Goertzel bins (with RMS above the 1e-4 minimum floor), or when it looks like a constant-envelope carrier: crest factor (peak over RMS) of at most 1.6 and a zero-crossing rate between 1100 Hz and 2300 Hz. The carrier test is needed because random-data AFSK puts only about 4% of its power in the two 20 ms Goertzel bins.
+- The channel is **busy** when a window is AFSK or its RMS exceeds `floor × 3`, and stays busy until the signal has stayed below those thresholds for `quietPeriodMs` (default 2000, Req 13.17, 13.24).
+- Trade-off: a steady single tone between 1100 Hz and 2300 Hz meets the carrier test and holds the channel busy. A non-AFSK sound that is continuously loud for more than 3 seconds becomes the new floor and stops counting as busy.
 - The detector is **available** only while microphone permission is granted and the app is not emitting audio. Otherwise it reports `unavailable` and the Beacon Scheduler uses Beacon Jitter (Req 23.3, 23.4).
 - The same module serves the Driver App (beacons and ACKs) and the Transmit Station (ticket downlinks).
 
