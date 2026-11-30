@@ -7,6 +7,12 @@ export const RMS_BUSY_FACTOR = 3;
 export const WARMUP_MS = 500;
 /** Span of recent window RMS values whose minimum is the noise floor (cad-busy-latch 2.2). */
 export const RMS_TRACK_MS = 3000;
+/**
+ * The floor is this percentile of the ring, not its minimum. A single quiet window (a dropout, a
+ * trough of slow level wander, a lull in low-frequency room noise) would otherwise set a floor so
+ * low that ordinary 20 ms windows exceed 3 times it, and each such window restarts the quiet period.
+ */
+export const RMS_FLOOR_PERCENTILE = 0.2;
 /** A window is AFSK-like when at least this share of its power is at 1200 Hz plus 2200 Hz (cad-busy-latch 2.3). */
 export const TONE_FRACTION_BUSY = 0.25;
 /**
@@ -37,7 +43,7 @@ export interface ChannelActivityOptions {
  * can test it; the decoder worklet feeds it each render quantum through `push`.
  * Time is derived from the sample count, so there is no clock dependency.
  *
- * The RMS floor is the minimum window RMS of the last `RMS_TRACK_MS`, updated on every window,
+ * The RMS floor is the `RMS_FLOOR_PERCENTILE` window RMS of the last `RMS_TRACK_MS`, updated on every window,
  * so steady noise can never latch the state to busy for longer than the span plus the quiet
  * period (cad-busy-latch 2.1, 2.2). AFSK is recognised from the window itself, not from the
  * floor, so it stays busy however far the floor has risen (cad-busy-latch 2.3, 3.1, 3.2).
@@ -59,12 +65,15 @@ export class ChannelActivityDetector {
   private warming = true;
   private readonly rmsRing: Float64Array;
   private readonly toneRing: Float64Array;
+  private readonly scratch: Float64Array;
   private ringPos = 0;
 
   private rmsFloor = MIN_RMS_FLOOR;
   private toneFloor = 0;
   private busy = false;
   private quietMs = 0;
+  /** The previous window was above `RMS_BUSY_FACTOR` times the floor. */
+  private prevHigh = false;
   private micGranted = false;
   private emitting = false;
 
@@ -89,6 +98,7 @@ export class ChannelActivityDetector {
     this.warmTone = new Float64Array(warmWindows);
     this.rmsRing = new Float64Array(ringWindows);
     this.toneRing = new Float64Array(ringWindows);
+    this.scratch = new Float64Array(ringWindows);
   }
 
   setMicrophoneGranted(granted: boolean): void {
@@ -148,6 +158,7 @@ export class ChannelActivityDetector {
     this.filled = 0;
     this.busy = false;
     this.quietMs = 0;
+    this.prevHigh = false;
   }
 
   private startWarmup(): void {
@@ -171,6 +182,13 @@ export class ChannelActivityDetector {
     this.rmsFloor = Math.max(rmsSeed, MIN_RMS_FLOOR);
     this.toneFloor = toneSeed;
     this.warming = false;
+  }
+
+  /** Value at `RMS_FLOOR_PERCENTILE` of a ring, using the preallocated scratch buffer (no allocation). */
+  private ringPercentile(ring: Float64Array): number {
+    this.scratch.set(ring);
+    this.scratch.sort();
+    return this.scratch[Math.floor(RMS_FLOOR_PERCENTILE * (ring.length - 1))];
   }
 
   private processWindow(): void {
@@ -225,16 +243,14 @@ export class ChannelActivityDetector {
     this.rmsRing[this.ringPos] = rms;
     this.toneRing[this.ringPos] = tone;
     this.ringPos = (this.ringPos + 1) % this.rmsRing.length;
-    let minRms = this.rmsRing[0];
-    let minTone = this.toneRing[0];
-    for (let k = 1; k < this.rmsRing.length; k++) {
-      if (this.rmsRing[k] < minRms) minRms = this.rmsRing[k];
-      if (this.toneRing[k] < minTone) minTone = this.toneRing[k];
-    }
-    this.rmsFloor = Math.max(minRms, MIN_RMS_FLOOR);
-    this.toneFloor = minTone;
+    this.rmsFloor = Math.max(this.ringPercentile(this.rmsRing), MIN_RMS_FLOOR);
+    this.toneFloor = this.ringPercentile(this.toneRing);
 
-    const loud = rms > this.rmsFloor * RMS_BUSY_FACTOR || afsk;
+    // An isolated over-threshold window (a click, a window-to-window RMS excursion of low-frequency
+    // noise) is ignored; the level rule needs two consecutive windows. AFSK is immediate.
+    const high = rms > this.rmsFloor * RMS_BUSY_FACTOR;
+    const loud = (high && this.prevHigh) || afsk;
+    this.prevHigh = high;
     if (loud) {
       this.busy = true;
       this.quietMs = 0;

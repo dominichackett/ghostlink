@@ -510,3 +510,156 @@ describe("ChannelActivityDetector carrier clause", () => {
     expect(d.state).toBe("quiet");
   });
 });
+
+// --- cad-busy-latch: realistic room-microphone noise (Dashboard field report) ---
+
+/** Deterministic Gaussian source for the room-noise generators. */
+function gaussSource(seed: number): () => number {
+  let s = seed >>> 0;
+  const next = () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return (s + 1) / 0x100000001;
+  };
+  return () => Math.sqrt(-2 * Math.log(next())) * Math.cos(2 * Math.PI * next());
+}
+
+function scaleToRms(x: Float32Array, rms: number): Float32Array {
+  let sum = 0;
+  for (const v of x) sum += v * v;
+  const k = rms / Math.sqrt(sum / x.length);
+  for (let i = 0; i < x.length; i++) x[i] *= k;
+  return x;
+}
+
+/** Pink noise (Paul Kellet filter) at the given RMS. */
+function pinkNoise(n: number, rms: number, seed: number): Float32Array {
+  const g = gaussSource(seed);
+  let b0 = 0, b1 = 0, b2 = 0;
+  const out = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const w = g();
+    b0 = 0.99765 * b0 + w * 0.099046;
+    b1 = 0.963 * b1 + w * 0.2965164;
+    b2 = 0.57 * b2 + w * 1.0526913;
+    out[i] = b0 + b1 + b2 + w * 0.1848;
+  }
+  return scaleToRms(out, rms);
+}
+
+/** One-pole low-pass Gaussian noise at the given corner frequency and RMS. */
+function lowpassNoise(n: number, cornerHz: number, rms: number, seed: number): Float32Array {
+  const g = gaussSource(seed);
+  const a = Math.exp((-2 * Math.PI * cornerHz) / SR);
+  let y = 0;
+  const out = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    y = a * y + (1 - a) * g();
+    out[i] = y;
+  }
+  return scaleToRms(out, rms);
+}
+
+/** Slow sinusoidal level wander of +/- `dB` (AGC pumping, fans). */
+function withWander(x: Float32Array, dB: number, periodS: number): Float32Array {
+  for (let i = 0; i < x.length; i++) {
+    x[i] *= Math.pow(10, (dB * Math.sin((2 * Math.PI * i) / SR / periodS)) / 20);
+  }
+  return x;
+}
+
+/** Mains hum with 40 harmonics (1/h rolloff, includes 1200 Hz) plus pink noise. */
+function humNoise(n: number, f0: number, humRms: number, noiseRms: number, seed: number): Float32Array {
+  const out = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    let s = 0;
+    for (let h = 1; h <= 40; h++) s += Math.sin((2 * Math.PI * f0 * h * i) / SR + h) / (h * 0.8);
+    out[i] = s;
+  }
+  scaleToRms(out, humRms);
+  const p = pinkNoise(n, noiseRms, seed);
+  for (let i = 0; i < n; i++) out[i] += p[i];
+  return out;
+}
+
+describe("ChannelActivityDetector room-microphone noise", () => {
+  const RUN_MS = 6500;
+  const seedArb = fc.integer({ min: 1, max: 0x7fffffff });
+  const quantumArb = fc.integer({ min: 64, max: 512 });
+  const rmsArb = fc.double({ min: 0.002, max: 0.2, noNaN: true });
+
+  /** Quiet at the latch bound, and quiet for every quantum afterwards. */
+  function expectSettlesQuiet(signal: Float32Array, quantum: number): void {
+    const d = new ChannelActivityDetector(SR, { quietPeriodMs: LATCH_QUIET_PERIOD_MS });
+    d.setMicrophoneGranted(true);
+    const bound = LATCH_BOUND_MS * MS;
+    pushInQuanta(d, signal.subarray(0, bound), quantum);
+    expect(d.state).toBe("quiet");
+    const after = pushInQuanta(d, signal.subarray(bound), quantum);
+    expect(after.every((s) => s === "quiet")).toBe(true);
+  }
+
+  it("Feature: cad-busy-latch, Property 1: Detector does not latch busy on steady noise (pink and low-pass room noise)", () => {
+    // Validates: Requirements 2.1, 2.2
+    fc.assert(
+      fc.property(
+        fc.constantFrom("pink", "lp150", "lp500", "lp1000"),
+        rmsArb,
+        quantumArb,
+        seedArb,
+        (kind, rms, quantum, seed) => {
+          const n = RUN_MS * MS;
+          const x =
+            kind === "pink"
+              ? pinkNoise(n, rms, seed)
+              : lowpassNoise(n, Number(kind.slice(2)), rms, seed);
+          expectSettlesQuiet(x, quantum);
+        },
+      ),
+      { numRuns: 100 },
+    );
+  }, 120_000);
+
+  it("Feature: cad-busy-latch, Property 1: Detector does not latch busy on steady noise (level wander of +/-3 dB)", () => {
+    // Validates: Requirements 2.1, 2.2
+    fc.assert(
+      fc.property(
+        fc.constantFrom("pink", "lp500"),
+        rmsArb,
+        fc.double({ min: 0.3, max: 20, noNaN: true }),
+        quantumArb,
+        seedArb,
+        (kind, rms, periodS, quantum, seed) => {
+          const n = RUN_MS * MS;
+          const base = kind === "pink" ? pinkNoise(n, rms, seed) : lowpassNoise(n, 500, rms, seed);
+          expectSettlesQuiet(withWander(base, 3, periodS), quantum);
+        },
+      ),
+      { numRuns: 100 },
+    );
+  }, 120_000);
+
+  it("Feature: cad-busy-latch, Property 1: Detector does not latch busy on steady noise (50/60 Hz hum with harmonics)", () => {
+    // Validates: Requirements 2.1, 2.2
+    fc.assert(
+      fc.property(
+        fc.constantFrom(50, 60),
+        fc.double({ min: 0.002, max: 0.1, noNaN: true }),
+        fc.double({ min: 0.0003, max: 0.01, noNaN: true }),
+        quantumArb,
+        seedArb,
+        (f0, humRms, noiseRms, quantum, seed) => {
+          expectSettlesQuiet(humNoise(RUN_MS * MS, f0, humRms, noiseRms, seed), quantum);
+        },
+      ),
+      { numRuns: 100 },
+    );
+  }, 180_000);
+
+  it("ignores a single over-threshold window but reports busy for two in a row", () => {
+    const one = ready(500);
+    one.push(noise(CAD_WINDOW_MS, 0.5, 81));
+    expect(one.push(noise(200, 0.01, 82))).toBe("quiet");
+    const two = ready(500);
+    expect(two.push(noise(2 * CAD_WINDOW_MS, 0.5, 83))).toBe("busy");
+  });
+});

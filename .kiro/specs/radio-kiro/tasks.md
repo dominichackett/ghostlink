@@ -104,7 +104,7 @@ The UI design system (Requirements 41 to 50) is built before any Driver App or D
     - _Requirements: 2.2, 2.3, 2.4, 2.5, 3.6, 3.13, 3.14, 3.17, 3.25_
 
   - [x] 5.3 Implement the Channel Activity Detector
-    - Create `src/modem/channel-activity.ts`: every 20 ms compute broadband RMS and 1200/2200 Hz Goertzel energy, seed the noise floor from a 500 ms warm-up (25th percentile), then keep it as the minimum window RMS over the last 3 s, report busy above `floor x 3` (RMS) or when a window is AFSK (at least 25% of its power at 1200/2200 Hz, or a constant-envelope carrier with crest factor at most 1.6 and zero-crossing rate between 1100 and 2300 Hz), stay busy until quiet for `quietPeriodMs`, and report `unavailable` when microphone permission is missing or the app is emitting audio
+    - Create `src/modem/channel-activity.ts`: every 20 ms compute broadband RMS and 1200/2200 Hz Goertzel energy, seed the noise floor from a 500 ms warm-up (25th percentile), then keep it as the 20th percentile of the window RMS over the last 3 s, report busy above `floor x 3` (RMS, two consecutive windows) or when a window is AFSK (at least 25% of its power at 1200/2200 Hz, or a constant-envelope carrier with crest factor at most 1.6 and zero-crossing rate between 1100 and 2300 Hz), stay busy until quiet for `quietPeriodMs`, and report `unavailable` when microphone permission is missing or the app is emitting audio
     - _Requirements: 13.17, 13.24, 23.3, 23.4, 32.10_
 
   - [x] 5.4 Implement the AudioWorklet wrappers and modem host
