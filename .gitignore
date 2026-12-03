@@ -5,7 +5,8 @@ next-env.d.ts
 .env
 .env.*
 !.env.example
-public/tiles/
+public/tiles/*
+!public/tiles/.gitkeep
 *.pmtiles
 .cache/
 test-results/

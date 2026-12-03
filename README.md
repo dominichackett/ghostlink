@@ -67,16 +67,21 @@ Browsers only allow the microphone and audio processing on HTTPS or `localhost`.
 
 The Dashboard map reads a vector basemap of Trinidad from `public/tiles/trinidad.pmtiles`. The file is about 15 MB and is not in git, so a fresh clone shows an empty map until you build it. You need internet once, and the `pmtiles` command line tool from https://github.com/protomaps/go-pmtiles/releases.
 
-Run this from the repository root. It reads the list of builds Protomaps currently keeps, picks the newest one and extracts Trinidad and Tobago from it:
+Run these commands from the repository root. First make sure the `public\tiles` folder exists. `pmtiles extract` does not create it and fails if it is missing:
 
 ```powershell
 New-Item -ItemType Directory -Force public\tiles | Out-Null
+```
+
+Then extract the map. This command reads the list of builds Protomaps currently keeps, picks the newest one and extracts Trinidad and Tobago from it:
+
+```powershell
 $build = (Invoke-RestMethod https://build-metadata.protomaps.dev/builds.json | Sort-Object uploaded | Select-Object -Last 1).key
 pmtiles extract "https://build.protomaps.com/$build" public\tiles\trinidad.pmtiles --bbox=-61.95,10.03,-60.89,10.85 --maxzoom=15
 pmtiles show public\tiles\trinidad.pmtiles
 ```
 
-If you'd rather use a fixed build, this one stays available because it is the last build of basemap version 4.15.1:
+If you'd rather use a fixed build, run this instead, after creating the folder. This build stays available because it is the last build of basemap version 4.15.1:
 
 ```powershell
 pmtiles extract https://build.protomaps.com/20260811.pmtiles public\tiles\trinidad.pmtiles --bbox=-61.95,10.03,-60.89,10.85 --maxzoom=15

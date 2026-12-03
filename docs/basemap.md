@@ -15,6 +15,7 @@ With the internet down and the LAN up, the map renders from the same file.
 You need internet once, on a machine that has the `pmtiles` command line tool (https://github.com/protomaps/go-pmtiles/releases).
 
 ```powershell
+New-Item -ItemType Directory -Force public\tiles | Out-Null
 pmtiles extract https://build.protomaps.com/20261124.pmtiles public\tiles\trinidad.pmtiles --bbox=-61.95,10.03,-60.89,10.85 --maxzoom=15
 ```
 
