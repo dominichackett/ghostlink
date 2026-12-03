@@ -18,7 +18,7 @@ You need internet once, on a machine that has the `pmtiles` command line tool (h
 pmtiles extract https://build.protomaps.com/20261124.pmtiles public\tiles\trinidad.pmtiles --bbox=-61.95,10.03,-60.89,10.85 --maxzoom=15
 ```
 
-- `20261124` is the date of the Protomaps daily build. Pick a newer build to refresh the data. Check the layers afterwards with `pmtiles show public\tiles\trinidad.pmtiles`.
+- `20261124` is the date of the build used for the current file. Protomaps keeps daily builds for one week only (plus the latest build of each version), so that date now returns 404. Replace it with a current date from https://maps.protomaps.com/builds. Check the layers afterwards with `pmtiles show public\tiles\trinidad.pmtiles`.
 - `--bbox` is `west,south,east,north` and covers Trinidad and Tobago.
 - `--maxzoom=15` matches `MAP_MAX_ZOOM` in `src/design/map-style.ts`. Do not raise it without raising that constant.
 

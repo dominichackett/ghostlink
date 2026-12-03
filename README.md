@@ -53,13 +53,31 @@ Dump trucks haul aggregate in cubic yards (yd³). Ready-mix trucks carry concret
    npm run admin:create -- --username <name>
    ```
 
-7. Open `http://localhost:3000/dashboard` and `http://localhost:3000/driver`.
+7. Build the map tiles (see [Map tiles](#map-tiles)). Without them the Dashboard map is empty.
+
+8. Open `http://localhost:3000/dashboard` and `http://localhost:3000/driver`.
 
 ## Using a phone on the LAN
 
 Put the phone on the same network and open `http://<PC LAN IP>:3000/driver`. Allow `node.exe` through Windows Firewall for private networks only.
 
 Browsers only allow the microphone and audio processing on HTTPS or `localhost`. Over plain `http://<LAN IP>` the Driver App works, but it sends over HTTP only and the radio path is off. See [docs/lan-access.md](docs/lan-access.md).
+
+## Map tiles
+
+The Dashboard map reads a vector basemap of Trinidad from `public/tiles/trinidad.pmtiles`. The file is about 15 MB and is not in git, so a fresh clone shows an empty map until you build it. You need internet once, and the `pmtiles` command line tool from https://github.com/protomaps/go-pmtiles/releases.
+
+1. Open https://maps.protomaps.com/builds and pick a current build date. Protomaps keeps daily builds for one week only, so an old date returns 404.
+2. Extract Trinidad and Tobago from that build, replacing `YYYYMMDD` with the date:
+
+   ```powershell
+   New-Item -ItemType Directory -Force public\tiles | Out-Null
+   pmtiles extract https://build.protomaps.com/YYYYMMDD.pmtiles public\tiles\trinidad.pmtiles --bbox=-61.95,10.03,-60.89,10.85 --maxzoom=15
+   ```
+
+3. Check it with `pmtiles show public\tiles\trinidad.pmtiles`, then reload the Dashboard.
+
+The extract downloads only the parts it needs, not the whole planet file. The Satellite and Hybrid map types need a second file, `public/tiles/trinidad-imagery.pmtiles`, built with `npm run map:imagery`. Without it those two map types show as not installed. See [docs/basemap.md](docs/basemap.md) for both files.
 
 ## Configuration
 
