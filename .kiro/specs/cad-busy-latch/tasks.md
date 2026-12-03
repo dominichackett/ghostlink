@@ -26,7 +26,7 @@ Per the user's instruction, no task in this plan runs tests, builds, lint or Pla
 
 - [x] 3. Fix the busy latch in `ChannelActivityDetector`
 
-  - [-] 3.1 Implement the fix in `src/modem/channel-activity.ts`
+  - [x] 3.1 Implement the fix in `src/modem/channel-activity.ts`
     - Add and export `WARMUP_MS` (500), `RMS_TRACK_MS` (3000) and `TONE_FRACTION_BUSY` (0.25)
     - Add the warm-up: tone fraction only decides busy, quiet time is not counted, floor is seeded from the 25th percentile of the window RMS values, restarted on microphone grant
     - Replace the exponential floor with the ring minimum of the last 150 window RMS values, updated on every window, clamped to `MIN_RMS_FLOOR`
