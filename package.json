@@ -2,6 +2,7 @@
   "name": "ghostlink",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "description": "RadioKiro (GhostLink)",
   "scripts": {
     "tokens": "tsx scripts/build-tokens.ts",

@@ -148,3 +148,12 @@ tests/        Vitest tests by area, plus Playwright specs in tests/e2e
 - [docs/deploying-haul-cubic-yards.md](docs/deploying-haul-cubic-yards.md): switching hauls and stockpiles to cubic yards
 - [docs/screen-reader-pass.md](docs/screen-reader-pass.md): manual screen-reader checks
 - `.kiro/specs/`: requirements, design and task lists for each feature
+
+## License
+
+GhostLink is released under the [MIT License](LICENSE).
+
+Third-party material keeps its own licence:
+
+- IBM Plex fonts in `assets/fonts/`: SIL Open Font License 1.1 (see the `OFL-*.txt` files there).
+- Map data, when you build the tiles: OpenStreetMap contributors under the Open Database License (ODbL), built by Protomaps. Satellite imagery contains modified Copernicus Sentinel data. See [docs/basemap.md](docs/basemap.md).
