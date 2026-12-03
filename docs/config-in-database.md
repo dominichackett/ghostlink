@@ -150,7 +150,7 @@ How to recover from a lockout, fastest first:
 2. On the server PC, run `npm run admin:reset-password -- --username <name>`.
 3. Wait 15 minutes. The lock then expires on its own.
 
-If someone keeps locking an account, look for the pattern in the audit trail (`AUTH` entries with the event `SIGN_IN_FAILED`, with the remote address).
+If someone keeps locking an account, look for the pattern in the audit trail (`AUTH` entries with the event `SIGN_IN_FAILED`, with the remote address). Behind a proxy listed in `GHOSTLINK_TRUSTED_PROXIES`, that remote address is the client's address, not the proxy's. Lockout stays per account, so the address never locks other users out. See [lan-access.md](lan-access.md), "Behind an HTTPS proxy or tunnel".
 
 ### Settings from other PCs
 

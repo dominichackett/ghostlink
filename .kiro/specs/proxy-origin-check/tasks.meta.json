@@ -1,0 +1,107 @@
+{
+  "pbtResults": {
+    "1. Write bug condition exploration test": {
+      "status": "passed",
+      "failingExample": "Expected failure confirms bug. Counterexample [\"127.0.0.1\",\"a.a.example\"]: requireSameOrigin throws 403 CSRF (\"The request failed the cross-site check\") for Origin https://a.a.example with X-Forwarded-Proto https, X-Forwarded-Host a.a.example, Host localhost:3000; isHttps is false (x-ghostlink-https = 0); remote address is not the forwarded client.",
+      "lastRunTimestamp": 1796325458544
+    },
+    "2. Write preservation property tests (BEFORE implementing fix)": {
+      "status": "passed",
+      "lastRunTimestamp": 1796325533227
+    },
+    "3.2 Verify bug condition exploration test now passes": {
+      "status": "passed",
+      "lastRunTimestamp": 1796325655994
+    },
+    "3.3 Verify preservation tests still pass": {
+      "status": "passed",
+      "lastRunTimestamp": 1796325684765
+    }
+  },
+  "executionHistory": {
+    "1. Write bug condition exploration test": [
+      {
+        "executionId": "76bee4df-05bf-4f3e-94ca-d5096aaf1fe4",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1796325343263
+      },
+      {
+        "executionId": "76bee4df-05bf-4f3e-94ca-d5096aaf1fe4",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1796325347151
+      }
+    ],
+    "2. Write preservation property tests (BEFORE implementing fix)": [
+      {
+        "executionId": "76bee4df-05bf-4f3e-94ca-d5096aaf1fe4",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1796325343405
+      },
+      {
+        "executionId": "76bee4df-05bf-4f3e-94ca-d5096aaf1fe4",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1796325473026
+      }
+    ],
+    "3.1 Implement the fix": [
+      {
+        "executionId": "76bee4df-05bf-4f3e-94ca-d5096aaf1fe4",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1796325343551
+      },
+      {
+        "executionId": "76bee4df-05bf-4f3e-94ca-d5096aaf1fe4",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1796325545945
+      }
+    ],
+    "3.2 Verify bug condition exploration test now passes": [
+      {
+        "executionId": "76bee4df-05bf-4f3e-94ca-d5096aaf1fe4",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1796325343627
+      },
+      {
+        "executionId": "76bee4df-05bf-4f3e-94ca-d5096aaf1fe4",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1796325643116
+      }
+    ],
+    "3.3 Verify preservation tests still pass": [
+      {
+        "executionId": "76bee4df-05bf-4f3e-94ca-d5096aaf1fe4",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1796325343703
+      },
+      {
+        "executionId": "76bee4df-05bf-4f3e-94ca-d5096aaf1fe4",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1796325667330
+      }
+    ],
+    "3.4 Add unit tests for the parser and header handling": [
+      {
+        "executionId": "76bee4df-05bf-4f3e-94ca-d5096aaf1fe4",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1796325343771
+      },
+      {
+        "executionId": "76bee4df-05bf-4f3e-94ca-d5096aaf1fe4",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1796325696999
+      }
+    ],
+    "4. Checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "76bee4df-05bf-4f3e-94ca-d5096aaf1fe4",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1796325343846
+      },
+      {
+        "executionId": "76bee4df-05bf-4f3e-94ca-d5096aaf1fe4",
+        "chatSessionId": "sess_816bfaa9-c3f3-49f9-a67d-05c8b454b5e1",
+        "timestamp": 1796325779422
+      }
+    ]
+  }
+}

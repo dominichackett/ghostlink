@@ -15,7 +15,7 @@ import type { ConfigAuditRow, ReferenceCounts, ReferenceKind } from "../config/c
 import { defaultIsConnectionError, isConnectionFailure } from "../ingest/radio-buffer";
 import { getServices } from "../container";
 import { ApiError, parseDateRange, optionalParam } from "./route-helpers";
-import { HTTPS_HEADER, REMOTE_ADDR_HEADER } from "./trusted-headers";
+import { HOST_HEADER, HTTPS_HEADER, REMOTE_ADDR_HEADER } from "./trusted-headers";
 
 /** Largest request body in bytes (Req 12.6). */
 export const MAX_BODY_BYTES = 64 * 1024;
@@ -119,7 +119,8 @@ export function requireSameOrigin(request: Request): void {
   } catch {
     throw csrfRefused();
   }
-  const host = (request.headers.get("host") ?? new URL(request.url).host).toLowerCase();
+  // Behind a trusted proxy `server.ts` stamps the host the browser used (proxy-origin-check Req 2.2).
+  const host = (request.headers.get(HOST_HEADER) ?? request.headers.get("host") ?? new URL(request.url).host).toLowerCase();
   const scheme = isHttps(request) ? "https:" : "http:";
   if (parsed.protocol !== scheme || parsed.host.toLowerCase() !== host) throw csrfRefused();
 }

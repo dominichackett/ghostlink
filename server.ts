@@ -1,5 +1,5 @@
 import { createServer } from "node:http";
-import { stampTrustedHeaders } from "./src/server/http/trusted-headers";
+import { parseTrustedProxies, stampTrustedHeaders } from "./src/server/http/trusted-headers";
 import { parse } from "node:url";
 import next from "next";
 import { WebSocketServer, type WebSocket } from "ws";
@@ -73,10 +73,15 @@ async function main(): Promise<void> {
 
   const tileRoutes = defaultTileRoutes();
   const workletDir = defaultWorkletDir();
+  // Proxies whose forwarded headers are believed. Read once. A bad entry is logged and skipped (proxy-origin-check Req 2.5).
+  const trustedProxies = parseTrustedProxies(process.env.GHOSTLINK_TRUSTED_PROXIES, (entry, reason) =>
+    console.error(`GHOSTLINK_TRUSTED_PROXIES: ignoring entry "${entry}": ${reason}.`),
+  );
   const server = createServer((req, res) => {
-    // The Admin API trusts these two headers for the audit address and the cookie `Secure` flag, so a client value is
-    // never passed on. Both come from the socket (ghostlink-admin-maps Req 9.4, 9.21).
-    stampTrustedHeaders(req);
+    // The Admin API trusts these internal headers for the audit address, the origin host and the cookie `Secure` flag,
+    // so a client value is never passed on. They come from the socket, or from forwarded headers only when the socket
+    // peer is a trusted proxy (ghostlink-admin-maps Req 9.4, 9.15, 9.21; proxy-origin-check Req 2.1-2.4).
+    stampTrustedHeaders(req, trustedProxies);
     // Tileset and production /styleguide 404 are answered before Next.js (Req 47.1, 47.2, 50.11).
     if (handleStaticRoutes(req, res, { production: !dev, routes: tileRoutes })) return;
     // AFSK worklet bundles from .cache/worklets (npm run worklets).
