@@ -67,15 +67,26 @@ Browsers only allow the microphone and audio processing on HTTPS or `localhost`.
 
 The Dashboard map reads a vector basemap of Trinidad from `public/tiles/trinidad.pmtiles`. The file is about 15 MB and is not in git, so a fresh clone shows an empty map until you build it. You need internet once, and the `pmtiles` command line tool from https://github.com/protomaps/go-pmtiles/releases.
 
-1. Open https://maps.protomaps.com/builds and pick a current build date. Protomaps keeps daily builds for one week only, so an old date returns 404.
-2. Extract Trinidad and Tobago from that build, replacing `YYYYMMDD` with the date:
+Run this from the repository root. It reads the list of builds Protomaps currently keeps, picks the newest one and extracts Trinidad and Tobago from it:
 
-   ```powershell
-   New-Item -ItemType Directory -Force public\tiles | Out-Null
-   pmtiles extract https://build.protomaps.com/YYYYMMDD.pmtiles public\tiles\trinidad.pmtiles --bbox=-61.95,10.03,-60.89,10.85 --maxzoom=15
-   ```
+```powershell
+New-Item -ItemType Directory -Force public\tiles | Out-Null
+$build = (Invoke-RestMethod https://build-metadata.protomaps.dev/builds.json | Sort-Object uploaded | Select-Object -Last 1).key
+pmtiles extract "https://build.protomaps.com/$build" public\tiles\trinidad.pmtiles --bbox=-61.95,10.03,-60.89,10.85 --maxzoom=15
+pmtiles show public\tiles\trinidad.pmtiles
+```
 
-3. Check it with `pmtiles show public\tiles\trinidad.pmtiles`, then reload the Dashboard.
+If you'd rather use a fixed build, this one stays available because it is the last build of basemap version 4.15.1:
+
+```powershell
+pmtiles extract https://build.protomaps.com/20260811.pmtiles public\tiles\trinidad.pmtiles --bbox=-61.95,10.03,-60.89,10.85 --maxzoom=15
+```
+
+Don't copy a date from an old guide. Protomaps deletes daily builds after one week, so an old date returns 404. The list of current builds is at https://maps.protomaps.com/builds.
+
+- `--bbox` is `west,south,east,north` and covers Trinidad and Tobago.
+- `--maxzoom=15` matches `MAP_MAX_ZOOM` in `src/design/map-style.ts`. Don't raise it on its own.
+- Reload the Dashboard after the file is written. The server reads it from disk, so no restart is needed.
 
 The extract downloads only the parts it needs, not the whole planet file. The Satellite and Hybrid map types need a second file, `public/tiles/trinidad-imagery.pmtiles`, built with `npm run map:imagery`. Without it those two map types show as not installed. See [docs/basemap.md](docs/basemap.md) for both files.
 
